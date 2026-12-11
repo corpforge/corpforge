@@ -276,6 +276,7 @@ const SESSIONED_LOCAL_ADAPTERS = new Set([
   "gemini_local",
   "hermes_local",
   "kimi_local",
+  "kiro_local",
   "opencode_local",
   "pi_local",
 ]);

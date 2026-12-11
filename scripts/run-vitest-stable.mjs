@@ -36,6 +36,7 @@ const nonServerProjects = [
   "@corpforge/adapter-grok-local",
   "@corpforge/hermes-corpforge-adapter",
   "@corpforge/adapter-kimi-local",
+  "@corpforge/adapter-kiro-local",
   "@corpforge/adapter-openclaw-gateway",
   "@corpforge/adapter-opencode-local",
   "@corpforge/adapter-pi-local",

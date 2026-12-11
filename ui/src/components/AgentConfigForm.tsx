@@ -45,6 +45,7 @@ import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@corpforge/adapter-claude-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_KIRO_LOCAL_MODEL, KIRO_SUPPORTED_EFFORTS } from "@corpforge/adapter-kiro-local";
 import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@corpforge/adapter-opencode-local";
 import { QueryErrorState, useQueryView } from "@/components/QueryView";
 import { Button } from "@/components/ui/button";
@@ -315,6 +316,14 @@ const kimiThinkingEffortOptions = [
   { id: "high", label: "High" },
   { id: "max", label: "Max" },
 ] as const;
+
+const kiroThinkingEffortOptions = [
+  { id: "", label: "Auto" },
+  ...KIRO_SUPPORTED_EFFORTS.map((id) => ({
+    id,
+    label: id === "xhigh" ? "X-High" : id[0].toUpperCase() + id.slice(1),
+  })),
+];
 
 const MAX_TURN_CONTINUATION_DEFAULT_MAX_ATTEMPTS = 2;
 const MAX_TURN_CONTINUATION_MAX_ATTEMPTS_CAP = 10;
@@ -1488,6 +1497,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           ? openCodeThinkingEffortOptions
           : adapterType === "kimi_local"
             ? kimiThinkingEffortOptions
+          : adapterType === "kiro_local"
+            ? kiroThinkingEffortOptions
             : adapterType === "pi_local"
               ? [{ id: "", label: "Auto" }, ...["off", "minimal", "low", "medium", "high", "xhigh"].map(id => ({ id, label: id }))]
               : harnessType === "claude_local" || harnessType === "grok_local"
@@ -1862,6 +1873,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                       nextValues.model = DEFAULT_GEMINI_LOCAL_MODEL;
                     } else if (t === "kimi_local") {
                       nextValues.model = DEFAULT_KIMI_LOCAL_MODEL;
+                    } else if (t === "kiro_local") {
+                      nextValues.model = DEFAULT_KIRO_LOCAL_MODEL;
                     } else if (t === "cursor") {
                       nextValues.model = DEFAULT_CURSOR_LOCAL_MODEL;
                     } else if (t === "opencode_local") {
@@ -1887,6 +1900,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                             ? DEFAULT_GEMINI_LOCAL_MODEL
                             : t === "kimi_local"
                               ? DEFAULT_KIMI_LOCAL_MODEL
+                            : t === "kiro_local"
+                              ? DEFAULT_KIRO_LOCAL_MODEL
                             : t === "opencode_local"
                               ? DEFAULT_OPENCODE_LOCAL_MODEL
                             : t === "cursor"
@@ -2160,6 +2175,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         codex_local: "codex",
                         gemini_local: "gemini",
                         kimi_local: "kimi",
+                        kiro_local: "kiro-cli",
                         pi_local: "pi",
                         cursor: "agent",
                         opencode_local: "opencode",
