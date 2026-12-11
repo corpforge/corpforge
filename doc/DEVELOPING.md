@@ -197,10 +197,13 @@ until the adapter's hello probe marks it `ready`, assigns a small task and
 waits until the agent comments and moves the task to `done`. It spends real
 quota, so it is not part of `pnpm test:e2e`.
 
-Run it locally with the CLIs on `PATH`:
+Run it locally with the CLIs on `PATH`. By default it tests OpenCode only,
+because OpenCode uses a free model. Claude and Codex spend a real account's
+quota, so they run only when `CORPFORGE_REAL_CLI_ADAPTERS` names them:
 
 ```sh
-CORPFORGE_REAL_CLI_ADAPTERS=opencode pnpm test:e2e:real-cli
+pnpm test:e2e:real-cli                                         # OpenCode only
+CORPFORGE_REAL_CLI_ADAPTERS=opencode,claude pnpm test:e2e:real-cli
 ```
 
 | Adapter | Account | Default model |

@@ -10,7 +10,9 @@ import { expect, test, type APIRequestContext, type APIResponse } from "@playwri
 // faked: the agent is verified with the adapter's own hello probe and the task
 // is closed by the model following the shipped `corpforge` skill.
 //
-// CORPFORGE_REAL_CLI_ADAPTERS selects adapters (comma list, default all).
+// CORPFORGE_REAL_CLI_ADAPTERS selects adapters (comma list). The default is
+// opencode only: it uses a free model. Claude and Codex spend a real account's
+// quota, so they run only when the list names them.
 // A selected adapter fails, not skips, when its CLI or account is missing.
 
 type AdapterKey = "claude" | "codex" | "opencode";
@@ -131,7 +133,7 @@ const ADAPTERS: AdapterSpec[] = [
 ];
 
 const selected = new Set(
-  (process.env.CORPFORGE_REAL_CLI_ADAPTERS ?? "claude,codex,opencode")
+  (process.env.CORPFORGE_REAL_CLI_ADAPTERS?.trim() || "opencode")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
@@ -168,7 +170,10 @@ async function runSummary(request: APIRequestContext, companyId: string) {
 
 for (const adapter of ADAPTERS) {
   test(`${adapter.key}: the real CLI verifies its agent and finishes an assigned task`, async ({ request }) => {
-    test.skip(!selected.has(adapter.key), `${adapter.key} is not in CORPFORGE_REAL_CLI_ADAPTERS`);
+    test.skip(
+      !selected.has(adapter.key),
+      `${adapter.key} spends account quota and is off by default: set CORPFORGE_REAL_CLI_ADAPTERS=${adapter.key} to run it`,
+    );
 
     const binary = findOnPath(adapter.command);
     if (!binary) throw new Error(`\`${adapter.command}\` is not on PATH. Install the real CLI first.`);
