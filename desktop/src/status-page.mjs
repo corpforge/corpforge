@@ -63,3 +63,32 @@ export function statusPageUrl({ title, detail = "", log = "", busy = false }) {
 </html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
+
+/** Elapsed time for display: "45 s", "2 min 05 s". */
+export function formatElapsed(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
+}
+
+const STARTING_PHASES = {
+  loading:
+    "Cargando el código del servidor. En el primer arranque el antivirus puede revisar cada fichero y tardar varios minutos.",
+  starting: "Arrancando el servidor y la base de datos.",
+};
+
+/**
+ * Text of the page shown while the server starts: what it is doing, how long
+ * it has taken, and whether this is an automatic retry.
+ */
+export function startingPage({ phase = null, elapsedMs, retry = false, log = "" }) {
+  const doing = STARTING_PHASES[phase] ?? "Lanzando el proceso del servidor.";
+  return {
+    title: retry ? "Reintentando el arranque de CorpForge…" : "Iniciando CorpForge…",
+    detail:
+      `${retry ? "El primer intento no avanzaba y se ha reiniciado. " : ""}${doing} ` +
+      `Lleva ${formatElapsed(elapsedMs)}.`,
+    log,
+    busy: true,
+  };
+}

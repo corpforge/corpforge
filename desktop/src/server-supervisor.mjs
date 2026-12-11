@@ -46,21 +46,41 @@ function killProcessTree(child) {
   child.kill("SIGKILL");
 }
 
+/** Error code of a start that gave up because the server showed no progress. */
+export const STARTUP_STALLED = "STARTUP_STALLED";
+
+// The host's heartbeat pipe: stdio slot 4, after stdin, stdout, stderr and IPC.
+const HEARTBEAT_FD = 4;
+
+const PHASE_DESCRIPTIONS = {
+  loading: "loading its code",
+  starting: "starting",
+};
+
 /**
  * Starts the CorpForge server in a child Node process, or attaches to one that
  * is already running at the expected URL. `start()` resolves to
  * `{ url, owned, ui }`, where `ui` is false for an attached server that serves
  * no board UI. Only a server this supervisor started is stopped by `stop()`.
+ *
+ * A start can be slow: on a first launch an antivirus may scan every file the
+ * server imports. So it fails only when the server shows no progress for
+ * `stallTimeoutMs` (with error code STARTUP_STALLED), or at the overall limit
+ * `startTimeoutMs`. Progress is a log line, a new phase, or a heartbeat in
+ * which the host spent at least `minBusyCpuShare` of the elapsed time on CPU.
  */
 export function createServerSupervisor({
   config,
   hostScript,
   onLog = () => {},
+  onProgress = () => {},
   onUnexpectedExit = () => {},
   forkImpl = fork,
   fetchImpl = fetch,
   killTree = killProcessTree,
-  startTimeoutMs = 300_000,
+  stallTimeoutMs = 300_000,
+  startTimeoutMs = 1_800_000,
+  minBusyCpuShare = 0.01,
   stopTimeoutMs = 90_000,
 }) {
   let child = null;
@@ -83,37 +103,99 @@ export function createServerSupervisor({
       // Same working directory as `pnpm dev:server`, so config discovery
       // behaves the same way under the shell.
       cwd: path.join(config.repoRoot, "server"),
-      env: { ...config.serverEnv, CORPFORGE_DESKTOP_SERVER_ENTRY: config.serverEntry },
-      stdio: ["ignore", "pipe", "pipe", "ipc"],
+      env: {
+        ...config.serverEnv,
+        CORPFORGE_DESKTOP_SERVER_ENTRY: config.serverEntry,
+        CORPFORGE_DESKTOP_HEARTBEAT_FD: String(HEARTBEAT_FD),
+      },
+      stdio: ["ignore", "pipe", "pipe", "ipc", "pipe"],
       windowsHide: true,
     });
-    child.stdout?.on("data", (chunk) => onLog(chunk.toString()));
-    child.stderr?.on("data", (chunk) => onLog(chunk.toString()));
+    let noteProgress = () => {};
+    let noteHeartbeat = () => {};
+    // A host stuck before the server boots may never read a shutdown request,
+    // and has nothing to close in order, so it is killed instead.
+    let killOnFailure = false;
+    const handleOutput = (chunk) => {
+      noteProgress();
+      onLog(chunk.toString());
+    };
+    child.stdout?.on("data", handleOutput);
+    child.stderr?.on("data", handleOutput);
+    let heartbeatBuffer = "";
+    child.stdio?.[HEARTBEAT_FD]?.on("data", (chunk) => {
+      const lines = (heartbeatBuffer + chunk.toString()).split("\n");
+      heartbeatBuffer = lines.pop() ?? "";
+      for (const line of lines) {
+        try {
+          noteHeartbeat(JSON.parse(line));
+        } catch {
+          // A malformed line is not progress.
+        }
+      }
+    });
     exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve({ code, signal })));
 
     const ready = new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error(`The server did not become ready within ${Math.round(startTimeoutMs / 1000)}s.`)),
+      let phase = null;
+      let lastBeat = null;
+      let stallTimer;
+      const overallTimer = setTimeout(
+        () => fail(new Error(`The server did not become ready within ${Math.round(startTimeoutMs / 1000)}s.`)),
         startTimeoutMs,
       );
+      const armStallTimer = () => {
+        clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          const doing = PHASE_DESCRIPTIONS[phase] ?? "launching";
+          const error = new Error(
+            `The server made no progress for ${Math.round(stallTimeoutMs / 1000)}s while ${doing}.`,
+          );
+          error.code = STARTUP_STALLED;
+          killOnFailure = phase !== "starting";
+          fail(error);
+        }, stallTimeoutMs);
+      };
+      const settle = () => {
+        clearTimeout(overallTimer);
+        clearTimeout(stallTimer);
+        noteProgress = () => {};
+        noteHeartbeat = () => {};
+      };
+      const fail = (error) => {
+        settle();
+        reject(error);
+      };
+      noteProgress = armStallTimer;
+      noteHeartbeat = ({ cpuMicros }) => {
+        if (typeof cpuMicros !== "number") return;
+        const now = Date.now();
+        if (lastBeat && (cpuMicros - lastBeat.cpuMicros) / 1000 >= minBusyCpuShare * (now - lastBeat.at)) {
+          armStallTimer();
+        }
+        lastBeat = { cpuMicros, at: now };
+      };
+      armStallTimer();
+
       child.once("error", (error) => {
-        clearTimeout(timer);
-        reject(new Error(`Could not launch Node (${config.nodePath}): ${error.message}`));
+        fail(new Error(`Could not launch Node (${config.nodePath}): ${error.message}`));
       });
       child.on("message", (message) => {
         if (message?.type === "ready") {
-          clearTimeout(timer);
+          settle();
           // An owned server always serves the UI: the config turns on the
           // Vite middleware when no built UI exists.
           resolve({ url: localUrlFor(message.host, message.listenPort), owned: true, ui: true });
         } else if (message?.type === "error") {
-          clearTimeout(timer);
-          reject(new Error(message.message));
+          fail(new Error(message.message));
+        } else if (message?.type === "progress" && message.phase !== phase) {
+          phase = message.phase;
+          noteProgress();
+          onProgress({ phase });
         }
       });
       void exited.then(({ code, signal }) => {
-        clearTimeout(timer);
-        reject(new Error(`The server process exited during startup (code ${code ?? "none"}, signal ${signal ?? "none"}).`));
+        fail(new Error(`The server process exited during startup (code ${code ?? "none"}, signal ${signal ?? "none"}).`));
       });
     });
 
@@ -124,17 +206,17 @@ export function createServerSupervisor({
       });
       return result;
     } catch (error) {
-      await stop();
+      await stop({ kill: killOnFailure });
       throw error;
     }
   }
 
-  async function stop() {
+  async function stop({ kill = false } = {}) {
     if (!child || !exited) return;
     stopRequested = true;
     const running = child;
     if (running.exitCode === null && running.signalCode === null) {
-      if (running.connected) running.send({ type: "shutdown" });
+      if (running.connected && !kill) running.send({ type: "shutdown" });
       else killTree(running);
       let timer;
       const timedOut = new Promise((resolve) => {

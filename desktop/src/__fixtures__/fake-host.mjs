@@ -1,5 +1,10 @@
 // Stand-in for server-host.mjs that speaks the same IPC protocol.
+import { writeSync } from "node:fs";
 import http from "node:http";
+
+function beat(cpuMicros) {
+  writeSync(Number(process.env.CORPFORGE_DESKTOP_HEARTBEAT_FD), `${JSON.stringify({ cpuMicros })}\n`);
+}
 
 const mode = process.env.FAKE_HOST_MODE ?? "ready";
 
@@ -8,6 +13,39 @@ if (mode === "error") {
   process.exit(1);
 } else if (mode === "crash") {
   process.exit(7);
+} else if (mode === "stuck" || mode === "idle-beats" || mode === "chatty-forever") {
+  // Never becomes ready. "stuck" sends nothing; "idle-beats" sends heartbeats
+  // without spending CPU; "chatty-forever" keeps writing log lines.
+  setInterval(() => {
+    if (mode === "idle-beats") beat(1000);
+    if (mode === "chatty-forever") console.log("still working");
+  }, 50);
+  // Like server-host.mjs, a host that is still booting exits on shutdown,
+  // unless its main thread is blocked ("stuck" stands in for that).
+  process.on("message", (message) => {
+    if (message?.type === "shutdown" && mode !== "stuck") process.exit(0);
+  });
+} else if (mode === "slow-busy" || mode === "slow-chatty") {
+  // Takes longer than the stall timeout the test sets, but keeps showing
+  // progress: CPU in heartbeats, or log lines.
+  let cpuMicros = 0;
+  if (mode === "slow-busy") process.send({ type: "progress", phase: "loading" });
+  const timer = setInterval(() => {
+    cpuMicros += 40_000;
+    if (mode === "slow-busy") beat(cpuMicros);
+    else console.log("loading...");
+  }, 50);
+  setTimeout(() => {
+    clearInterval(timer);
+    if (mode === "slow-busy") process.send({ type: "progress", phase: "starting" });
+    const server = http.createServer((_req, res) => res.end());
+    server.listen(0, "127.0.0.1", () => {
+      process.send({ type: "ready", host: "127.0.0.1", listenPort: server.address().port, apiUrl: "ignored" });
+    });
+    process.on("message", (message) => {
+      if (message?.type === "shutdown") server.close(() => process.exit(0));
+    });
+  }, 900);
 } else {
   const server = http.createServer((req, res) => {
     if (req.url === "/api/health") {

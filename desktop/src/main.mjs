@@ -4,14 +4,20 @@ import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, Menu, Tray, nativeImage, shell } from "electron";
 import { resolveDesktopConfig } from "./config.mjs";
 import { handleLaunch, secondInstanceAction } from "./launch.mjs";
-import { createServerSupervisor } from "./server-supervisor.mjs";
-import { formatExitCode, statusPageUrl } from "./status-page.mjs";
+import { createServerSupervisor, STARTUP_STALLED } from "./server-supervisor.mjs";
+import { formatExitCode, startingPage, statusPageUrl } from "./status-page.mjs";
 import { createUpdater } from "./updater.mjs";
 
 const srcDir = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.join(srcDir, "..");
 const LOG_TAIL_CHARS = 6000;
 const LOG_ROTATE_BYTES = 5 * 1024 * 1024;
+// The starting page is redrawn this often, to show the elapsed time.
+const STARTING_REFRESH_MS = 5000;
+const STARTING_LOG_CHARS = 1500;
+// A start that stalls is retried this many times before the app gives up: a
+// second start usually finds the server files already scanned by the antivirus.
+const STALLED_START_RETRIES = 1;
 
 app.setName("CorpForge Desktop");
 if (process.platform === "win32") app.setAppUserModelId("ai.corpforge.desktop");
@@ -255,21 +261,33 @@ function createTray() {
   refreshTray();
 }
 
-async function startServer() {
+async function startServer({ retry = 0 } = {}) {
   serverUrl = null;
   serverOwned = false;
   serverUi = false;
   refreshTray();
-  showStatus({
-    title: "Iniciando CorpForge…",
-    detail: "Arrancando el servidor local. La primera vez puede tardar un par de minutos.",
-    busy: true,
-  });
+
+  const startedAt = Date.now();
+  let phase = null;
+  const showStarting = () => {
+    // Quitting shows its own page; do not draw over it.
+    if (quitting) return;
+    showStatus(
+      startingPage({ phase, elapsedMs: Date.now() - startedAt, retry: retry > 0, log: logTail.slice(-STARTING_LOG_CHARS) }),
+    );
+  };
+  showStarting();
+  const startingRefresh = setInterval(showStarting, STARTING_REFRESH_MS);
 
   supervisor = createServerSupervisor({
     config,
     hostScript: path.join(srcDir, "server-host.mjs"),
     onLog: appendLog,
+    onProgress: (progress) => {
+      phase = progress.phase;
+      appendLog(`[desktop] server start phase: ${phase} after ${Math.round((Date.now() - startedAt) / 1000)}s\n`);
+      showStarting();
+    },
     onUnexpectedExit: ({ code, signal }) => {
       serverUrl = null;
       serverOwned = false;
@@ -284,18 +302,16 @@ async function startServer() {
     },
   });
 
+  let result;
   try {
-    const result = await supervisor.start();
-    serverUrl = result.url;
-    serverOwned = result.owned;
-    serverUi = result.ui;
-    appendLog(
-      `[desktop] ${result.owned ? "started" : "attached to"} server at ${result.url}${result.ui ? "" : " (no UI at /)"}\n`,
-    );
-    refreshTray();
-    await loadServer();
+    result = await supervisor.start();
   } catch (error) {
+    clearInterval(startingRefresh);
     appendLog(`[desktop] server start failed: ${error?.message ?? error}\n`);
+    if (error?.code === STARTUP_STALLED && retry < STALLED_START_RETRIES && !quitting) {
+      appendLog("[desktop] retrying the server start\n");
+      return startServer({ retry: retry + 1 });
+    }
     refreshTray();
     showStatus({
       title: "No se pudo iniciar CorpForge",
@@ -303,7 +319,17 @@ async function startServer() {
       log: logTail,
     });
     showWindow();
+    return;
   }
+  clearInterval(startingRefresh);
+  serverUrl = result.url;
+  serverOwned = result.owned;
+  serverUi = result.ui;
+  appendLog(
+    `[desktop] ${result.owned ? "started" : "attached to"} server at ${result.url}${result.ui ? "" : " (no UI at /)"}\n`,
+  );
+  refreshTray();
+  await loadServer();
 }
 
 async function restartServer() {
