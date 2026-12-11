@@ -24,26 +24,58 @@ export interface LocalBrowserPage {
   screenshot(input: { path: string; fullPage: boolean; timeoutMs: number }): Promise<void>;
 }
 
+/** A cookie as Chrome reports it; `expires` is -1 for a session cookie. */
+export interface LocalBrowserCookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  expires: number;
+  httpOnly: boolean;
+  secure: boolean;
+  sameSite: "Strict" | "Lax" | "None";
+}
+
+/** The sign-in state of a browser: its cookies and each origin's local storage. */
+export interface LocalBrowserStorageState {
+  cookies: LocalBrowserCookie[];
+  origins: Array<{ origin: string; localStorage: Array<{ name: string; value: string }> }>;
+}
+
 export interface LaunchedLocalBrowser {
   /** Operating-system process id of the browser, when known. */
   pid: number | null;
   page: LocalBrowserPage;
   /** Registers the single listener for console output and page errors. */
   onConsole(listener: (entry: BrowserConsoleEntry) => void): void;
+  /** Registers the single listener for top-level navigations in any of the browser's tabs. */
+  onNavigated(listener: () => void): void;
+  /**
+   * Registers the single listener called when a person closes the browser's
+   * last tab, before Chrome closes, while its sign-ins can still be read.
+   */
+  onLastTabClosing(listener: () => Promise<void>): void;
   /** Called once if the browser exits or disconnects on its own. */
   onExit(listener: () => void): void;
+  /** Reads the browser's current cookies and local storage. */
+  storageState(): Promise<LocalBrowserStorageState>;
   close(): Promise<void>;
 }
 
 export interface LocalBrowserLaunchInput {
   headless: boolean;
   timeoutMs: number;
-  /** A saved profile folder. Absent: an in-memory profile discarded on close. */
-  userDataDir?: string;
+  /** Sign-ins to start with, in a new in-memory profile discarded on close. */
+  storageState?: LocalBrowserStorageState;
 }
 
 export interface LocalBrowserLauncher {
   launch(input: LocalBrowserLaunchInput): Promise<LaunchedLocalBrowser>;
+  /**
+   * Reads the sign-ins of a Chrome profile folder that an earlier release kept,
+   * so they move into the saved session. Starts Chrome hidden and closes it.
+   */
+  readProfileFolder?(userDataDir: string, timeoutMs: number): Promise<LocalBrowserStorageState>;
 }
 
 export class LocalBrowserLaunchError extends Error {
@@ -145,10 +177,30 @@ function launchError(error: unknown): LocalBrowserLaunchError {
   return new LocalBrowserLaunchError("CorpForge could not start Google Chrome on this computer.", "local_browser_launch_failed", error);
 }
 
-function wrapLaunched(page: Page, closeTarget: { close(): Promise<void> },
+/** Longest wait for the last-tab listener before Chrome closes anyway. */
+const LAST_TAB_GRACE_MS = 5_000;
+
+function wrapLaunched(page: Page, context: BrowserContext, closeTarget: { close(): Promise<void> },
   onClosed: (listener: () => void) => void): Omit<LaunchedLocalBrowser, "pid"> {
   let consoleListener: ((entry: BrowserConsoleEntry) => void) | null = null;
+  let navigationListener: (() => void) | null = null;
+  let lastTabListener: (() => Promise<void>) | null = null;
   const emit = (entry: BrowserConsoleEntry) => consoleListener?.(entry);
+  const watchTab = (tab: Page) => {
+    tab.on("framenavigated", (frame) => { if (frame === tab.mainFrame()) navigationListener?.(); });
+    // A visible browser ends with its last tab, after the listener saved what it needs.
+    tab.once("close", () => {
+      if (context.pages().length > 0) return;
+      void (async () => {
+        if (lastTabListener) {
+          await Promise.race([lastTabListener().catch(() => undefined), new Promise(resolve => setTimeout(resolve, LAST_TAB_GRACE_MS).unref?.())]);
+        }
+        await closeTarget.close().catch(() => undefined);
+      })();
+    });
+  };
+  watchTab(page);
+  context.on("page", watchTab);
   page.on("console", (message: ConsoleMessage) => emit({
     at: new Date().toISOString(), kind: "console", level: message.type(), text: message.text().slice(0, MAX_CONSOLE_TEXT),
   }));
@@ -158,59 +210,71 @@ function wrapLaunched(page: Page, closeTarget: { close(): Promise<void> },
   return {
     page: wrapPage(page),
     onConsole(listener) { consoleListener = listener; },
+    onNavigated(listener) { navigationListener = listener; },
+    onLastTabClosing(listener) { lastTabListener = listener; },
     onExit: onClosed,
+    storageState: async () => toStorageState(await context.storageState()),
     async close() { await closeTarget.close(); },
   };
 }
 
+type PlaywrightStorageState = Awaited<ReturnType<BrowserContext["storageState"]>>;
+
+function toStorageState(state: PlaywrightStorageState): LocalBrowserStorageState {
+  return {
+    cookies: state.cookies.map(cookie => ({
+      name: cookie.name, value: cookie.value, domain: cookie.domain, path: cookie.path, expires: cookie.expires,
+      httpOnly: cookie.httpOnly, secure: cookie.secure, sameSite: cookie.sameSite,
+    })),
+    origins: state.origins.map(origin => ({
+      origin: origin.origin, localStorage: origin.localStorage.map(item => ({ name: item.name, value: item.value })),
+    })),
+  };
+}
+
 /**
- * Starts the Google Chrome installed on this computer. Without a profile
- * folder the context is in memory: no cookies or history survive `close()`.
- * With one, Chrome keeps sign-ins and cookies in that folder between runs.
+ * Starts the Google Chrome installed on this computer with an in-memory
+ * profile: nothing is written to disk and nothing survives `close()`. A saved
+ * profile passes its sign-ins in as `storageState`; CorpForge keeps them, not
+ * Chrome, so any number of browsers can start from the same sign-ins.
  */
 export function playwrightChromeLauncher(): LocalBrowserLauncher {
   return {
-    async launch({ headless, timeoutMs, userDataDir }) {
+    async launch({ headless, timeoutMs, storageState }) {
       const { chromium } = await import("playwright-core");
-      const viewport = { width: 1280, height: 800 };
-      if (userDataDir) {
-        let context: BrowserContext;
-        try {
-          context = await chromium.launchPersistentContext(userDataDir, {
-            channel: "chrome", headless, timeout: timeoutMs, env: chromeEnvironment(), viewport,
-          });
-        } catch (error) {
-          throw launchError(error);
-        }
-        const browser = context.browser();
-        let page: Page;
-        try {
-          page = context.pages()[0] ?? await context.newPage();
-        } catch {
-          await context.close().catch(() => undefined);
-          throw new LocalBrowserLaunchError("CorpForge could not open a page in Google Chrome.", "local_browser_launch_failed");
-        }
-        // Closing the last window ends a persistent context, so a person
-        // closing it releases the profile too.
-        const launched = wrapLaunched(page, context, listener => { context.once("close", () => listener()); });
-        return { ...launched, pid: browser ? await browserProcessId(browser) : null };
-      }
       let browser: Browser;
       try {
         browser = await chromium.launch({ channel: "chrome", headless, timeout: timeoutMs, env: chromeEnvironment() });
       } catch (error) {
         throw launchError(error);
       }
+      let context: BrowserContext;
       let page: Page;
       try {
-        const context = await browser.newContext({ viewport });
+        context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...(storageState ? { storageState } : {}) });
         page = await context.newPage();
       } catch {
         await browser.close().catch(() => undefined);
         throw new LocalBrowserLaunchError("CorpForge could not open a page in Google Chrome.", "local_browser_launch_failed");
       }
-      const launched = wrapLaunched(page, browser, listener => { browser.once("disconnected", () => listener()); });
+      const launched = wrapLaunched(page, context, browser, listener => { browser.once("disconnected", () => listener()); });
       return { ...launched, pid: await browserProcessId(browser) };
+    },
+    async readProfileFolder(userDataDir, timeoutMs) {
+      const { chromium } = await import("playwright-core");
+      let context: BrowserContext;
+      try {
+        context = await chromium.launchPersistentContext(userDataDir, {
+          channel: "chrome", headless: true, timeout: timeoutMs, env: chromeEnvironment(),
+        });
+      } catch (error) {
+        throw launchError(error);
+      }
+      try {
+        return toStorageState(await context.storageState());
+      } finally {
+        await context.close().catch(() => undefined);
+      }
     },
   };
 }

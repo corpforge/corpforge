@@ -1,8 +1,11 @@
 # Local Browser: parallel runs on a saved profile
 
-Status: agreed design, not started. Follow-up to the Local Browser connection
-(`doc/connections/LOCAL-BROWSER.md`). Ship it as its own pull request, stacked
-on the connection branch until that merges.
+Status: implemented on branch `feat/local-browser-parallel`, its own pull
+request stacked on the connection branch. The behavior as built is documented
+in `doc/connections/LOCAL-BROWSER.md`; where this plan and that doc differ, the
+doc wins. Differences: settings are connection fields (`sharing`,
+`exclusiveSites`) shown read-only in the panel; the key is derived from the
+instance local secret key, not DPAPI.
 
 ## Problem
 

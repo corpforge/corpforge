@@ -7,19 +7,20 @@ import { nativeProviderCatalogFor } from "../services/native-provider-catalogs.j
 import {
   LOCAL_BROWSER_CONNECTION_URL, LOCAL_BROWSER_METHOD, LOCAL_BROWSER_SLUG, LOCAL_BROWSER_TOOLS, isLocalBrowserConnection, localBrowserRisk,
 } from "../services/connectors/local-browser/catalog.js";
-import { executeLocalBrowserTool, removeLocalBrowserProfile } from "../services/connectors/local-browser/client.js";
+import { executeLocalBrowserTool, LOCAL_BROWSER_REFUSAL_CODES, removeLocalBrowserProfile } from "../services/connectors/local-browser/client.js";
 import { LocalBrowserLaunchError, chromeEnvironment } from "../services/connectors/local-browser/launcher.js";
 import { isPlaywrightChromeCommandLine, reapOrphanedLocalBrowsers } from "../services/connectors/local-browser/orphans.js";
-import { localBrowserProfileFor, localBrowserProfileMode } from "../services/connectors/local-browser/profiles.js";
+import { localBrowserExclusiveSites, localBrowserProfileFor, localBrowserProfileMode, localBrowserSharing } from "../services/connectors/local-browser/profiles.js";
 import { PERSON_WINDOW_LIFETIME_MS, createLocalBrowserSessions, type LocalBrowserSessionsDeps } from "../services/connectors/local-browser/sessions.js";
 import type { LocalServiceRegistryRecord } from "../services/local-service-supervisor.js";
-import { fakeLauncher, fakeProcessRecord } from "./helpers/local-browser.js";
+import { fakeLauncher, fakeProcessRecord, fakeSavedSessionStore } from "./helpers/local-browser.js";
 
 const companyId = "company-a";
 const agentId = "agent-a";
 
 function harness(options: Parameters<typeof fakeLauncher>[0] = {}, deps: Partial<LocalBrowserSessionsDeps> = {}) {
-  const { launcher, launched } = fakeLauncher(options);
+  const { launcher, launched, foldersRead } = fakeLauncher(options);
+  const { store, saved } = fakeSavedSessionStore();
   const processRecord = fakeProcessRecord();
   let listener: ((event: LiveEvent) => void) | null = null;
   const subscribe = vi.fn((next: (event: LiveEvent) => void) => {
@@ -33,7 +34,7 @@ function harness(options: Parameters<typeof fakeLauncher>[0] = {}, deps: Partial
   };
   const sessions = createLocalBrowserSessions({
     launcher, processRecord, subscribe, headless: () => true, screenshotRoot: () => "/tmp/local-browser-test",
-    scheduler, now: () => 1_000_000, ...deps,
+    scheduler, now: () => 1_000_000, store, ...deps,
   });
   const runStatus = (runId: string, status: string) => listener?.({
     id: 1, companyId, type: "heartbeat.run.status", createdAt: new Date().toISOString(), payload: { runId, status },
@@ -43,7 +44,7 @@ function harness(options: Parameters<typeof fakeLauncher>[0] = {}, deps: Partial
       binding: { companyId, agentId, runId: "run-1", issueId: "issue-1", ...binding },
       connection: { companyId }, toolName, parameters, deploymentExposure: "private", ...extra,
     } as Parameters<typeof executeLocalBrowserTool>[0], sessions);
-  return { sessions, launched, processRecord, subscribe, runStatus, call, scheduled, hasListener: () => listener !== null };
+  return { sessions, launched, foldersRead, saved, processRecord, subscribe, runStatus, call, scheduled, hasListener: () => listener !== null };
 }
 
 describe("Local Browser catalog", () => {
@@ -211,7 +212,8 @@ describe("Local Browser hand-over to a person", () => {
 
   it("holds a saved profile for the person until the window closes, and a shutdown wakes no one", async () => {
     const { h, onHandoverClosed } = visible();
-    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests"),
+      sharing: "one" as const, exclusiveSites: [] };
     await h.sessions.acquire(owner, 5_000, { profile });
     await h.sessions.handOver(owner, "Sign in.");
     expect(h.sessions.profileState(profile.key)).toEqual({ state: "person", closesAt: new Date(1_000_000 + PERSON_WINDOW_LIFETIME_MS).toISOString() });
@@ -226,7 +228,8 @@ describe("Local Browser hand-over to a person", () => {
 
   it("lets the Apps panel close a handed-over saved profile like the person would", async () => {
     const { h, onHandoverClosed } = visible();
-    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests"),
+      sharing: "one" as const, exclusiveSites: [] };
     await h.sessions.acquire(owner, 5_000, { profile });
     await h.sessions.handOver(owner, "Sign in.");
     expect(await h.sessions.closeForPerson(profile.key)).toBe(true);
@@ -236,7 +239,8 @@ describe("Local Browser hand-over to a person", () => {
 
   it("closes a handed-over window without waking the agent when the connection is removed", async () => {
     const { h, onHandoverClosed } = visible();
-    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests"),
+      sharing: "one" as const, exclusiveSites: [] };
     await h.sessions.acquire(owner, 5_000, { profile });
     await h.sessions.handOver(owner, "Sign in.");
     expect(await h.sessions.closeProfile(profile.key)).toBe(true);
@@ -252,65 +256,170 @@ describe("Local Browser saved profiles", () => {
   const connectionId = "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10";
   const savedConnection = { id: connectionId, companyId, config: { methodConfig: { profile: "saved" } } };
   const profile = localBrowserProfileFor(savedConnection, () => profileRoot)!;
-  const run = (runId: string) => ({ companyId, agentId, runId, issueId: null });
+  const oneAtATime = { ...profile, sharing: "one" as const };
+  const run = (runId: string, issueId: string | null = null) => ({ companyId, agentId, runId, issueId });
+  const signedIn = { state: { cookies: [{ name: "sid", value: "s1", domain: "bank.test", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" as const }], origins: [] }, rotatingSites: [] };
+  const savedHarness = (deps: Partial<LocalBrowserSessionsDeps> = {}, options: Parameters<typeof fakeLauncher>[0] = {}) => {
+    const { store, saved } = fakeSavedSessionStore({ [connectionId]: signedIn });
+    const onProfileFree = vi.fn();
+    const h = harness(options, { store, onProfileFree, ...deps });
+    return { ...h, saved, onProfileFree };
+  };
+  const cookie = (saved: Map<string, { state: { cookies: Array<{ name: string; value: string }> } }>, name: string) =>
+    saved.get(connectionId)?.state.cookies.find(entry => entry.name === name)?.value;
 
-  it("reads the profile choice from the connection and keeps fresh profiles by default", () => {
+  it("reads the profile, sharing and exclusive sites from the connection", () => {
     expect(localBrowserProfileMode(undefined)).toBe("fresh");
     expect(localBrowserProfileMode({ methodConfig: { profile: "fresh" } })).toBe("fresh");
     expect(localBrowserProfileMode({ methodConfig: { profile: "saved" } })).toBe("saved");
     expect(localBrowserProfileFor({ ...savedConnection, config: {} }, () => profileRoot)).toBeNull();
-    expect(profile).toEqual({ key: connectionId, companyId, userDataDir: path.join(profileRoot, "local-browser", "profiles", connectionId) });
+    expect(profile).toEqual({
+      key: connectionId, companyId, userDataDir: path.join(profileRoot, "local-browser", "profiles", connectionId),
+      sharing: "parallel", exclusiveSites: [],
+    });
+    expect(localBrowserSharing({ methodConfig: { sharing: "one" } })).toBe("one");
+    expect(localBrowserExclusiveSites({ methodConfig: { exclusiveSites: "https://Bank.test/login, *.mail.test\nbank.test  bad_site!" } }))
+      .toEqual(["bank.test", "mail.test"]);
     expect(() => localBrowserProfileFor({ ...savedConnection, id: "../escape" }, () => profileRoot)).toThrow("Invalid");
   });
 
-  it("starts a run's browser on the saved profile and lets one run hold it at a time", async () => {
-    const h = harness();
-    await h.sessions.acquire(run("run-1"), 5_000, { profile });
-    expect(h.launched[0].input).toMatchObject({ userDataDir: profile.userDataDir, headless: true });
-    await expect(h.sessions.acquire(run("run-2"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
+  it("starts every run signed in from the saved sign-ins, in parallel, and keeps what each one changed", async () => {
+    const h = savedHarness();
+    const [first, second] = await Promise.all([
+      h.sessions.acquire(run("run-1"), 5_000, { profile }), h.sessions.acquire(run("run-2"), 5_000, { profile }),
+    ]);
+    expect(h.launched).toHaveLength(2);
+    for (const browser of h.launched) expect(browser.input).toMatchObject({ headless: true, storageState: signedIn.state });
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+
+    h.launched[0].setCookie({ name: "theme", value: "dark", domain: "app.test", httpOnly: false });
+    h.launched[1].setCookie({ name: "lang", value: "es", domain: "app.test", httpOnly: false });
+    // The second run closes first; the first must not undo its change with the copy it started from.
+    h.launched[1].setCookie({ name: "sid", value: "s1", domain: "bank.test", expires: 2_000_000_000 });
+    await h.sessions.release(second.key);
+    await h.sessions.release(first.key);
+    expect(cookie(h.saved, "theme")).toBe("dark");
+    expect(cookie(h.saved, "lang")).toBe("es");
+    expect(h.saved.get(connectionId)?.state.cookies.find(entry => entry.name === "sid")?.expires).toBe(2_000_000_000);
+    expect(h.saved.get(connectionId)?.rotatingSites).toEqual([]);
+  });
+
+  it("saves a run's sign-ins after each page it loads, so a server that dies before the browser closes keeps them", async () => {
+    const h = savedHarness();
+    await h.call("browser_navigate", { url: "https://bank.test/" }, {}, { connection: savedConnection });
+    h.launched[0].setCookie({ name: "sid", value: "rotated", domain: "bank.test" });
+    await h.call("browser_navigate", { url: "https://bank.test/next" }, {}, { connection: savedConnection });
+    // No release: the process is gone before the browser could close.
+    await vi.waitFor(() => expect(cookie(h.saved, "sid")).toBe("rotated"));
+  });
+
+  it("makes a site exclusive when a run sees its sign-in rotate, and wakes the run that waited for it", async () => {
+    const h = savedHarness();
+    await h.call("browser_navigate", { url: "https://bank.test/" }, {}, { connection: savedConnection });
+    h.launched[0].setCookie({ name: "sid", value: "s2", domain: "bank.test" });
+    await h.call("browser_close", {});
+    expect(h.saved.get(connectionId)?.rotatingSites).toEqual(["bank.test"]);
+    expect(cookie(h.saved, "sid")).toBe("s2");
+
+    await h.call("browser_navigate", { url: "https://www.bank.test/accounts" }, { runId: "run-2" }, { connection: savedConnection });
+    const busy = h.call("browser_navigate", { url: "https://bank.test/" }, { runId: "run-3", issueId: "issue-3" }, { connection: savedConnection });
+    await expect(busy).rejects.toMatchObject({ status: 409, details: { code: "local_browser_site_busy" } });
+    await expect(busy).rejects.toThrow("end your turn");
+    // Other sites stay parallel.
+    await h.call("browser_navigate", { url: "https://news.test/" }, { runId: "run-3", issueId: "issue-3" }, { connection: savedConnection });
+
+    expect(h.onProfileFree).not.toHaveBeenCalled();
+    await h.call("browser_close", {}, { runId: "run-2" });
+    expect(h.onProfileFree).toHaveBeenCalledTimes(1);
+    expect(h.onProfileFree).toHaveBeenCalledWith({ owner: run("run-3", "issue-3"), site: "bank.test" });
+    await h.call("browser_navigate", { url: "https://bank.test/" }, { runId: "run-3", issueId: "issue-3" }, { connection: savedConnection });
+  });
+
+  it("keeps listed exclusive sites and their subdomains to one browser at a time and checks pages reached by a click", async () => {
+    const h = savedHarness();
+    const connection = { ...savedConnection, config: { methodConfig: { profile: "saved", exclusiveSites: "bank.test" } } };
+    await h.call("browser_navigate", { url: "https://login.bank.test/" }, {}, { connection });
+    await h.call("browser_navigate", { url: "https://news.test/" }, { runId: "run-2" }, { connection });
+    await h.sessions.current(run("run-2", "issue-1"))!.browser.page.navigate("https://bank.test/after-click", 1_000);
+    await expect(h.call("browser_click", { selector: "a" }, { runId: "run-2" }, { connection }))
+      .rejects.toMatchObject({ details: { code: "local_browser_site_busy_after_action" } });
+    // The click already reached the site, so this is not a refusal a recovery run may repeat.
+    expect(LOCAL_BROWSER_REFUSAL_CODES).toContain("local_browser_site_busy");
+    expect(LOCAL_BROWSER_REFUSAL_CODES).not.toContain("local_browser_site_busy_after_action");
+    expect(await h.sessions.exclusiveSites(localBrowserProfileFor(connection, () => profileRoot)!))
+      .toEqual({ listed: ["bank.test"], detected: [] });
+  });
+
+  it("lets one run or person hold the whole profile when the connection shares it one at a time", async () => {
+    const h = savedHarness();
+    await h.sessions.acquire(run("run-1"), 5_000, { profile: oneAtATime });
+    await expect(h.sessions.acquire(run("run-2", "issue-2"), 5_000, { profile: oneAtATime }))
+      .rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "run" });
-    const personRefused = h.sessions.openForPerson(profile, "user-1", 5_000);
-    await expect(personRefused).rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
+    const personRefused = h.sessions.openForPerson(oneAtATime, "user-1", 5_000);
     await expect(personRefused).rejects.toThrow("An agent run is using the saved browser profile. Open the sign-in window after the run finishes.");
 
     h.runStatus("run-1", "succeeded");
     await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
+    expect(h.onProfileFree).toHaveBeenCalledWith({ owner: run("run-2", "issue-2"), site: null });
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
-    await h.sessions.acquire(run("run-2"), 5_000, { profile });
+    await h.sessions.acquire(run("run-2"), 5_000, { profile: oneAtATime });
     expect(h.launched).toHaveLength(2);
   });
 
-  it("tells the agent that sign-ins persist and how a person signs in", async () => {
-    const h = harness();
+  it("moves sign-ins from the Chrome profile folder an earlier release kept, once", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "local-browser-import-"));
+    try {
+      const folderProfile = { ...profile, userDataDir: root };
+      await mkdir(path.join(root, "Default"), { recursive: true });
+      const { store, saved } = fakeSavedSessionStore();
+      const h = harness({ profileFolderState: signedIn.state }, { store });
+      await Promise.all([
+        h.sessions.acquire(run("run-1"), 5_000, { profile: folderProfile }), h.sessions.acquire(run("run-2"), 5_000, { profile: folderProfile }),
+      ]);
+      expect(h.foldersRead).toEqual([root]);
+      expect(h.launched[1].input.storageState).toEqual(signedIn.state);
+      expect(saved.get(connectionId)).toEqual({ state: signedIn.state, rotatingSites: [] });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("tells the agent that sign-ins persist, may be shared, and how a person signs in", async () => {
+    const h = savedHarness();
     const result = await h.call("browser_navigate", { url: "http://localhost:3000/" }, {}, { connection: savedConnection }) as Record<string, unknown>;
     expect(result).toMatchObject({ profile: "saved" });
     expect(result.signIn).toContain("browser_hand_over");
     expect(result.signIn).toContain("never ask for the password");
-    expect(h.launched[0].input.userDataDir).toMatch(/0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10$/);
+    expect(h.launched[0].input.storageState).toEqual(signedIn.state);
   });
 
-  it("releases the profile when a saved-profile launch fails", async () => {
-    const h = harness({ failWith: new LocalBrowserLaunchError("busy", "local_browser_profile_in_use") });
-    await expect(h.sessions.acquire(run("run-1"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_in_use" });
+  it("frees the whole profile when a launch fails", async () => {
+    const h = savedHarness({}, { failWith: new LocalBrowserLaunchError("missing", "local_browser_chrome_missing") });
+    await expect(h.sessions.acquire(run("run-1"), 5_000, { profile: oneAtATime })).rejects.toMatchObject({ code: "local_browser_chrome_missing" });
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
   });
 
-  it("opens one visible window for a person, keeps agents out and closes it at its deadline", async () => {
-    const h = harness();
+  it("opens one visible sign-in window that runs share in parallel, saves each page's sign-ins and closes at its deadline", async () => {
+    const h = savedHarness();
     const window = await h.sessions.openForPerson(profile, "user-1", 5_000);
-    expect(h.launched[0].input).toMatchObject({ userDataDir: profile.userDataDir, headless: false });
+    expect(h.launched[0].input).toMatchObject({ headless: false, storageState: signedIn.state });
     expect(await h.sessions.openForPerson(profile, "user-1", 5_000)).toBe(window);
     expect(h.launched).toHaveLength(1);
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "person", closesAt: new Date(1_000_000 + PERSON_WINDOW_LIFETIME_MS).toISOString() });
-    // A person's window does not depend on run events.
+    // A person's window does not depend on run events, and it does not keep runs out.
     expect(h.hasListener()).toBe(false);
-    await expect(h.sessions.acquire(run("run-1"), 5_000, { profile })).rejects.toThrow("A person has the saved browser profile open");
+    await h.sessions.acquire(run("run-1"), 5_000, { profile });
 
-    expect(h.scheduled.get(`person:${connectionId}`)?.at).toBe(1_000_000 + PERSON_WINDOW_LIFETIME_MS);
+    // Signing in again is not a rotation.
+    h.launched[0].setCookie({ name: "sid", value: "fresh-sign-in", domain: "bank.test" });
+    await window.browser.page.navigate("https://bank.test/dashboard", 1_000);
+    await vi.waitFor(() => expect(cookie(h.saved, "sid")).toBe("fresh-sign-in"));
+    expect(h.saved.get(connectionId)?.rotatingSites).toEqual([]);
+
     h.scheduled.get(`person:${connectionId}`)!.run();
     await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
-    expect(h.processRecord.records.size).toBe(0);
   });
 
   it("deletes the saved profile and its sign-ins when the connection is removed", async () => {
@@ -319,12 +428,15 @@ describe("Local Browser saved profiles", () => {
       const directory = (id: string) => path.join(root, id);
       await mkdir(path.join(directory(connectionId), "Default", "Network"), { recursive: true });
       await writeFile(path.join(directory(connectionId), "Default", "Network", "Cookies"), "session");
-      const h = harness();
+      const h = savedHarness();
       await h.sessions.acquire(run("run-1"), 5_000, { profile });
+      await h.sessions.acquire(run("run-2"), 5_000, { profile });
+      h.launched[0].setCookie({ name: "late", value: "change", domain: "app.test" });
 
       await removeLocalBrowserProfile({ id: connectionId }, h.sessions, directory);
-      expect(h.launched[0].closed).toBe(true);
-      expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+      expect(h.launched.every(browser => browser.closed)).toBe(true);
+      expect(cookie(h.saved, "late")).toBeUndefined();
+      expect(h.sessions.size()).toBe(0);
       await expect(stat(directory(connectionId))).rejects.toMatchObject({ code: "ENOENT" });
       // A connection that never saved a profile has nothing to delete.
       await expect(removeLocalBrowserProfile({ id: connectionId }, h.sessions, directory)).resolves.toBeUndefined();
@@ -339,8 +451,17 @@ describe("Local Browser saved profiles", () => {
     expect(provider?.onConnectionRemoved).toBe(removeLocalBrowserProfile);
   });
 
+  it("saves a person's sign-in that did not load a page when they close the last tab", async () => {
+    const h = savedHarness();
+    await h.sessions.openForPerson(profile, "user-1", 5_000);
+    h.launched[0].setCookie({ name: "sid", value: "signed-in-by-script", domain: "bank.test" });
+    await h.launched[0].closeLastTab();
+    expect(cookie(h.saved, "sid")).toBe("signed-in-by-script");
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+  });
+
   it("cancels the deadline when the person closes the window", async () => {
-    const h = harness();
+    const h = savedHarness();
     await h.sessions.openForPerson(profile, "user-1", 5_000);
     h.launched[0].exitUnexpectedly();
     expect(h.scheduled.size).toBe(0);

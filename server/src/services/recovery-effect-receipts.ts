@@ -1,4 +1,4 @@
-import { and, eq, sql, ne, or, inArray } from "drizzle-orm";
+import { and, eq, sql, ne, or, inArray, notInArray, isNull } from "drizzle-orm";
 import { heartbeatRuns, toolInvocations, type Db } from "@corpforge/db";
 import { getSecretProvider } from "../secrets/provider-registry.js";
 import { recoveryRunAncestry } from "./recovery-run-ancestry.js";
@@ -9,10 +9,12 @@ const record = (value: unknown): Record<string, unknown> =>
 /** Generic upstream tools have no common authoritative result-query protocol.
  * Preserve their uncertain mutation fence across recovery. Exact publication
  * protocols can reconcile through their existing owner instead. No transcript
- * assertion or new call/idempotency key clears an old uncertain operation. */
+ * assertion or new call/idempotency key clears an old uncertain operation.
+ * `refusalCodes` are the error codes a native provider declares it returns only
+ * when it refused before acting; a failed call with one of them did nothing. */
 export async function unresolvedRecoveryToolInvocation(db: Db, input: {
   companyId: string; issueId: string; runId: string; connectionId: string;
-  toolName: string; risk: string;
+  toolName: string; risk: string; refusalCodes?: readonly string[];
 }): Promise<string | null> {
   if (input.risk === "read") return null;
   const ancestry = await recoveryRunAncestry({ db, companyId: input.companyId,
@@ -26,6 +28,10 @@ export async function unresolvedRecoveryToolInvocation(db: Db, input: {
       ne(toolInvocations.runId, input.runId),
       sql`${toolInvocations.riskLevel} is distinct from 'read'`,
       inArray(toolInvocations.status, ["executing", "failed", "timed_out"]),
+      input.refusalCodes?.length
+        ? or(ne(toolInvocations.status, "failed"), isNull(toolInvocations.errorCode),
+          notInArray(toolInvocations.errorCode, [...input.refusalCodes]))
+        : undefined,
       sql`${toolInvocations.startedAt} is not null`,
       sql`${heartbeatRuns.createdAt} < (select created_at from heartbeat_runs
         where id = ${input.runId} and company_id = ${input.companyId})`,

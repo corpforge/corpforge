@@ -6409,11 +6409,22 @@ export function createToolGatewayService(
       const budgetMs = Math.min(ms, 30_000);
       const deadlineAt = Date.now() + budgetMs;
       const signal = AbortSignal.timeout(budgetMs);
-      const data = await nativeProvider.execute({ binding: session, connection,
-        headers: await resolveCredentialHeaders(session, connection, grant),
-        request: (url, init) => options.remoteHttpRequest ? options.remoteHttpRequest(url, init)
-          : guardedRemoteHttpFetch(url, init, remoteHttpFetchOptions()),
-        toolName: entry.toolName, parameters, signal, deadlineAt, deploymentExposure: options.deploymentExposure });
+      let data: unknown;
+      try {
+        data = await nativeProvider.execute({ binding: session, connection,
+          headers: await resolveCredentialHeaders(session, connection, grant),
+          request: (url, init) => options.remoteHttpRequest ? options.remoteHttpRequest(url, init)
+            : guardedRemoteHttpFetch(url, init, remoteHttpFetchOptions()),
+          toolName: entry.toolName, parameters, signal, deadlineAt, deploymentExposure: options.deploymentExposure });
+      } catch (error) {
+        // Keep the provider's own code only for a declared refusal, so the
+        // invocation records that nothing was done. Other failures stay opaque.
+        const code = error instanceof HttpError ? asRecord(error.details)?.code : undefined;
+        if (error instanceof HttpError && typeof code === "string" && nativeProvider.refusalCodes?.includes(code)) {
+          throw new ToolGatewayHttpError(error.status, error.message, code);
+        }
+        throw error;
+      }
       return { result: { content: JSON.stringify(data), data: { structuredContent: data, transport: "rest_api" } } };
     }
     if (isBrowserUseConnection(connection)) {
@@ -10910,9 +10921,13 @@ export function createToolGatewayService(
           // This owner has an exact publication receipt/reconciliation protocol.
           !(tool.providerType === "corpforge_github_chat" &&
             ["comment", "update_comment", "submit_review"].includes(tool.upstreamToolName ?? ""))) {
+        const [fencedConnection] = await db.select({ transport: toolConnections.transport, config: toolConnections.config })
+          .from(toolConnections)
+          .where(and(eq(toolConnections.id, tool.connectionId), eq(toolConnections.companyId, session.companyId)));
         const unresolved = await unresolvedRecoveryToolInvocation(db, {
           companyId: session.companyId, issueId: session.issueId, runId: session.runId,
           connectionId: tool.connectionId, toolName: tool.name, risk: tool.risk,
+          refusalCodes: fencedConnection ? nativeProviderCatalogFor(fencedConnection)?.refusalCodes : undefined,
         });
         if (unresolved) throw new ToolGatewayHttpError(409,
           "A previous operation has an unconfirmed outcome. Reconcile it before repeating this operation; reads and independent work remain available.",

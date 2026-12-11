@@ -13,26 +13,73 @@ or a saved one that keeps sign-ins between runs.
 1. In **Apps**, choose **Local Browser** and **Use Chrome on this computer**.
 2. Choose the **Browser profile** (`methodConfig.profile`):
    - `fresh` (default): every run starts with no cookies or history.
-   - `saved`: runs reuse one Chrome profile kept at
+   - `saved`: runs reuse sign-ins kept at
      `<instance>/local-browser/profiles/<connectionId>/`.
-3. Select the agents that may use it and review the action permissions.
-4. Google Chrome must be installed on the computer that runs CorpForge.
+3. For a saved profile, choose **Runs on a saved profile**
+   (`methodConfig.sharing`): `parallel` (default) or `one` at a time, and
+   optionally list **Exclusive sites** (`methodConfig.exclusiveSites`).
+4. Select the agents that may use it and review the action permissions.
+5. Google Chrome must be installed on the computer that runs CorpForge.
 
 The connection is refused on public deployments (`deploymentExposure: public`).
 
 ## Saved profile and sign-in window
 
 With a saved profile, the app page shows **Browser profile** with an
-**Open sign-in window** button. It opens a visible Chrome window on the saved
-profile on the computer that runs CorpForge, so a person can sign in to the
-sites agents need. Closing that Chrome window, or **Close sign-in window**,
-releases the profile.
+**Open sign-in window** button. It opens a visible Chrome window on the
+computer that runs CorpForge, so a person can sign in to the sites agents
+need. Closing that Chrome window, or **Close sign-in window**, closes it. The
+panel also says how runs share the profile and lists its exclusive sites.
 
-- **One holder at a time.** Chrome cannot share a profile folder, so the saved
-  profile is held by either one agent run or one person. An agent call while a
-  person holds it, or opening the window while a run holds it, returns
-  `local_browser_profile_busy` (409). Chrome already using the folder from
-  outside CorpForge returns `local_browser_profile_in_use` (409).
+- **CorpForge keeps the sign-ins, not Chrome.** A saved profile is one file,
+  `corpforge-session.enc`, in the profile folder: the cookies and local
+  storage of every site, encrypted with AES-256-GCM under a key derived for
+  this purpose from the instance's local secret key, and bound to the
+  connection id. Every browser (a run, the sign-in window, a handed-over
+  window) is a new in-memory Chrome profile started from that file. Session
+  storage and IndexedDB are not kept.
+- **Each browser writes back only what it changed** since its last save: after
+  each page load, when it closes, and for a person's window when the person
+  closes the last tab. A server that stops abruptly loses at most what changed
+  after the last page load. Writes to one profile run one after another, so a long
+  run never undoes a newer sign-in from another browser, and two browsers that
+  change different sites both keep their changes.
+- **Runs share it in parallel** (`sharing: parallel`, the default): any number
+  of runs and the person's window use the saved sign-ins at the same time.
+- **Exclusive sites** take one browser at a time, including their subdomains.
+  A connection manager lists them, and CorpForge adds a site itself when a
+  run's browser sees one of its sign-in cookies (`httpOnly`) change value,
+  because such a site may sign the person out when an older copy is used again.
+  A person signing in again is not counted. The first rotation is only seen
+  after it happens, so list sensitive sites up front. Opening a page on an
+  exclusive site that another browser holds returns `local_browser_site_busy`
+  (409) before the page is requested. When a redirect, a click or typing lands
+  on such a site, the site was already reached, and the call returns
+  `local_browser_site_busy_after_action` (409).
+- **One at a time** (`sharing: one`): one run or person holds the whole
+  profile, as before; others get `local_browser_profile_busy` (409).
+- **Waiting is a wake, not a poll.** A busy reply tells the agent to continue
+  other work, use web fetch if it needs no sign-in, or end its turn. The run is
+  recorded, and when the site or profile is free CorpForge comments on its task
+  and wakes it once (`local_browser.profile_free`), while the agent still holds
+  the task. Waiting runs live in the server process. An orderly shutdown
+  (`SIGINT` or `SIGTERM`) closes every browser while the database is still
+  open, so each one saves and the waiting agents are woken. A process that is
+  killed (a crash, or the dev watcher restarting on Windows) runs no shutdown
+  code: its waiting agents are not woken and continue on their own next run.
+- **Repeating a refused call.** The gateway keeps a fence in recovery runs: a
+  write that failed in an earlier run of the task has an uncertain outcome and
+  is not repeated. The connection declares `refusalCodes` in the native
+  provider contract: codes it returns only when it refused before Chrome or a
+  site was touched (busy, no browser open, invalid arguments, and similar). The
+  gateway records those codes on the invocation, and the fence lets a recovery
+  run repeat such a call. Every other failure, including
+  `local_browser_site_busy_after_action` and any error page a site returns,
+  keeps the fence.
+- **Upgrade.** A connection saved by an earlier release has a Chrome profile
+  folder and no `corpforge-session.enc`. Its first browser reads that folder's
+  sign-ins once, with Chrome hidden, and saves them; Chrome already using the
+  folder from outside CorpForge returns `local_browser_profile_in_use` (409).
 - **The window closes itself after 30 minutes** through the shared work
   scheduler, so a forgotten window cannot block agents.
 - Routes (board only, company-scoped, mutations logged as
@@ -42,16 +89,17 @@ releases the profile.
   `connections:configure`. A fresh-profile connection returns
   `local_browser_profile_not_saved` (409) on `POST`.
 - No database table: the folder is derived from the connection id, and the
-  disk is the source of truth.
+  file is the source of truth. A file the instance key cannot read returns
+  `local_browser_session_unreadable` (409); remove and reconnect the app.
 - **Removing the connection deletes the folder.** After every access path is
   closed, removal closes the browser that holds the profile (a run or a
   person's window, without waking the agent) and deletes the folder with its
   sign-ins. Removal goes through the native provider contract
   (`onConnectionRemoved`); a failure is logged and does not stop the removal.
-- **Sign-ins on disk are not secret from local agents.** Chrome encrypts the
-  profile's cookies with the operating system user's key. Agents with a local
-  adapter run as the same user and can have shell access, so they can read the
-  folder even without a Local Browser connection. Keep sensitive accounts out of
+- **Sign-ins on disk are not secret from local agents.** The file is
+  encrypted, but agents with a local adapter run as the same operating system
+  user and can have shell access, so they can read the instance key and the
+  file even without a Local Browser connection. Keep sensitive accounts out of
   a saved profile on a computer where you run agents you do not trust. The
   `corpforge` skill tells agents never to read browser profiles or to get past
   a sign-in another way.
@@ -86,7 +134,7 @@ password and to hand the sign-in page over:
    do, then ends its turn with the task `in_review`.
 2. The person signs in in that window and closes it.
 3. CorpForge comments on the task and wakes the agent. Its new run's browser
-   starts on the saved profile, already signed in.
+   starts from the saved sign-ins, already signed in.
 
 With a fresh profile a sign-in does not last, so the note asks for a saved
 profile instead. Before `browser_hand_over`, both `claude_local` and
@@ -158,21 +206,30 @@ The process id is read from Chrome itself over that pipe
 - `server/src/__tests__/local-browser.test.ts`: catalog identity and risk,
   sessions (one per run, ownership, run-end and exit cleanup, listener only while
   open), actions and errors, orphan cleanup safety, Chrome environment, saved
-  profiles (one holder, person window deadline and manual close, deleted with
-  the connection), hand-over (window outlives the run, reports its close once,
-  refuses hidden browsers, wakes no one when the connection is removed).
+  profiles (parallel runs from the saved sign-ins, only each browser's changes
+  written back, a rotating site made exclusive and the waiting run reported
+  once, listed exclusive sites and subdomains, one at a time, moving an earlier
+  release's Chrome folder, person window saves on page load and last tab,
+  deadline and manual close, deleted with the connection), hand-over (window
+  outlives the run, reports its close once, refuses hidden browsers, wakes no
+  one when the connection is removed).
+- `server/src/__tests__/local-browser-saved-session.test.ts`: change merging,
+  rotation detection, site matching, and the encrypted file (unreadable with
+  another key or connection, concurrent updates kept).
 - `server/src/__tests__/local-browser-connection.test.ts`: real database and
   gateway with a fake launcher: credential-free connection, tool delivery, a
   governed call reaching the run's browser, repeated actions running again,
-  closing on run end, the saved profile chosen at setup shared with the sign-in
-  window, removing the connection closing the browser and deleting the saved
-  profile, the comment and wake after a hand-over closes, refusing public
-  deployments.
+  closing on run end, the saved sign-ins encrypted on disk and shared by the
+  sign-in window and runs, removing the connection closing the browser and
+  deleting the saved profile, the comment and wake after a hand-over closes and
+  after a busy site is free, refusing public deployments.
 - `server/src/__tests__/local-browser-chrome.test.ts`: the installed Chrome,
   headless, against a local page: navigate, snapshot, type, click, screenshot,
   console, close and process exit; a single-page app rendering before the first
   snapshot; a cookie surviving two runs on a saved profile and not on a fresh
-  one. Reported as skipped with the reason on a machine without Chrome.
+  one; two signed-in runs at once from one saved profile and a rotating site
+  made exclusive; sign-ins moved from a real Chrome profile folder. Reported as skipped with the reason on a machine without Chrome.
 - `ui/src/pages/apps/app-detail/LocalBrowserProfilePanel.test.tsx`: the panel
-  for fresh and saved profiles, open and close, a run holding the profile,
+  for fresh and saved profiles, sharing and exclusive sites, open and close, a
+  run holding the profile,
   server errors and read-only viewers.

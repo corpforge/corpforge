@@ -28,7 +28,7 @@ async function render(state: LocalBrowserWindowState, canConfigure = true) {
   ));
   await vi.waitFor(async () => {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-    expect(container.textContent).toMatch(/fresh profile|saved profile/i);
+    expect(container.textContent).toMatch(/fresh profile|saved profile|sign-in window/i);
   });
 }
 const button = (label: string) => Array.from(container.querySelectorAll("button")).find(b => b.textContent === label);
@@ -41,35 +41,42 @@ describe("Local Browser profile panel", () => {
   });
 
   it("opens the sign-in window and then offers to close it", async () => {
-    await render({ profile: "saved", window: { state: "closed" } });
+    await render({ profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" } });
     expect(container.textContent).toContain("agents that run on this computer can read the profile folder");
     expect(container.textContent).toContain("Removing the connection deletes the profile.");
-    api.open.mockResolvedValue({ profile: "saved", window: { state: "person", closesAt: "2026-12-10T10:30:00.000Z" } });
+    api.open.mockResolvedValue({ profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "person", closesAt: "2026-12-10T10:30:00.000Z" } });
     await act(async () => button("Open sign-in window")!.click());
     expect(api.open).toHaveBeenCalledWith("company-1", "connection-1");
     await vi.waitFor(() => expect(container.textContent).toContain("closes by itself"));
 
-    api.close.mockResolvedValue({ closed: true, profile: "saved", window: { state: "closed" } });
+    api.close.mockResolvedValue({ closed: true, profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" } });
     await act(async () => button("Close sign-in window")!.click());
     expect(api.close).toHaveBeenCalledWith("company-1", "connection-1");
-    await vi.waitFor(() => expect(container.textContent).toContain("The saved profile is closed."));
+    await vi.waitFor(() => expect(container.textContent).toContain("The sign-in window is closed."));
   });
 
   it("disables opening while an agent run holds the profile", async () => {
-    await render({ profile: "saved", window: { state: "run" } });
+    await render({ profile: "saved", sharing: "one", exclusiveSites: { listed: [], detected: [] }, window: { state: "run" } });
     expect(button("Open sign-in window")!.disabled).toBe(true);
     expect(container.textContent).toContain("An agent run is using the saved profile");
   });
 
+  it("says how runs share the profile and lists the sites one browser uses at a time", async () => {
+    await render({ profile: "saved", sharing: "parallel", exclusiveSites: { listed: ["bank.test"], detected: ["mail.test"] }, window: { state: "closed" } });
+    expect(container.textContent).toContain("Runs use the saved sign-ins at the same time");
+    expect(Array.from(container.querySelectorAll("li")).map(item => item.textContent))
+      .toEqual(["bank.test", "mail.test (changes its sign-in on each use)"]);
+  });
+
   it("shows the server's reason when the window cannot open", async () => {
-    await render({ profile: "saved", window: { state: "closed" } });
+    await render({ profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" } });
     api.open.mockRejectedValue(new Error("Google Chrome is not installed on the computer that runs CorpForge. Install Chrome and try again."));
     await act(async () => button("Open sign-in window")!.click());
     await vi.waitFor(() => expect(container.querySelector("[role=alert]")?.textContent).toContain("Google Chrome is not installed"));
   });
 
   it("keeps the window controls for connection managers", async () => {
-    await render({ profile: "saved", window: { state: "closed" } }, false);
+    await render({ profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" } }, false);
     expect(container.querySelectorAll("button")).toHaveLength(0);
     expect(container.textContent).toContain("A connection manager can open the sign-in window.");
   });

@@ -1768,5 +1768,10 @@ export type LocalBrowserWindowState =
   | { profile: "fresh"; window: { state: "closed" } }
   | {
     profile: "saved";
+    /** "parallel": every run starts its own browser from the saved sign-ins; "one": one run or person at a time. */
+    sharing: "parallel" | "one";
+    /** Sites one browser uses at a time: listed on the connection, and seen rotating their sign-in. */
+    exclusiveSites: { listed: string[]; detected: string[] };
+    /** "run" only when sharing is "one" and a run holds the profile. */
     window: { state: "closed" } | { state: "run" } | { state: "person"; closesAt: string };
   };

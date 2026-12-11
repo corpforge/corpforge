@@ -5,8 +5,9 @@ import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { executeLocalBrowserTool } from "../services/connectors/local-browser/client.js";
-import { LocalBrowserLaunchError, playwrightChromeLauncher } from "../services/connectors/local-browser/launcher.js";
+import { LocalBrowserLaunchError, chromeEnvironment, playwrightChromeLauncher } from "../services/connectors/local-browser/launcher.js";
 import { localBrowserProfileFor } from "../services/connectors/local-browser/profiles.js";
+import { createSavedSessionStore } from "../services/connectors/local-browser/saved-session.js";
 import { createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
 import { isPidAlive } from "../services/local-service-supervisor.js";
 import { fakeProcessRecord } from "./helpers/local-browser.js";
@@ -31,12 +32,20 @@ let server: http.Server;
 let baseUrl = "";
 let chromeMissing: string | null = null;
 let screenshotRoot = "";
+let rotations = 0;
 
 beforeAll(async () => {
   server = http.createServer((request, response) => {
     if (request.url === "/sign-in") {
       response.writeHead(200, { "Content-Type": "text/html", "Set-Cookie": "fixture_session=signed-in; Max-Age=3600; Path=/" });
       response.end("<!doctype html><title>Signed in</title>");
+      return;
+    }
+    if (request.url === "/rotate") {
+      // Replaces its sign-in cookie on each use, like a site that rotates session tokens.
+      rotations += 1;
+      response.writeHead(200, { "Content-Type": "text/html", "Set-Cookie": `fixture_token=t${rotations}; Max-Age=3600; Path=/; HttpOnly` });
+      response.end("<!doctype html><title>Rotated</title>");
       return;
     }
     if (request.url === "/whoami") {
@@ -75,7 +84,7 @@ describe("Local Browser with real Chrome", () => {
     const processRecord = fakeProcessRecord();
     const sessions = createLocalBrowserSessions({
       launcher: playwrightChromeLauncher(), headless: () => true, processRecord, screenshotRoot: () => screenshotRoot,
-      subscribe: () => () => undefined,
+      subscribe: () => () => undefined, store: createSavedSessionStore({ key: () => Buffer.alloc(32, 7) }),
     });
     const call = (toolName: string, parameters: unknown = {}) => executeLocalBrowserTool({
       binding: { companyId: "company-a", agentId: "agent-a", runId: "run-real", issueId: null },
@@ -150,5 +159,68 @@ describe("Local Browser with real Chrome", () => {
       await sessions.closeAll();
     }
     expect(processRecord.records.size).toBe(0);
+  }, 120_000);
+
+  it("runs two signed-in browsers from one saved profile at once and makes a rotating site exclusive", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const store = createSavedSessionStore({ key: () => Buffer.alloc(32, 7) });
+    const sessions = createLocalBrowserSessions({
+      launcher: playwrightChromeLauncher(), headless: () => true, processRecord: fakeProcessRecord(), screenshotRoot: () => screenshotRoot,
+      subscribe: () => () => undefined, store,
+    });
+    const profile = localBrowserProfileFor({
+      id: "1b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId: "company-a", config: { methodConfig: { profile: "saved" } },
+    }, () => screenshotRoot)!;
+    const owner = (runId: string) => ({ companyId: "company-a", agentId: "agent-a", runId, issueId: null });
+    try {
+      const signIn = await sessions.acquire(owner("run-sign-in"), 30_000, { profile });
+      await signIn.browser.page.navigate(`${baseUrl}sign-in`, 30_000);
+      await sessions.release("run-sign-in");
+
+      const [first, second] = await Promise.all([
+        sessions.acquire(owner("run-a"), 30_000, { profile }), sessions.acquire(owner("run-b"), 30_000, { profile }),
+      ]);
+      expect(first.browser.pid).not.toBe(second.browser.pid);
+      for (const session of [first, second]) {
+        await session.browser.page.navigate(`${baseUrl}whoami`, 30_000);
+        expect(await session.browser.page.title(5_000)).toBe("Signed in");
+      }
+      await first.browser.page.navigate(`${baseUrl}rotate`, 30_000);
+      await sessions.release("run-a");
+      await sessions.release("run-b");
+      expect(await sessions.exclusiveSites(profile)).toEqual({ listed: [], detected: [] });
+
+      // The first visit set the token; using it again replaces it, which is a rotation.
+      const again = await sessions.acquire(owner("run-c"), 30_000, { profile });
+      await again.browser.page.navigate(`${baseUrl}rotate`, 30_000);
+      await sessions.release("run-c");
+      expect(await sessions.exclusiveSites(profile)).toEqual({ listed: [], detected: ["127.0.0.1"] });
+    } finally {
+      await sessions.closeAll();
+    }
+  }, 120_000);
+
+  it("moves the sign-ins of a Chrome profile folder from an earlier release into the saved session", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const profile = localBrowserProfileFor({
+      id: "2b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId: "company-a", config: { methodConfig: { profile: "saved" } },
+    }, () => screenshotRoot)!;
+    const { chromium } = await import("playwright-core");
+    const old = await chromium.launchPersistentContext(profile.userDataDir, { channel: "chrome", headless: true, env: chromeEnvironment() });
+    const page = old.pages()[0] ?? await old.newPage();
+    await page.goto(`${baseUrl}sign-in`);
+    await old.close();
+
+    const sessions = createLocalBrowserSessions({
+      launcher: playwrightChromeLauncher(), headless: () => true, processRecord: fakeProcessRecord(), screenshotRoot: () => screenshotRoot,
+      subscribe: () => () => undefined, store: createSavedSessionStore({ key: () => Buffer.alloc(32, 7) }),
+    });
+    try {
+      const session = await sessions.acquire({ companyId: "company-a", agentId: "agent-a", runId: "run-import", issueId: null }, 30_000, { profile });
+      await session.browser.page.navigate(`${baseUrl}whoami`, 30_000);
+      expect(await session.browser.page.title(5_000)).toBe("Signed in");
+    } finally {
+      await sessions.closeAll();
+    }
   }, 120_000);
 });

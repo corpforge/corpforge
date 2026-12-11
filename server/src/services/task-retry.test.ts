@@ -826,6 +826,29 @@ describe("durable task Retry admission", () => {
     expect(await unresolvedRecoveryToolInvocation(db, { ...call, risk: "read" })).toBeNull();
   });
 
+  it("lets a recovery run repeat a call the provider refused before acting, and only that", async () => {
+    const { input, retry, automatic } = await automaticSuccessorOfTaskRetry();
+    const [application] = await db.insert(toolApplications).values({ companyId: input.companyId,
+      name: "Test browser", type: "rest_api" }).returning();
+    const [connection] = await db.insert(toolConnections).values({ companyId: input.companyId, applicationId: application.id,
+      name: "Test browser", uid: randomUUID(), transport: "rest_api" }).returning();
+    const [refused] = await db.insert(toolInvocations).values({ companyId: input.companyId, issueId: input.issueId,
+      runId: retry.id, connectionId: connection.id, toolName: "browser_navigate", riskLevel: "write",
+      status: "failed", errorCode: "local_browser_site_busy", startedAt: new Date() }).returning();
+    const call = { companyId: input.companyId, issueId: input.issueId, runId: automatic.id,
+      connectionId: connection.id, toolName: "browser_navigate", risk: "write" };
+    const refusalCodes = ["local_browser_site_busy"];
+    expect(await unresolvedRecoveryToolInvocation(db, { ...call, refusalCodes })).toBeNull();
+    // Without the provider's declaration the same row stays uncertain.
+    expect(await unresolvedRecoveryToolInvocation(db, call)).toBe(refused.id);
+
+    // A failure after the provider acted keeps the fence, whatever the provider declares.
+    const [acted] = await db.insert(toolInvocations).values({ companyId: input.companyId, issueId: input.issueId,
+      runId: retry.id, connectionId: connection.id, toolName: "browser_navigate", riskLevel: "write",
+      status: "failed", errorCode: "tool_execution_failed", startedAt: new Date() }).returning();
+    expect(await unresolvedRecoveryToolInvocation(db, { ...call, refusalCodes })).toBe(acted.id);
+  });
+
   it("retires a deferred Retry when newer work appears while dispatch waits for the issue lock", async () => {
     const input = { ...await seed(), actorId: "local-board", actorSource: "local_implicit" };
     await instanceSettingsService(db).updateExperimental({ enableNativeRunner: true });
