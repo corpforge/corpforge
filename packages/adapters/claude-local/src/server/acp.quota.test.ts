@@ -32,9 +32,13 @@ async function executeFailure(
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-claude-acp-quota-"));
   roots.push(root);
+  // The run writes Claude workspace settings into its cwd, so use a private one.
+  const workspace = path.join(root, "workspace");
+  await fs.mkdir(workspace);
   const failureFile = path.join(root, "failure.json");
   await fs.writeFile(failureFile, JSON.stringify({ title, category, details }));
   const logs: string[] = [];
+  const repoSettingsBefore = await readRepoClaudeSettings();
   const execute = createClaudeAcpExecutor({ now: () => now.getTime(), createRuntime });
   const result = await execute({
     runId: "typed-quota",
@@ -44,7 +48,7 @@ async function executeFailure(
       agentCommand: `${JSON.stringify(process.execPath.replaceAll("\\", "/"))} ${JSON.stringify(fixture.replaceAll("\\", "/"))}`,
       mode,
       warmHandleIdleMs: 0,
-      cwd: repoRoot,
+      cwd: workspace,
       stateDir: path.join(root, "state"),
       env: {
         ...extraEnv,
@@ -55,7 +59,14 @@ async function executeFailure(
     onLog: async (_stream: string, text: string) => logs.push(text),
     onMeta: async () => {},
   } as never);
+  // A run writes workspace agent settings into its cwd. It must never touch the
+  // settings of the developer who runs the suite.
+  expect(await readRepoClaudeSettings()).toBe(repoSettingsBefore);
   return { result, logs: logs.join("\n") };
+}
+
+async function readRepoClaudeSettings(): Promise<string | null> {
+  return fs.readFile(path.join(repoRoot, ".claude", "settings.local.json"), "utf8").catch(() => null);
 }
 
 it.each([
