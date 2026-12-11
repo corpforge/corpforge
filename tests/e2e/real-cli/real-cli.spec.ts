@@ -11,8 +11,8 @@ import { expect, test, type APIRequestContext, type APIResponse } from "@playwri
 // is closed by the model following the shipped `corpforge` skill.
 //
 // CORPFORGE_REAL_CLI_ADAPTERS selects adapters (comma list). The default is
-// opencode only: it uses a free model. Claude, Codex and Kiro spend a real
-// account's quota or credits, so they run only when the list names them.
+// opencode and kiro, which cost the maintainers nothing. Claude and Codex spend
+// a real account's quota, so they run only when the list names them.
 // A selected adapter fails, not skips, when its CLI or account is missing.
 
 type AdapterKey = "claude" | "codex" | "kiro" | "opencode";
@@ -161,8 +161,13 @@ const ADAPTERS: AdapterSpec[] = [
   },
 ];
 
+// Free for the maintainers: opencode needs no account and Kiro's free plan
+// covers a check. A default adapter with no CLI or login is skipped; a named
+// one fails.
+const DEFAULT_ADAPTERS = "opencode,kiro";
+const explicitSelection = Boolean(process.env.CORPFORGE_REAL_CLI_ADAPTERS?.trim());
 const selected = new Set(
-  (process.env.CORPFORGE_REAL_CLI_ADAPTERS?.trim() || "opencode")
+  (process.env.CORPFORGE_REAL_CLI_ADAPTERS?.trim() || DEFAULT_ADAPTERS)
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
@@ -225,10 +230,20 @@ for (const adapter of ADAPTERS) {
       !selected.has(adapter.key),
       `${adapter.key} spends account quota and is off by default: set CORPFORGE_REAL_CLI_ADAPTERS=${adapter.key} to run it`,
     );
+    // A default adapter this machine cannot run is skipped, not failed.
+    function unavailable(reason: string): never {
+      if (!explicitSelection) test.skip(true, `${reason} (${adapter.key} is a default; name it to make this fail)`);
+      throw new Error(reason);
+    }
 
     const binary = findOnPath(adapter.command) ?? adapter.fallbackPaths?.find((candidate) => existsSync(candidate)) ?? null;
-    if (!binary) throw new Error(`\`${adapter.command}\` is not on PATH. Install the real CLI first.`);
-    const adapterConfig = adapter.adapterConfig(binary);
+    if (!binary) unavailable(`\`${adapter.command}\` is not on PATH. Install the real CLI first.`);
+    let adapterConfig: Record<string, unknown>;
+    try {
+      adapterConfig = adapter.adapterConfig(binary!);
+    } catch (error) {
+      unavailable(error instanceof Error ? error.message : String(error));
+    }
     test.info().annotations.push({ type: "cli", description: binary });
     if (typeof adapterConfig.model === "string") {
       test.info().annotations.push({ type: "model", description: adapterConfig.model });
