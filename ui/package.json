@@ -49,6 +49,7 @@
     "@corpforge/adapter-gemini-local": "workspace:*",
     "@corpforge/adapter-grok-local": "workspace:*",
     "@corpforge/adapter-kimi-local": "workspace:*",
+    "@corpforge/adapter-kiro-local": "workspace:*",
     "@corpforge/adapter-openclaw-gateway": "workspace:*",
     "@corpforge/adapter-opencode-local": "workspace:*",
     "@corpforge/adapter-pi-local": "workspace:*",

@@ -10,6 +10,7 @@ export const SETUP_CREDENTIAL_KEYS: Record<string, string> = {
   cursor_cloud: "CURSOR_API_KEY",
   gemini_local: "GEMINI_API_KEY",
   kimi_local: "KIMI_MODEL_API_KEY",
+  kiro_local: "KIRO_API_KEY",
   hermes_gateway: "API_SERVER_KEY",
 };
 
@@ -50,6 +51,8 @@ export const SETUP_LOGIN_HINTS: Record<string, string> = {
     "Use a Gemini API key, or an existing supported Gemini CLI login on the selected environment's host.",
   kimi_local:
     "Use a Kimi API key and model settings below, or run kimi login on the selected environment's host.",
+  kiro_local:
+    "Use a Kiro API key, or run kiro-cli login on the CorpForge host.",
   grok_local:
     "Grok Build uses its CLI sign-in. Run grok login on the selected environment's host, then test the connection here.",
   hermes_local:

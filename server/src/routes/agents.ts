@@ -281,6 +281,7 @@ import type { AdapterAuthSessionOwnerResponse } from "@corpforge/shared";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_KIRO_LOCAL_MODEL } from "@corpforge/adapter-kiro-local";
 import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@corpforge/adapter-opencode-local";
 import { requireOpenCodeModelId } from "@corpforge/adapter-opencode-local/server";
 import {
@@ -571,6 +572,7 @@ export function agentRoutes(
     droid_local: "instructionsFilePath",
     gemini_local: "instructionsFilePath",
     kimi_local: "instructionsFilePath",
+    kiro_local: "instructionsFilePath",
     opencode_local: "instructionsFilePath",
     cursor: "instructionsFilePath",
     pi_local: "instructionsFilePath",
@@ -2407,6 +2409,10 @@ export function agentRoutes(
       next.model = DEFAULT_KIMI_LOCAL_MODEL;
       return ensureGatewayDeviceKey(adapterType, next);
     }
+    if (adapterType === "kiro_local" && !asNonEmptyString(next.model)) {
+      next.model = DEFAULT_KIRO_LOCAL_MODEL;
+      return ensureGatewayDeviceKey(adapterType, next);
+    }
     if (adapterType === "opencode_local" && !asNonEmptyString(next.model)) {
       next.model = DEFAULT_OPENCODE_LOCAL_MODEL;
       return ensureGatewayDeviceKey(adapterType, next);
@@ -2686,6 +2692,7 @@ export function agentRoutes(
     ...INHERITABLE_AGENT_CREDENTIAL_ENV_KEYS,
     gemini_local: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
     kimi_local: ["KIMI_MODEL_API_KEY"],
+    kiro_local: ["KIRO_API_KEY"],
     opencode_local: ["CORPFORGE_OPENCODE_PROVIDERS", "OPENCODE_AUTH_JSON"],
   };
   const POOL_AUTH_OVERRIDE_ENV_KEYS = [
