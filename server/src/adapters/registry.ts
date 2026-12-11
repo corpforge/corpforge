@@ -101,6 +101,18 @@ import {
   models as kimiModels,
 } from "@corpforge/adapter-kimi-local";
 import {
+  execute as kiroExecute,
+  listKiroModels,
+  listKiroSkills,
+  syncKiroSkills,
+  testEnvironment as kiroTestEnvironment,
+  sessionCodec as kiroSessionCodec,
+} from "@corpforge/adapter-kiro-local/server";
+import {
+  agentConfigurationDoc as kiroAgentConfigurationDoc,
+  models as kiroModels,
+} from "@corpforge/adapter-kiro-local";
+import {
   createHermesGatewayServerAdapter,
   createHermesLocalServerAdapter,
 } from "@corpforge/hermes-corpforge-adapter";
@@ -947,6 +959,29 @@ const kimiLocalAdapter: ServerAdapterModule = {
   agentConfigurationDoc: kimiAgentConfigurationDoc,
 };
 
+const kiroLocalAdapter: ServerAdapterModule = {
+  type: "kiro_local",
+  runtimeToolDelivery: "environment",
+  execute: kiroExecute,
+  testEnvironment: kiroTestEnvironment,
+  listSkills: listKiroSkills,
+  syncSkills: syncKiroSkills,
+  sessionCodec: kiroSessionCodec,
+  sessionManagement: getAdapterSessionManagement("kiro_local") ?? undefined,
+  models: kiroModels,
+  listModels: listKiroModels,
+  supportsLocalAgentJwt: true,
+  supportsInstructionsBundle: true,
+  instructionsPathKey: "instructionsFilePath",
+  requiresMaterializedRuntimeSkills: true,
+  getRuntimeCommandSpec: (config) => ({
+    command: readConfiguredCommand(config, "kiro-cli"),
+    detectCommand: readConfiguredCommand(config, "kiro-cli"),
+    installCommand: null,
+  }),
+  agentConfigurationDoc: kiroAgentConfigurationDoc,
+};
+
 const hermesGatewayAdapter: ServerAdapterModule = {
   ...createHermesGatewayServerAdapter(),
   runtimeToolDelivery: "invocation_context",
@@ -1035,6 +1070,7 @@ function registerBuiltInAdapters() {
     geminiLocalAdapter,
     grokLocalAdapter,
     kimiLocalAdapter,
+    kiroLocalAdapter,
     hermesGatewayAdapter,
     hermesLocalAdapter,
     openclawGatewayAdapter,
