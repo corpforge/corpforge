@@ -1,41 +1,22 @@
 name: E2E real CLIs
 
-# Comprueba que CorpForge lanza de verdad claude, codex y opencode y que cada
-# uno termina una tarea asignada (issue #63).
+# Comprueba que CorpForge lanza de verdad un CLI de agente y que termina una
+# tarea asignada (issue #63). En CI solo corren los CLIs gratuitos: opencode,
+# con un modelo gratuito de OpenCode Zen y sin cuenta. claude y codex gastan
+# cuota de una cuenta real, así que solo se prueban en local y a petición
+# (CORPFORGE_REAL_CLI_ADAPTERS, ver doc/DEVELOPING.md).
 #
-# Cuándo corre:
-# - En cada PR a develop: solo opencode, que es gratis.
-# - Al poner la etiqueta `e2e-real-cli` a un PR: claude, codex y opencode, una
-#   vez. Los pushes siguientes vuelven a probar solo opencode; para repetir,
-#   quita y pon la etiqueta.
-# - A mano desde Actions (Run workflow): los adapters y el sistema que elijas.
-# claude y codex gastan cuota de una cuenta real y nunca corren de otra forma.
-#
-# Cuentas (secretos del repo; un adapter sin su cuenta se salta con un aviso):
-# - claude: CLAUDE_CODE_OAUTH_TOKEN, de `claude setup-token` (suscripción
-#   Pro/Max). Nunca con ANTHROPIC_API_KEY.
-# - codex: CODEX_AUTH_JSON (contenido de ~/.codex/auth.json tras `codex login`
-#   con ChatGPT) u OPENAI_API_KEY.
-# - opencode: ninguna. Usa un modelo gratuito de OpenCode Zen.
+# Corre en cada PR a develop y a mano desde Actions (Run workflow).
 on:
   pull_request:
     branches: [develop]
-    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
-      adapters:
-        description: "Adapters a probar, separados por comas"
-        type: string
-        default: "claude,codex,opencode"
       os:
         description: "Sistema del runner"
         type: choice
         default: ubuntu-latest
         options: [ubuntu-latest, windows-latest, both]
-      claude_model:
-        description: "Modelo de Claude (vacío = claude-haiku-4-5)"
-        type: string
-        default: ""
       opencode_model:
         description: "Modelo de OpenCode (vacío = primer modelo gratuito de Zen)"
         type: string
@@ -44,16 +25,13 @@ on:
 permissions:
   contents: read
 
-# Un push nuevo cancela la prueba gratuita anterior, nunca una de pago.
 concurrency:
-  group: e2e-real-cli-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'pull_request' && github.event.action != 'labeled') && 'free' || 'paid' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
+  group: e2e-real-cli-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   real-cli:
-    name: real CLIs (${{ matrix.os }})
-    # Poner otra etiqueta no lanza nada.
-    if: github.event.action != 'labeled' || github.event.label.name == 'e2e-real-cli'
+    name: real CLIs, free (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -75,64 +53,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
-      - name: Install the real CLIs
+      # Only free CLIs run in CI. Claude and Codex spend a real account's quota:
+      # run them locally with CORPFORGE_REAL_CLI_ADAPTERS (see doc/DEVELOPING.md).
+      - name: Install the OpenCode CLI
         shell: bash
         run: |
-          npm install --global @anthropic-ai/claude-code@latest @openai/codex@latest opencode-ai@latest
-          claude --version
-          codex --version
+          npm install --global opencode-ai@latest
           opencode --version
 
-      - name: Choose adapters with an account
-        id: adapters
+      - name: Run the real-CLI journey
         shell: bash
         env:
-          # A mano: lo elegido. Etiqueta e2e-real-cli: los tres. Resto de PRs: opencode.
-          REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.adapters || (github.event.action == 'labeled' && 'claude,codex,opencode' || 'opencode') }}
-          HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
-          HAS_CODEX_AUTH: ${{ secrets.CODEX_AUTH_JSON != '' || secrets.OPENAI_API_KEY != '' }}
-        run: |
-          selected=()
-          IFS=',' read -ra requested <<< "$REQUESTED"
-          for adapter in "${requested[@]}"; do
-            adapter="$(echo "$adapter" | xargs)"
-            case "$adapter" in
-              claude)
-                if [ "$HAS_CLAUDE_TOKEN" = "true" ]; then selected+=(claude)
-                else echo "::warning::claude skipped: add the CLAUDE_CODE_OAUTH_TOKEN secret (claude setup-token)."; fi ;;
-              codex)
-                if [ "$HAS_CODEX_AUTH" = "true" ]; then selected+=(codex)
-                else echo "::warning::codex skipped: add the CODEX_AUTH_JSON or OPENAI_API_KEY secret."; fi ;;
-              opencode) selected+=(opencode) ;;
-              "") ;;
-              *) echo "::error::Unknown adapter '$adapter' (use claude, codex, opencode)."; exit 1 ;;
-            esac
-          done
-          if [ ${#selected[@]} -eq 0 ]; then echo "::error::No adapter left to test."; exit 1; fi
-          list="$(IFS=,; echo "${selected[*]}")"
-          echo "Testing: $list"
-          echo "list=$list" >> "$GITHUB_OUTPUT"
-
-      - name: Sign Codex in with a ChatGPT account
-        if: contains(steps.adapters.outputs.list, 'codex')
-        shell: bash
-        env:
-          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
-        run: |
-          if [ -n "$CODEX_AUTH_JSON" ]; then
-            mkdir -p "$HOME/.codex"
-            printf '%s' "$CODEX_AUTH_JSON" > "$HOME/.codex/auth.json"
-            chmod 600 "$HOME/.codex/auth.json"
-          fi
-
-      - name: Run the real-CLI journeys
-        shell: bash
-        env:
-          CORPFORGE_REAL_CLI_ADAPTERS: ${{ steps.adapters.outputs.list }}
-          CORPFORGE_REAL_CLI_CLAUDE_MODEL: ${{ inputs.claude_model }}
+          CORPFORGE_REAL_CLI_ADAPTERS: opencode
           CORPFORGE_REAL_CLI_OPENCODE_MODEL: ${{ inputs.opencode_model }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ contains(steps.adapters.outputs.list, 'claude') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
-          OPENAI_API_KEY: ${{ contains(steps.adapters.outputs.list, 'codex') && secrets.CODEX_AUTH_JSON == '' && secrets.OPENAI_API_KEY || '' }}
         run: pnpm run test:e2e:real-cli
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
