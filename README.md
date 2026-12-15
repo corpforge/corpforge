@@ -366,7 +366,7 @@ OPENROUTER_API_KEY=... pnpm corpforge test-drive \
 
 Each run without `--data-dir` gets a unique, retained temporary directory; its absolute path is printed at startup. Pass `--data-dir` to reuse one, or `--no-browser` to leave the initialized instance unopened. When invoked from a linked Git worktree, `test-drive` also enables task execution in that worktree.
 
-> **Note:** the `corpforge` package on the public npm registry is not this project. Run the CLI from a clone with `pnpm corpforge`, not with `npx corpforge`.
+> **Note:** the CLI is not published on npm yet. The `corpforge` package on npm only reserves the name until the first release, so run the CLI from a clone with `pnpm corpforge`, not with `npx corpforge`.
 
 Local Claude and Codex subscription sign-in also needs Python 3 and the corresponding provider CLI on the CorpForge host. The Docker image includes them.
 

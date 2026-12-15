@@ -28,7 +28,7 @@ pnpm corpforge run
 
 This auto-onboards if config is missing, runs health checks with auto-repair, and starts the server.
 
-> **Note:** The `corpforge` package on the public npm registry is not this project. Run the CLI from a cloned copy of the repository with `pnpm corpforge`, not with `npx corpforge`.
+> **Note:** The CLI is not published on npm yet. The `corpforge` package on npm only reserves the name until the first release, so run the CLI from a cloned copy of the repository with `pnpm corpforge`, not with `npx corpforge`.
 
 ## Local Development
 
