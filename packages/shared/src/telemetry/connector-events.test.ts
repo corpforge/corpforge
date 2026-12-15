@@ -118,6 +118,24 @@ describe("registered connector events against the real TelemetryClient", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("resolves telemetry off when no endpoint is configured", () => {
+    vi.stubEnv("CORPFORGE_TELEMETRY_ENDPOINT", "");
+    vi.stubEnv("CORPFORGE_TELEMETRY_DISABLED", "");
+    vi.stubEnv("DO_NOT_TRACK", "");
+    for (const key of ["CI", "CONTINUOUS_INTEGRATION", "BUILD_NUMBER", "GITHUB_ACTIONS", "GITLAB_CI"]) vi.stubEnv(key, "");
+    expect(resolveTelemetryConfig().enabled).toBe(false);
+  });
+
+  it("resolves telemetry on with the configured endpoint", () => {
+    vi.stubEnv("CORPFORGE_TELEMETRY_ENDPOINT", "https://telemetry.example.test/ingest");
+    vi.stubEnv("CORPFORGE_TELEMETRY_DISABLED", "");
+    vi.stubEnv("DO_NOT_TRACK", "");
+    for (const key of ["CI", "CONTINUOUS_INTEGRATION", "BUILD_NUMBER", "GITHUB_ACTIONS", "GITLAB_CI"]) vi.stubEnv(key, "");
+    const config = resolveTelemetryConfig();
+    expect(config.enabled).toBe(true);
+    expect(config.endpoint).toBe("https://telemetry.example.test/ingest");
+  });
+
   it("environment suppression resolves telemetry off under CI and opt-out flags", () => {
     vi.stubEnv("CORPFORGE_TELEMETRY_DISABLED", "1");
     expect(resolveTelemetryConfig().enabled).toBe(false);

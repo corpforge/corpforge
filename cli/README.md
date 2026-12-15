@@ -1,27 +1,16 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/corpforge/corpforge/master/doc/assets/banner.jpg" alt="CorpForge is the app people use to manage AI agents for work." width="720" />
+  <img src="https://raw.githubusercontent.com/corpforge/corpforge/develop/ui/public/brand/corpforge-logo-full.webp" alt="CorpForge — AI agent management system" width="360" />
 </p>
 
 <p align="center">
   <a href="#quickstart"><strong>Quickstart</strong></a> &middot;
-  <a href="https://docs.corpforge.ing"><strong>Docs</strong></a> &middot;
-  <a href="https://github.com/corpforge/corpforge"><strong>GitHub</strong></a> &middot;
-  <a href="https://discord.gg/corpforge"><strong>Discord</strong></a> &middot;
-  <a href="https://x.com/corpforgeing"><strong>Twitter</strong></a> &middot;
-  <a href="https://corpforge.ing"><strong>Website</strong></a>
+  <a href="https://github.com/corpforge/corpforge/blob/develop/docs/start/what-is-corpforge.md"><strong>Docs</strong></a> &middot;
+  <a href="https://github.com/corpforge/corpforge"><strong>GitHub</strong></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/corpforge/corpforge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
-  <a href="https://github.com/corpforge/corpforge/stargazers"><img src="https://img.shields.io/github/stars/corpforge/corpforge?style=flat" alt="Stars" /></a>
-  <a href="https://discord.gg/corpforge"><img src="https://img.shields.io/discord/000000000?label=discord" alt="Discord" /></a>
 </p>
-
-<br/>
-
-<div align="center">
-  <video src="https://github.com/user-attachments/assets/773bdfb2-6d1e-4e30-8c5f-3487d5b70c8f" width="600" controls></video>
-</div>
 
 <br/>
 
@@ -393,15 +382,11 @@ This is the short roadmap preview. See the full roadmap in [ROADMAP.md](https://
 
 <br/>
 
-## Community & Plugins
-
-Find Plugins and more at [awesome-corpforge](https://github.com/gsxdsm/awesome-corpforge)
-
 ## Telemetry
 
-CorpForge collects anonymous usage telemetry to help us understand how the product is used and improve it. No personal information, issue content, prompts, file paths, or secrets are ever collected. Private repository references are hashed with a per-install salt before being sent.
+CorpForge can send anonymous usage telemetry to an ingest endpoint you run. No personal information, issue content, prompts, file paths, or secrets are ever collected. Private repository references are hashed with a per-install salt before being sent.
 
-Telemetry is **enabled by default** and can be disabled with any of the following:
+There is no built-in destination: telemetry is **off unless you set `CORPFORGE_TELEMETRY_ENDPOINT`** to your ingest URL. With an endpoint configured, any of the following turns it off again:
 
 | Method               | How                                                     |
 | -------------------- | ------------------------------------------------------- |
@@ -418,8 +403,6 @@ We welcome contributions. See the [contributing guide](https://github.com/corpfo
 
 ## Community
 
-- [Discord](https://discord.gg/corpforge) — Join the community
-- [Twitter / X](https://x.com/corpforgeing) — Follow updates and announcements
 - [GitHub Issues](https://github.com/corpforge/corpforge/issues) — bugs and feature requests
 - [GitHub Discussions](https://github.com/corpforge/corpforge/discussions) — ideas and RFC
 
@@ -427,13 +410,7 @@ We welcome contributions. See the [contributing guide](https://github.com/corpfo
 
 ## License
 
-MIT &copy; 2026 [CorpForge Labs, Inc](https://corpforge.ing)
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/image?repos=corpforge/corpforge&type=date&legend=top-left)](https://www.star-history.com/?repos=corpforge%2Fcorpforge&type=date&legend=top-left)
-
-<br/>
+MIT — see [LICENSE](https://github.com/corpforge/corpforge/blob/develop/LICENSE).
 
 ---
 

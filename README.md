@@ -490,12 +490,14 @@ CorpForge also ships with opt-in Sentry error monitoring for the server and the 
 
 ## Telemetry
 
-CorpForge collects anonymous usage telemetry. No personal information, issue content, prompts, file paths, or secrets are collected. Private repository references are hashed with a per-install salt before being sent.
+CorpForge can send anonymous usage telemetry to an ingest endpoint you run. No personal information, issue content, prompts, file paths, or secrets are collected. Private repository references are hashed with a per-install salt before being sent.
+
+There is no built-in destination: telemetry is **off unless you set `CORPFORGE_TELEMETRY_ENDPOINT`** to your ingest URL. Shared feedback traces likewise stay local unless `CORPFORGE_FEEDBACK_EXPORT_BACKEND_URL` is set.
 
 Contributors changing emitted telemetry events should follow the [Telemetry Data Contract](packages/shared/src/telemetry/README.md).
 For proposed first-party events that are not in the generated contract yet, follow [Telemetry Workflow](doc/TELEMETRY_WORKFLOW.md).
 
-Telemetry is **enabled by default** and can be disabled with any of the following:
+With an endpoint configured, any of the following turns telemetry off again:
 
 | Method               | How                                                     |
 | -------------------- | ------------------------------------------------------- |

@@ -81,6 +81,11 @@ export function resolveTelemetryConfig(
     return { enabled: false, ...caps };
   }
 
-  const endpoint = process.env.CORPFORGE_TELEMETRY_ENDPOINT || undefined;
+  // Telemetry has no default destination: without a configured endpoint
+  // there is nowhere to send events, so it stays off.
+  const endpoint = process.env.CORPFORGE_TELEMETRY_ENDPOINT?.trim() || undefined;
+  if (!endpoint) {
+    return { enabled: false, ...caps };
+  }
   return { enabled: true, endpoint, ...caps };
 }

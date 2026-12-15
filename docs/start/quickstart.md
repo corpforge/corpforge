@@ -5,29 +5,34 @@ summary: Get CorpForge running in minutes
 
 Get CorpForge running locally in under 5 minutes.
 
-## Quick Start (Recommended)
+## Quick Start
+
+Prerequisites: Node.js 24.11+ and pnpm 9.15+.
 
 ```sh
-npx corpforge onboard --yes
+git clone https://github.com/corpforge/corpforge.git
+cd corpforge
+pnpm install
+pnpm corpforge onboard --yes
 ```
 
 This walks you through setup, configures your environment, and gets CorpForge running.
 
-If you already have a CorpForge install, rerunning `onboard` keeps your current config and data paths intact. Use `corpforge configure` if you want to edit settings.
+If you already have a CorpForge install, rerunning `onboard` keeps your current config and data paths intact. Use `pnpm corpforge configure` if you want to edit settings.
 
 To start CorpForge again later:
 
 ```sh
-npx corpforge run
+pnpm corpforge run
 ```
 
-> **Note:** If you used `npx` for setup, always use `npx corpforge` to run commands. The `pnpm corpforge` form only works inside a cloned copy of the CorpForge repository (see Local Development below).
+This auto-onboards if config is missing, runs health checks with auto-repair, and starts the server.
+
+> **Note:** The `corpforge` package on the public npm registry is not this project. Run the CLI from a cloned copy of the repository with `pnpm corpforge`, not with `npx corpforge`.
 
 ## Local Development
 
-For contributors working on CorpForge itself. Prerequisites: Node.js 24.11+ and pnpm 9+.
-
-Clone the repository, then:
+For contributors working on CorpForge itself, from the cloned repository:
 
 ```sh
 pnpm install
@@ -37,14 +42,6 @@ pnpm dev
 This starts the API server and UI at [http://localhost:3100](http://localhost:3100).
 
 No external database required — CorpForge uses an embedded PostgreSQL instance by default.
-
-When working from the cloned repo, you can also use:
-
-```sh
-pnpm corpforge run
-```
-
-This auto-onboards if config is missing, runs health checks with auto-repair, and starts the server.
 
 ## What's Next
 
