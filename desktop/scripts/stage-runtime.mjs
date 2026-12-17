@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { copyBundledSkills } from "./stage-skills.mjs";
 
 const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(desktopDir, "..");
@@ -98,6 +99,7 @@ if (fs.existsSync(graphEndpoints)) {
 }
 
 fs.cpSync(path.join(repoRoot, "ui", "dist"), path.join(stageServer, "ui-dist"), { recursive: true });
+copyBundledSkills({ repoRoot, stageServer });
 
 // Budget for the longest path below the staged server folder. The installed
 // prefix (install dir + "\resources\runtime\server") is about 80 characters in
