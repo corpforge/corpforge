@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, expect, it, vi } from "vitest";
 import { classifyClaudeTerminalSessionFailure, createClaudeAcpExecutor } from "./acp.js";
 import type { AcpxEngineExecutorOptions } from "@corpforge/adapter-utils/acpx-engine/execute";
+import { withForeignAcpxRuntime } from "@corpforge/adapter-utils/test-support/acpx-runtime";
 import { parseAcpxStdoutLine } from "@corpforge/adapter-utils/acpx-engine/ui";
 
 const repoRoot = fileURLToPath(new URL("../../../../..", import.meta.url));
@@ -31,9 +32,13 @@ async function executeFailure(
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-claude-acp-quota-"));
   roots.push(root);
+  // The run writes Claude workspace settings into its cwd, so use a private one.
+  const workspace = path.join(root, "workspace");
+  await fs.mkdir(workspace);
   const failureFile = path.join(root, "failure.json");
   await fs.writeFile(failureFile, JSON.stringify({ title, category, details }));
   const logs: string[] = [];
+  const repoSettingsBefore = await readRepoClaudeSettings();
   const execute = createClaudeAcpExecutor({ now: () => now.getTime(), createRuntime });
   const result = await execute({
     runId: "typed-quota",
@@ -43,7 +48,7 @@ async function executeFailure(
       agentCommand: `${JSON.stringify(process.execPath.replaceAll("\\", "/"))} ${JSON.stringify(fixture.replaceAll("\\", "/"))}`,
       mode,
       warmHandleIdleMs: 0,
-      cwd: repoRoot,
+      cwd: workspace,
       stateDir: path.join(root, "state"),
       env: {
         ...extraEnv,
@@ -54,7 +59,14 @@ async function executeFailure(
     onLog: async (_stream: string, text: string) => logs.push(text),
     onMeta: async () => {},
   } as never);
+  // A run writes workspace agent settings into its cwd. It must never touch the
+  // settings of the developer who runs the suite.
+  expect(await readRepoClaudeSettings()).toBe(repoSettingsBefore);
   return { result, logs: logs.join("\n") };
+}
+
+async function readRepoClaudeSettings(): Promise<string | null> {
+  return fs.readFile(path.join(repoRoot, ".claude", "settings.local.json"), "utf8").catch(() => null);
 }
 
 it.each([
@@ -65,7 +77,7 @@ it.each([
 ])("waits for a typed Claude quota reset with ACPX %s in %s mode with provider diagnostics", async (version, mode) => {
   const title = "You've hit your session limit · resets 4:30pm (America/Chicago)";
   const { result, logs } = await executeFailure(
-    title, "limit", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "limit", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
   );
   expect(result).toMatchObject({
     exitCode: 1,
@@ -97,7 +109,7 @@ it.each([
   const title = "HTTP 529: overloaded_error";
   const details = `${"provider context\n".repeat(300)}request_id=req_service_123\nCredential echoed: ${secret}\nInherited credential: ${inheritedSecret}\n    at prompt (agent.js:42:7)`;
   const { result, logs } = await executeFailure(
-    title, "service", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "service", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
     { PROVIDER_SETTING: secret }, details,
   );
   expect(result).toMatchObject({
@@ -138,7 +150,7 @@ it.each([
   // @agentclientprotocol/claude-agent-acp's quota_exhausted fallback title.
   const title = "The Claude account has no available quota.";
   const { result, logs } = await executeFailure(
-    title, "limit", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "limit", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
   );
   expect(result).toMatchObject({
     exitCode: 1,

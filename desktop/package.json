@@ -58,7 +58,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Corpforge-Desktop-Setup-${version}.${ext}",
+      "artifactName": "CorpForge-Desktop-Setup-${version}.${ext}",
       "include": "build/installer.nsh"
     }
   },

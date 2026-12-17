@@ -64,6 +64,11 @@ En Windows, `pnpm build` de la raíz necesita Git Bash como shell de scripts
 - **Cerrar la ventana no cierra la app.** Se oculta en la bandeja y los agentes siguen trabajando. Para terminar, usa
   "Salir" en el icono de la bandeja o ejecuta `pnpm start -- --quit`. Un proceso lanzado con `--quit` nunca arranca la
   app: si no hay ninguna instancia en marcha, termina enseguida con el código 2.
+- **Arranque lento.** Mientras el servidor arranca, la ventana muestra qué está haciendo (cargar su código o arrancar
+  con la base de datos), cuánto lleva y las últimas líneas del registro. En el primer arranque el antivirus puede revisar
+  cada fichero del servidor y tardar varios minutos. La app solo se rinde si el servidor pasa 5 minutos sin avanzar: sin
+  escribir en el registro, sin cambiar de fase y casi sin usar CPU. Entonces reintenta una vez sola; si vuelve a
+  atascarse, muestra el error. El límite total es de 30 minutos.
 - **Instancia única.** Lanzarla otra vez trae la ventana existente al frente.
 - **Scripts.** Si la app instalada recibe un script (`.js`, `.mjs` o `.cjs`) sin `ELECTRON_RUN_AS_NODE`, termina con el
   código 1 sin arrancar. Ese proceso quería usar el ejecutable como Node y perdió la variable; arrancar la app abriría
@@ -85,7 +90,7 @@ ejecutarse desde un repositorio ni con `CORPFORGE_DESKTOP_AUTO_UPDATE=0`.
 - La versión nueva solo se instala si es **mayor** que la instalada.
 
 **Publicar una versión.** Sube una etiqueta `desktop-vX.Y.Z`. El workflow `desktop-release.yml` construye el instalador con
-esa versión y crea la release con tres archivos: `Corpforge-Desktop-Setup-X.Y.Z.exe`, su `.blockmap` y `latest.yml`. El
+esa versión y crea la release con tres archivos: `CorpForge-Desktop-Setup-X.Y.Z.exe`, su `.blockmap` y `latest.yml`. El
 `latest.yml` es lo que lee el actualizador, y su `url` debe coincidir con el nombre del instalador, por eso `artifactName`
 no lleva espacios (GitHub los cambia por puntos). El propietario y el repositorio salen de `github.repository`.
 

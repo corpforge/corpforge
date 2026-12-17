@@ -157,3 +157,70 @@ test("reports an exit that happens after startup, but not a requested stop", asy
   await stopped.stop();
   assert.equal(exits.length, 1);
 });
+
+test("fails as stalled when the host shows no sign of progress", async () => {
+  const started = Date.now();
+  const supervisor = createServerSupervisor({
+    config: configFor("stuck"),
+    hostScript: fakeHost,
+    stallTimeoutMs: 400,
+    // A host stuck while loading cannot answer a shutdown request: the
+    // supervisor must kill it rather than wait for this.
+    stopTimeoutMs: 60_000,
+  });
+  await assert.rejects(supervisor.start(), (error) => {
+    assert.equal(error.code, "STARTUP_STALLED");
+    assert.match(error.message, /no progress for 0s/);
+    return true;
+  });
+  assert.ok(Date.now() - started < 10_000);
+  assert.equal(supervisor.isOwned(), false);
+});
+
+test("heartbeats that spend no CPU do not count as progress", async () => {
+  const supervisor = createServerSupervisor({
+    config: configFor("idle-beats"),
+    hostScript: fakeHost,
+    stallTimeoutMs: 400,
+  });
+  await assert.rejects(supervisor.start(), (error) => error.code === "STARTUP_STALLED");
+});
+
+test("keeps waiting past the stall timeout while the host spends CPU", async () => {
+  const phases = [];
+  const supervisor = createServerSupervisor({
+    config: configFor("slow-busy"),
+    hostScript: fakeHost,
+    stallTimeoutMs: 400,
+    onProgress: ({ phase }) => phases.push(phase),
+  });
+  const result = await supervisor.start();
+  assert.equal(result.owned, true);
+  assert.deepEqual(phases, ["loading", "starting"]);
+  await supervisor.stop();
+});
+
+test("keeps waiting past the stall timeout while the host writes its log", async () => {
+  const supervisor = createServerSupervisor({
+    config: configFor("slow-chatty"),
+    hostScript: fakeHost,
+    stallTimeoutMs: 400,
+  });
+  const result = await supervisor.start();
+  assert.equal(result.owned, true);
+  await supervisor.stop();
+});
+
+test("gives up at the overall limit even while the host keeps logging", async () => {
+  const supervisor = createServerSupervisor({
+    config: configFor("chatty-forever"),
+    hostScript: fakeHost,
+    stallTimeoutMs: 400,
+    startTimeoutMs: 1200,
+  });
+  await assert.rejects(supervisor.start(), (error) => {
+    assert.notEqual(error.code, "STARTUP_STALLED");
+    assert.match(error.message, /did not become ready within 1s/);
+    return true;
+  });
+});

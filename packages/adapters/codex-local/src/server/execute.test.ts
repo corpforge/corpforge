@@ -58,6 +58,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
 });
 
 import { execute } from "./execute.js";
+import { hasPosixModes } from "@corpforge/adapter-utils/test-support/posix-mode";
 
 // Mirror the sandbox core's restore closure: capture the assets `execute()`
 // declares, then during teardown invoke each asset's `restore` with an injected
@@ -271,7 +272,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
     const result = await runTeardown({ sandboxAuth, hostAuth });
 
     expect(result.finalHostAuth).toBe(sandboxAuth);
-    expect(result.finalHostMode).toBe(0o600);
+    if (hasPosixModes) expect(result.finalHostMode).toBe(0o600);
   });
 
   it("keeps the host auth.json when the sandbox copy is a tie or older on teardown", async () => {
@@ -291,7 +292,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
     for (const entry of cases) {
       const result = await runTeardown({ sandboxAuth: entry.sandboxAuth, hostAuth: entry.hostAuth });
       expect(result.finalHostAuth, entry.name).toBe(entry.hostAuth);
-      expect(result.finalHostMode, entry.name).toBe(0o600);
+      if (hasPosixModes) expect(result.finalHostMode, entry.name).toBe(0o600);
     }
   });
 

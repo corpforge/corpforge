@@ -32,6 +32,7 @@ import {
   prepareSandboxClaudeProbeRuntime,
   resolveRemoteClaudeToolShellPrefixPath,
 } from "./claude-config.js";
+import { localShellCommand } from "@corpforge/adapter-utils/test-support/local-shell";
 
 const execFileAsync = promisify(execFile);
 
@@ -298,7 +299,7 @@ describe("Claude tool shell prefix", () => {
       remoteClaudeConfigSeedDir: path.join(root, "runtime", "config-seed"),
       remoteToolShellPrefixPath: prefixPath,
     });
-    const { stdout } = await execFileAsync("/bin/sh", ["-c", command], { env: { PATH: process.env.PATH ?? "" } });
+    const { stdout } = await execFileAsync(localShellCommand("/bin/sh"), ["-c", command], { env: { PATH: process.env.PATH ?? "" } });
     return { root, prefixPath, stdout };
   }
 
@@ -310,7 +311,8 @@ describe("Claude tool shell prefix", () => {
   it("installs the script as a private executable and reports the install", async () => {
     const { prefixPath, stdout } = await installPrefix();
     await expect(fs.readFile(prefixPath, "utf8")).resolves.toBe(CLAUDE_TOOL_SHELL_PREFIX_SCRIPT);
-    expect((await fs.stat(prefixPath)).mode & 0o777).toBe(0o700);
+    // Windows has no POSIX permission bits.
+    if (process.platform !== "win32") expect((await fs.stat(prefixPath)).mode & 0o777).toBe(0o700);
     expect(stdout).toContain("[corpforge] Installed the Claude tool shell prefix.");
     await expect(fs.stat(`${prefixPath}.partial`)).rejects.toMatchObject({ code: "ENOENT" });
   });
@@ -338,7 +340,9 @@ describe("Claude tool shell prefix", () => {
     },
   );
 
-  it("runs the command string in the shell Claude Code selects", async () => {
+  // The prefix runs in a Linux sandbox. This case starts it through its `#!`
+  // line and links a shell into PATH, which Windows cannot do.
+  it.skipIf(process.platform === "win32")("runs the command string in the shell Claude Code selects", async () => {
     const { root, prefixPath } = await installPrefix();
     const bash = (await execFileAsync("/bin/sh", ["-c", "command -v bash"])).stdout.trim();
     const probe = 'if [ -n "${BASH_VERSION:-}" ]; then echo bash; else echo other; fi';

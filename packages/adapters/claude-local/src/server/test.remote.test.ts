@@ -99,7 +99,8 @@ afterEach(() => {
 });
 
 describe("claude sandbox auth-missing check", () => {
-  it("emits the canonical adapter_auth_missing check when a sandbox hello probe reports missing auth", async () => {
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("emits the canonical adapter_auth_missing check when a sandbox hello probe reports missing auth", async () => {
     // The sandbox has no ready login, so the hello probe returns a
     // login-required result. The Test must emit the neutral canonical check
     // code. The user interface reads this code to decide login eligibility; it
@@ -141,7 +142,8 @@ describe("claude sandbox auth-missing check", () => {
 });
 
 describe("claude CLI model compatibility check", () => {
-  it("runs the hello probe with the compatible private CLI after updating an old sandbox", async () => {
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("runs the hello probe with the compatible private CLI after updating an old sandbox", async () => {
     const command = "/home/daytona/corpforge-workspace/.corpforge-runtime/claude-cli/2.1.280/bin/claude";
     const response = { signal: null, timedOut: false, pid: 123, startedAt: new Date().toISOString(), stderr: "" };
     runAdapterExecutionTargetProcess
@@ -163,7 +165,8 @@ describe("claude CLI model compatibility check", () => {
     expect((hello as unknown as [string, unknown, string])[2]).toBe(command);
   });
 
-  it("includes a safe runtime preparation failure in the environment checks", async () => {
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("includes a safe runtime preparation failure in the environment checks", async () => {
     const response = { signal: null, timedOut: false, pid: 123, startedAt: new Date().toISOString(), stderr: "" };
     runAdapterExecutionTargetProcess
       .mockResolvedValueOnce({ ...response, exitCode: 0, stdout: "2.1.263 (Claude Code)\n" })
@@ -182,7 +185,8 @@ describe("claude CLI model compatibility check", () => {
     expect(runAdapterExecutionTargetProcess).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32").each([
     ["claude-fable-5-1", "2.1.251", "2.1.247"],
     ["claude-opus-5-5", "2.1.280", "2.1.279"],
     ["claude-sonnet-5-5", "2.1.284", "2.1.283"],

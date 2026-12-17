@@ -69,6 +69,7 @@ diagnostics/
 # Playwright
 tests/e2e/test-results/
 tests/e2e/playwright-report/
+tests/e2e/real-cli/playwright-report/
 tests/runner-e2e/results/
 tests/restart-chaos/results/
 .env.runner-e2e.local

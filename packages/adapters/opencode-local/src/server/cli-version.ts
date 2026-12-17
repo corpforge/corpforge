@@ -12,7 +12,10 @@ const VERSION_PROBE_TIMEOUT_SEC = 20;
 const versionCache = new Map<string, { expiresAt: number; version: OpenCodeCliVersion | null }>();
 
 export function parseOpenCodeCliVersion(output: string): OpenCodeCliVersion | null {
-  const match = /(?:^|[\sv])(\d+)\.(\d+)\.(\d+)\b/.exec(output.trim());
+  // An inherited FORCE_COLOR makes 2.x colour `--version` ("\e[2mv\e[0m\e[1m2.3.0"),
+  // which would otherwise read as 1.x and get the removed `run --dir` flag.
+  const plain = output.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "");
+  const match = /(?:^|[\sv])(\d+)\.(\d+)\.(\d+)\b/.exec(plain.trim());
   if (!match) return null;
   const [major, minor, patch] = [match[1], match[2], match[3]].map(Number) as [number, number, number];
   return { version: `${major}.${minor}.${patch}`, major, minor, patch };

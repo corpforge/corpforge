@@ -416,6 +416,7 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
     "CLAUDE_CONFIG_DIR",
     "CLAUDE_CODE_USE_BEDROCK",
     "ANTHROPIC_BEDROCK_BASE_URL",
+    "PATHEXT",
   ];
   let tempDir: string | null = null;
   let claudePath = "";
@@ -424,8 +425,9 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
 
   beforeEach(async () => {
     tempDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-acp-localprobe-"));
-    claudePath = path.join(tempDir, "claude");
-    await writeFile(claudePath, "#!/bin/sh\nexit 0\n");
+    // Windows finds a command by its PATHEXT extension, so the fake is a .cmd file there.
+    claudePath = path.join(tempDir, process.platform === "win32" ? "claude.cmd" : "claude");
+    await writeFile(claudePath, process.platform === "win32" ? "@exit /b 0\r\n" : "#!/bin/sh\nexit 0\n");
     await chmod(claudePath, 0o755);
     savedPath = process.env.PATH;
     process.env.PATH = tempDir;
@@ -434,6 +436,7 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
+    if (process.platform === "win32") process.env.PATHEXT = ".cmd";
   });
 
   afterEach(async () => {

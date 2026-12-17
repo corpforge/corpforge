@@ -11,6 +11,7 @@ import {
   resolveProofHomeRoot,
 } from "./device-login-export.js";
 import { resolveManagedCodexHomeDir, resolveSharedCodexHomeDir } from "./codex-home.js";
+import { hasPosixModes } from "@corpforge/adapter-utils/test-support/posix-mode";
 
 const COMPANY = "company-a";
 const RUN = "run-1234";
@@ -88,8 +89,8 @@ describe("device-login credential export", () => {
       log: noopLog,
     });
     const root = resolveProofHomeRoot(env, COMPANY);
-    expect((await stat(root)).mode & 0o777).toBe(0o700);
-    expect((await stat(proofHome)).mode & 0o777).toBe(0o700);
+    if (hasPosixModes) expect((await stat(root)).mode & 0o777).toBe(0o700);
+    if (hasPosixModes) expect((await stat(proofHome)).mode & 0o777).toBe(0o700);
   });
 
   it("export_seeds_empty_proof_home_with_mode_0600", async () => {
@@ -105,7 +106,7 @@ describe("device-login credential export", () => {
     });
     expect(outcome).toBe("seeded");
     const authPath = path.join(proofHome, "auth.json");
-    expect((await stat(authPath)).mode & 0o777).toBe(0o600);
+    if (hasPosixModes) expect((await stat(authPath)).mode & 0o777).toBe(0o600);
     const written = JSON.parse(await readFile(authPath, "utf8"));
     expect(written.tokens.account_id).toBe(ACCOUNT);
   });

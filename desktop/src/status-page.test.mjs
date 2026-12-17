@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatExitCode, statusPageUrl, stripAnsi } from "./status-page.mjs";
+import { formatElapsed, formatExitCode, startingPage, statusPageUrl, stripAnsi } from "./status-page.mjs";
 
 const ESC = "\u001b";
 
@@ -50,4 +50,25 @@ test("formatExitCode shows a signed code, or 'desconocido' when there is none", 
   assert.equal(formatExitCode(-1), "-1");
   assert.equal(formatExitCode(null), "desconocido");
   assert.equal(formatExitCode(undefined), "desconocido");
+});
+
+test("formatElapsed shows seconds, then minutes and seconds", () => {
+  assert.equal(formatElapsed(0), "0 s");
+  assert.equal(formatElapsed(45_900), "45 s");
+  assert.equal(formatElapsed(125_000), "2 min 05 s");
+});
+
+test("startingPage says what the server is doing and for how long", () => {
+  const loading = startingPage({ phase: "loading", elapsedMs: 75_000 });
+  assert.equal(loading.title, "Iniciando CorpForge…");
+  assert.match(loading.detail, /Cargando el código del servidor/);
+  assert.match(loading.detail, /Lleva 1 min 15 s\./);
+  assert.equal(loading.busy, true);
+
+  assert.match(startingPage({ elapsedMs: 0 }).detail, /Lanzando el proceso/);
+
+  const retry = startingPage({ phase: "starting", elapsedMs: 3000, retry: true, log: "line" });
+  assert.equal(retry.title, "Reintentando el arranque de CorpForge…");
+  assert.match(retry.detail, /^El primer intento no avanzaba.*base de datos\. Lleva 3 s\.$/);
+  assert.equal(retry.log, "line");
 });

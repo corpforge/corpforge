@@ -7,6 +7,7 @@ import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { execute } from "./execute.js";
 import { createPromptContextFixture } from "@corpforge/adapter-utils/test-fixtures/prompt-context";
+import { writeShellScriptCommand } from "@corpforge/adapter-utils/test-support/local-shell";
 
 type PrepareCursorSandboxCommandInput = {
   runId: string;
@@ -154,12 +155,11 @@ describe("cursor execute", () => {
       addedPathEntry: null, preferredCommandPath: null,
     }));
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-legacy-"));
-    const command = path.join(root, "agent.sh");
-    await fs.writeFile(command, `#!/bin/sh
+    const command = await writeShellScriptCommand(path.join(root, "agent.sh"), `#!/bin/sh
 cat >/dev/null
 printf '%s\\n' '{"type":"step_finish","part":{"tokens":{"input":20,"output":5},"cost":0.01}}'
 exit ${exitCode}
-`, { mode: 0o755 });
+`);
     const onUsage = vi.fn();
     try {
       const result = await execute({
@@ -188,15 +188,14 @@ exit ${exitCode}
       addedPathEntry: null, preferredCommandPath: null,
     }));
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-diagnostic-"));
-    const command = path.join(root, "agent.sh");
     const trace = "cursor-retrieval: tracing to '/tmp/fixture-cursor-retrieval.log'";
     // Values are fixed test fixtures, passed through env rather than shell code.
-    await fs.writeFile(command, `#!/bin/sh
+    const command = await writeShellScriptCommand(path.join(root, "agent.sh"), `#!/bin/sh
 cat >/dev/null
 printf '%s\\n' "$FIXTURE_TRACE" "$FIXTURE_DETAIL" >&2
 printf '%s\\n' "$FIXTURE_STRUCTURED"
 exit 7
-`, { mode: 0o755 });
+`);
     try {
       const result = await execute({
         runId: "run-diagnostic-1",
@@ -214,7 +213,8 @@ exit 7
     }
   });
 
-  it("installs the default agent command on a fresh sandbox lease before execution", async () => {
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("installs the default agent command on a fresh sandbox lease before execution", async () => {
     setPrepareCursorSandboxCommand.mockReset();
     setPrepareCursorSandboxCommand.mockImplementation(async (input) => {
       const actual = await vi.importActual<typeof import("./remote-command.js")>("./remote-command.js");
@@ -290,7 +290,8 @@ exit 7
     }
   });
 
-  it("reruns sandbox command resolution after managed runtime setup and keeps the original sandbox home", async () => {
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("reruns sandbox command resolution after managed runtime setup and keeps the original sandbox home", async () => {
     setPrepareCursorSandboxCommand.mockReset();
     const prepareInputs: PrepareCursorSandboxCommandInput[] = [];
     let finalPreparedCommand: string | null = null;
@@ -461,10 +462,9 @@ printf '%s\\n' '{"type":"result","subtype":"success","session_id":"cursor-sessio
     }));
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-resume-"));
     const workspace = path.join(root, "workspace");
-    const commandPath = path.join(root, "agent.sh");
     const capturePath = path.join(root, "prompts.txt");
     await fs.mkdir(workspace, { recursive: true });
-    await fs.writeFile(commandPath, `#!/bin/sh
+    const commandPath = await writeShellScriptCommand(path.join(root, "agent.sh"), `#!/bin/sh
 count_file=${JSON.stringify(path.join(root, "count"))}
 count=$(cat "$count_file" 2>/dev/null || printf '0')
 count=$((count + 1))
@@ -478,7 +478,6 @@ fi
 printf '%s\\n' '{"type":"system","subtype":"init","session_id":"cursor-session-fresh-2","model":"auto"}'
 printf '%s\\n' '{"type":"result","subtype":"success","session_id":"cursor-session-fresh-2","result":"ok"}'
 `);
-    await fs.chmod(commandPath, 0o755);
 
     try {
       const result = await execute({
