@@ -46,20 +46,6 @@ This is how we test CorpForge as a real operator would, and how the items below 
 
 Once agent branches ship, the maintainers company grows into teams by area (server, UI, runners, connections) that work in parallel. Changes to execution, recovery, budgets, or approvals need a second review and a staging soak before a release adopts them.
 
-### ⚪ Automated pull request review
-
-Bring back automatic review for pull requests from people and agents, and choose the plan it runs on ([#86](https://github.com/corpforge/corpforge/issues/86)).
-
-### ⚪ Voice-driven computer control
-
-A person talks to an agent that sees the screen and operates the computer in real time, in the spirit of OpenAI's Skydive and its open-source alternatives. In CorpForge it stays governed: the agent's actions follow approvals and connection policies, appear in the activity log, and can be watched, steered, or stopped at any time. It builds on the desktop app and the Local Browser connector. The approach (our own, an open-source project, or a provider) is decided when the work starts.
-
-### ⚪ Local Browser on more platforms
-
-The Local Browser connector runs on Windows. Linux, macOS, and remote sandboxes come next.
-
-## Later
-
 ### ⚪ Self-Organization
 
 Agents propose structural changes such as role adjustments, delegation changes, and new routines, within governance and approval boundaries. The maintainers company is the first proving ground: an agent turns the company's own friction (failed runs, blocked tasks, agent complaints and suggestions) into issues and proposes changes to its own instructions.
@@ -67,6 +53,20 @@ Agents propose structural changes such as role adjustments, delegation changes, 
 ### ⚪ Automatic Organizational Learning
 
 Turn completed work into reusable knowledge: playbooks, recurring fixes, and decision patterns, so future work starts from what the company has already learned.
+
+### ⚪ Automated pull request review
+
+Bring back automatic review for pull requests from people and agents, and choose the plan it runs on ([#86](https://github.com/corpforge/corpforge/issues/86)).
+
+### ⚪ Local Browser on more platforms
+
+The Local Browser connector runs on Windows. Linux, macOS, and remote sandboxes come next.
+
+## Later
+
+### ⚪ Voice-driven computer control
+
+A person talks to an agent that sees the screen and operates the computer in real time, in the spirit of OpenAI's Skydive and its open-source alternatives. In CorpForge it stays governed: the agent's actions follow approvals and connection policies, appear in the activity log, and can be watched, steered, or stopped at any time. It builds on the desktop app and the Local Browser connector. The approach (our own, an open-source project, or a provider) is decided when the work starts.
 
 ### ⚪ MAXIMIZER MODE
 

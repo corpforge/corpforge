@@ -6,7 +6,6 @@
   <a href="#quickstart"><strong>Quickstart</strong></a> &middot;
   <a href="https://docs.corpforge.ing"><strong>Docs</strong></a> &middot;
   <a href="https://github.com/corpforge/corpforge"><strong>GitHub</strong></a> &middot;
-  <a href="https://discord.gg/corpforge"><strong>Discord</strong></a> &middot;
   <a href="https://x.com/corpforgeing"><strong>Twitter</strong></a> &middot;
   <a href="https://corpforge.ing"><strong>Website</strong></a>
 </p>
@@ -14,7 +13,6 @@
 <p align="center">
   <a href="https://github.com/corpforge/corpforge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
   <a href="https://github.com/corpforge/corpforge/stargazers"><img src="https://img.shields.io/github/stars/corpforge/corpforge?style=flat" alt="Stars" /></a>
-  <a href="https://discord.gg/corpforge"><img src="https://img.shields.io/badge/discord-join-7289da" alt="Discord" /></a>
   <a href="https://superagent.sh"><picture><source media="(prefers-color-scheme: dark)" srcset="https://www.superagent.sh/api/badge/corpforge/corpforge/shield.svg?theme=dark&accent=teal&variant=scanned" /><img src="https://www.superagent.sh/api/badge/corpforge/corpforge/shield.svg?theme=light&accent=teal&variant=scanned" alt="Security posture verified by Superagent" /></picture></a>
 </p>
 
@@ -505,14 +503,14 @@ See [doc/DEVELOPING.md](doc/DEVELOPING.md) for the full development guide.
 **Next**
 
 - ⚪ CorpForge builds CorpForge: parallel teams
+- ⚪ Self-Organization
+- ⚪ Automatic Organizational Learning
 - ⚪ Automated pull request review
-- ⚪ Voice-driven computer control
 - ⚪ Local Browser on more platforms
 
 **Later**
 
-- ⚪ Self-Organization
-- ⚪ Automatic Organizational Learning
+- ⚪ Voice-driven computer control
 - ⚪ MAXIMIZER MODE
 - ⚪ Work Queues
 - 🟡 Memory / Knowledge
@@ -566,7 +564,6 @@ We welcome contributions. See the [contributing guide](CONTRIBUTING.md) for deta
 
 ## Community
 
-- [Discord](https://discord.gg/corpforge) — Join the community
 - [Twitter / X](https://x.com/corpforgeing) — Follow updates and announcements
 - [GitHub Issues](https://github.com/corpforge/corpforge/issues) — bugs and feature requests
 - [GitHub Discussions](https://github.com/corpforge/corpforge/discussions) — ideas and RFC
