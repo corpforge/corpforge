@@ -495,40 +495,36 @@ See [doc/DEVELOPING.md](doc/DEVELOPING.md) for the full development guide.
 
 ## Roadmap
 
-- ✅ Plugin system (e.g. add a knowledge base, custom tracing, queues, etc)
-- ✅ Get OpenClaw / claw-style agent employees
-- ✅ companies.sh - import and export entire organizations
-- ✅ Easy AGENTS.md configurations
-- ✅ Skills Manager, Skill Studio & Skills Store
-- ✅ Scheduled Routines
-- ✅ Better Budgeting
-- ✅ Agent Reviews and Approvals
-- ✅ Multiple Human Users
-- ✅ Cloud / Sandbox agents (e2b, Cloudflare, Daytona, Modal, Novita, boxd, self-hosted Kubernetes)
-- ✅ Artifacts & Work Products
-- ✅ Deep Planning (planning mode, revisioned plans, plan approvals)
-- ✅ Enforced Outcomes (watchdogs, recovery actions, review gates)
-- ✅ MCP Tool Gateway & Apps (governed tool access)
-- ✅ Secrets Manager with per-agent access
-- ✅ Activity log & action attribution
-- ✅ Self-healing runs & automatic recovery
-- ✅ Agent evals & feedback
-- ✅ Connected Apps
-- ✅ Personal & Shared AI Accounts
-- ✅ Shared Agents Use Personal GitHub Identities
-- ✅ Skill Version History & Restore
-- ✅ Document Comments & Revision History
-- ✅ Company-Wide Search
-- ✅ Multi-Model & Multi-Harness Teams
-- 🟡 Memory / Knowledge
-- ⚪ MAXIMIZER MODE
-- ⚪ Work Queues
+**Now**
+
+- 🟡 Windows as a first-class platform
+- ⚪ Agent branches for parallel work
+- ⚪ Agent permissions and autonomy
+- ⚪ CorpForge builds CorpForge: first phase
+
+**Next**
+
+- ⚪ CorpForge builds CorpForge: parallel teams
+- ⚪ Automated pull request review
+- ⚪ Voice-driven computer control
+- ⚪ Local Browser on more platforms
+
+**Later**
+
 - ⚪ Self-Organization
 - ⚪ Automatic Organizational Learning
-- 🟡 Agent Chat
+- ⚪ MAXIMIZER MODE
+- ⚪ Work Queues
+- 🟡 Memory / Knowledge
 - 🟡 Cloud deployments
-- ⚪ Desktop App
 - ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+
+**Available**
+
+- 🟡 Desktop App (Windows)
+- ✅ Local Browser connector
+- ✅ Local CLI sign-in and multi-model, multi-harness teams
+- ✅ Plugins, skills, routines, budgets, reviews and approvals, sandboxes, MCP Tool Gateway, secrets, activity log, search, and Agent Chat
 
 This is the short roadmap preview. See the full roadmap in [ROADMAP.md](ROADMAP.md).
 

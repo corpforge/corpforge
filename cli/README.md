@@ -367,27 +367,36 @@ See [doc/DEVELOPING.md](https://github.com/corpforge/corpforge/blob/master/doc/D
 
 ## Roadmap
 
-- ✅ Plugin system (e.g. add a knowledge base, custom tracing, queues, etc)
-- ✅ Get OpenClaw / claw-style agent employees
-- ✅ companies.sh - import and export entire organizations
-- ✅ Easy AGENTS.md configurations
-- ✅ Skills Manager
-- ✅ Scheduled Routines
-- ✅ Better Budgeting
-- ✅ Agent Reviews and Approvals
-- ✅ Multiple Human Users
-- ⚪ Cloud / Sandbox agents (e.g. Cursor / e2b / Novita agents)
-- ⚪ Artifacts & Work Products
-- ⚪ Memory / Knowledge
-- ⚪ Enforced Outcomes
-- ⚪ MAXIMIZER MODE
-- ⚪ Deep Planning
-- ⚪ Work Queues
+**Now**
+
+- 🟡 Windows as a first-class platform
+- ⚪ Agent branches for parallel work
+- ⚪ Agent permissions and autonomy
+- ⚪ CorpForge builds CorpForge: first phase
+
+**Next**
+
+- ⚪ CorpForge builds CorpForge: parallel teams
+- ⚪ Automated pull request review
+- ⚪ Voice-driven computer control
+- ⚪ Local Browser on more platforms
+
+**Later**
+
 - ⚪ Self-Organization
 - ⚪ Automatic Organizational Learning
-- ⚪ CEO Chat
-- ⚪ Cloud deployments
-- ⚪ Desktop App
+- ⚪ MAXIMIZER MODE
+- ⚪ Work Queues
+- 🟡 Memory / Knowledge
+- 🟡 Cloud deployments
+- ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+
+**Available**
+
+- 🟡 Desktop App (Windows)
+- ✅ Local Browser connector
+- ✅ Local CLI sign-in and multi-model, multi-harness teams
+- ✅ Plugins, skills, routines, budgets, reviews and approvals, sandboxes, MCP Tool Gateway, secrets, activity log, search, and Agent Chat
 
 This is the short roadmap preview. See the full roadmap in [ROADMAP.md](https://github.com/corpforge/corpforge/blob/master/ROADMAP.md).
 
