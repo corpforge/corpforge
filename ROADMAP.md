@@ -20,6 +20,10 @@ The server, embedded database, local adapters, subscription sign-in, desktop app
 - `codex_local` with the ACP engine does not finish tasks ([#57](https://github.com/corpforge/corpforge/issues/57))
 - A desktop child process can open a second app instance ([#58](https://github.com/corpforge/corpforge/issues/58))
 
+### 🟡 Antigravity CLI
+
+Run agents on Google's Antigravity CLI (`agy`), chosen per agent like Claude Code, Kiro, or OpenCode. The CorpForge Runner can already provision the Antigravity ACP server on macOS and Linux, but that runtime is hidden from agent setup. Next: a visible harness for the local `agy` CLI, with Windows support.
+
 ### ⚪ Agent branches for parallel work
 
 Today each issue gets its own worktree branch from the project base, unaware of its parent or siblings, and `branchPolicy` / `pullRequestPolicy` have no effect. Agent branches let the person or agent who creates an issue choose its branch: a new feature branch, a sub-branch, the same branch as another issue, or none. Work always integrates through pull requests, so several agents can work in parallel inside one feature and across features.

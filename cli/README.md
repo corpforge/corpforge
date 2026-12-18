@@ -368,6 +368,7 @@ See [doc/DEVELOPING.md](https://github.com/corpforge/corpforge/blob/master/doc/D
 **Now**
 
 - 🟡 Windows as a first-class platform
+- 🟡 Antigravity CLI
 - ⚪ Agent branches for parallel work
 - ⚪ Agent permissions and autonomy
 - ⚪ CorpForge builds CorpForge: first phase
