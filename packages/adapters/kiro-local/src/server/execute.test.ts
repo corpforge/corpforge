@@ -155,6 +155,63 @@ describe("kiro execute", () => {
     await expect(fs.access(skillRoot)).rejects.toThrow();
   });
 
+  describe("CorpForge MCP servers of the run", () => {
+    const runtimeMcp = {
+      getServers: () => [
+        { name: "Obsidian", url: "http://127.0.0.1:3100/mcp/gateways/gw_1", token: "secret-one", connectionId: "c1-x" },
+        { name: "Obsidian", url: "http://127.0.0.1:3100/mcp/gateways/gw_2", token: "secret-two", connectionId: "c2-x" },
+      ],
+    };
+    const agentFiles = async () => fs.readdir(path.join(root, "kiro-home", "agents")).catch(() => [] as string[]);
+
+    it("passes them through a run agent file and removes it afterwards", async () => {
+      let agentFile = "";
+      let options: { env: Record<string, string>; stdin: string } | null = null;
+      runProcessMock.mockImplementation(async (_id, _target, _command, args: string[], opts) => {
+        options = opts;
+        const name = args[args.indexOf("--agent") + 1]!;
+        agentFile = await fs.readFile(path.join(root, "kiro-home", "agents", `${name}.json`), "utf8");
+        return succeeded();
+      });
+      const metas: unknown[] = [];
+
+      await execute(makeContext(
+        { env: { KIRO_HOME: path.join(root, "kiro-home") } },
+        { runtimeMcp, onMeta: async (meta) => { metas.push(meta); } },
+      ));
+
+      const agent = JSON.parse(agentFile);
+      expect(agent).toMatchObject({ tools: ["*"], includeMcpJson: true });
+      expect(Object.keys(agent.mcpServers)).toEqual(["obsidian", "obsidian_2"]);
+      // Kiro expands ${VAR} in headers, so the bearer tokens never reach the disk.
+      const tokens = Object.values(agent.mcpServers as Record<string, { url: string; headers: { Authorization: string } }>)
+        .map(({ headers }) => options!.env[/^Bearer \$\{(\w+)\}$/.exec(headers.Authorization)![1]!]);
+      expect(tokens).toEqual(["secret-one", "secret-two"]);
+      for (const text of [agentFile, options!.stdin, JSON.stringify(metas)]) {
+        expect(text).not.toMatch(/secret-(one|two)/);
+      }
+      expect(await agentFiles()).toEqual([]);
+    });
+
+    it("removes the agent file when the run fails", async () => {
+      runProcessMock.mockRejectedValue(new Error("spawn failed"));
+      await expect(execute(makeContext({ env: { KIRO_HOME: path.join(root, "kiro-home") } }, { runtimeMcp }))).rejects.toThrow("spawn failed");
+      expect(await agentFiles()).toEqual([]);
+    });
+
+    it.each([[["--agent", "mine"]], [["--agent=mine"]]])("keeps the operator's agent %j and says the tools are missing", async (extraArgs) => {
+      runProcessMock.mockResolvedValue(succeeded());
+      const logs: string[] = [];
+      await execute(makeContext(
+        { extraArgs, env: { KIRO_HOME: path.join(root, "kiro-home") } },
+        { runtimeMcp, onLog: async (_stream, chunk) => { logs.push(chunk); } },
+      ));
+      const args: string[] = runProcessMock.mock.calls[0]![3];
+      expect(args.filter((arg) => arg.startsWith("--agent") && arg !== "--agent-engine")).toEqual([extraArgs[0]]);
+      expect(logs.join("")).toContain("not available");
+    });
+  });
+
   it("refuses a remote execution target", async () => {
     const result = await execute(makeContext({}, { executionTarget: { kind: "remote" } as never }));
     expect(result.errorCode).toBe("adapter_engine_unavailable");
