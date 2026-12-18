@@ -17,7 +17,6 @@ The server, embedded database, local adapters, subscription sign-in, desktop app
 - Windows test failures in `adapter-utils`, `server`, and `cli` ([#93](https://github.com/corpforge/corpforge/issues/93))
 - Native sync for remote sandboxes when the server runs on Windows ([#81](https://github.com/corpforge/corpforge/issues/81))
 - Agent start-up with a real acpx 0.13 install ([#59](https://github.com/corpforge/corpforge/issues/59))
-- `codex_local` with the ACP engine does not finish tasks ([#57](https://github.com/corpforge/corpforge/issues/57))
 - A desktop child process can open a second app instance ([#58](https://github.com/corpforge/corpforge/issues/58))
 
 ### 🟡 Antigravity CLI
@@ -91,6 +90,10 @@ Shipped: multi-tenant isolation with per-company JWT keys, company-scoped cloud 
 ### ⚪ Bring-your-own-ticket-system
 
 Asana, Linear, and Jira as on-ramps that feed work into CorpForge, while CorpForge owns execution, governance, and outcomes.
+
+### ⚪ Codex
+
+Lowest priority: Codex-specific work waits until everything above it is done. This includes `codex_local` with the ACP engine on Windows, which does not finish tasks ([#57](https://github.com/corpforge/corpforge/issues/57)).
 
 ## Available
 

@@ -389,6 +389,7 @@ See [doc/DEVELOPING.md](https://github.com/corpforge/corpforge/blob/master/doc/D
 - 🟡 Memory / Knowledge
 - 🟡 Cloud deployments
 - ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+- ⚪ Codex (lowest priority)
 
 **Available**
 
