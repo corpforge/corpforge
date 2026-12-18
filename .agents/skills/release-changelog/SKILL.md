@@ -253,8 +253,7 @@ real name or email). To find GitHub usernames:
 
 Exclude bot accounts (e.g. `lockfile-bot`, `dependabot`) from the list.
 Exclude specific folks from the list — the Contributors section credits
-community contributors only. The canonical exclusion list (keep it here;
-the Discord skill defers to it):
+community contributors only. The canonical exclusion list:
 `cryppadotta`, `forgottendev`, `devinfoley`, `sockmonster`, `scotttong`,
 `nguyenm7`, `nickyleach`, `tonio-alucema`
 

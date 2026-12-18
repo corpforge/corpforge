@@ -2,152 +2,128 @@
 
 This document expands the roadmap preview in `README.md`.
 
-CorpForge is still moving quickly. The list below is directional, not promised, and priorities may shift as we learn from users and from operating real AI companies with the product.
+The list is directional, not promised. Priorities shift as we learn from running real AI companies on CorpForge, including the one that develops CorpForge itself.
 
 Status tracks the default branch: ✅ available, 🟡 partial or experimental, ⚪ planned. Check [release notes](https://github.com/corpforge/corpforge/releases) for packaged versions. Some capabilities require instance settings, plugins, or provider setup.
 
-We value community involvement and want to make sure contributor energy goes toward areas where it can land.
+Each item links to the GitHub issues that track it. Those issues are the source of truth for scope and decisions; this page only orders them. If you want to work on a roadmap item, comment on its issue before writing code. Bugs, docs, polish, and tightly scoped improvements are the easiest contributions to merge. To extend CorpForge without changing core, use the [plugin system](doc/plugins/PLUGIN_SPEC.md).
 
-We may accept contributions in the areas below, but if you want to work on roadmap-level core features, please coordinate with us first in Discord (`#dev`) before writing code. Bugs, docs, polish, and tightly scoped improvements are still the easiest contributions to merge.
+## Now
 
-If you want to extend CorpForge today, the best path is often the [plugin system](doc/plugins/PLUGIN_SPEC.md). Community reference implementations are also useful feedback even when they are not merged directly into core.
+### 🟡 Windows as a first-class platform
 
-## Milestones
+The server, embedded database, local adapters, subscription sign-in, desktop app, and test suite run on Windows. Remaining gaps:
 
-### ✅ Plugin system
+- Windows test failures in `adapter-utils`, `server`, and `cli` ([#93](https://github.com/corpforge/corpforge/issues/93))
+- Native sync for remote sandboxes when the server runs on Windows ([#81](https://github.com/corpforge/corpforge/issues/81))
+- Agent start-up with a real acpx 0.13 install ([#59](https://github.com/corpforge/corpforge/issues/59))
+- `codex_local` with the ACP engine does not finish tasks ([#57](https://github.com/corpforge/corpforge/issues/57))
+- A desktop child process can open a second app instance ([#58](https://github.com/corpforge/corpforge/issues/58))
 
-CorpForge should keep a thin core and rich edges. Plugins are the path for optional capabilities like knowledge bases, custom tracing, queues, doc editors, and other product-specific surfaces that do not need to live in the control plane itself.
+### ⚪ Agent branches for parallel work
 
-### ✅ Get OpenClaw / claw-style agent employees
+Today each issue gets its own worktree branch from the project base, unaware of its parent or siblings, and `branchPolicy` / `pullRequestPolicy` have no effect. Agent branches let the person or agent who creates an issue choose its branch: a new feature branch, a sub-branch, the same branch as another issue, or none. Work always integrates through pull requests, so several agents can work in parallel inside one feature and across features.
 
-CorpForge should be able to hire and manage real claw-style agent workers, not just a narrow built-in runtime. This is part of the larger "bring your own agent" story and keeps the control plane useful across different agent ecosystems.
+Epic: [#39](https://github.com/corpforge/corpforge/issues/39). Context and decisions: [#40](https://github.com/corpforge/corpforge/issues/40). Parts: [#41](https://github.com/corpforge/corpforge/issues/41)–[#53](https://github.com/corpforge/corpforge/issues/53).
 
-### ✅ companies.sh - import and export entire organizations
+### ⚪ Agent permissions and autonomy
 
-Reusable companies matter. Import/export is the foundation for moving org structures, agent definitions, and reusable company setups between environments and eventually for broader company-template distribution.
+Giving an agent a permission should be one click, and a refusal should say which layer refused and how to fix it. Directions under design:
 
-### ✅ Easy AGENTS.md configurations
+- A per-company autonomy level, editable permissions, and one-click permission requests ([#101](https://github.com/corpforge/corpforge/issues/101), still being defined)
+- Translate a CorpForge permission profile into each CLI's own command permissions ([#100](https://github.com/corpforge/corpforge/issues/100))
+- Limit what local agents can read on the CorpForge computer ([#91](https://github.com/corpforge/corpforge/issues/91))
 
-Agent setup should feel repo-native and legible. Simple `AGENTS.md`-style configuration lowers the barrier to getting an agent team running and makes it easier for contributors to understand how a company is wired together.
+### ⚪ CorpForge builds CorpForge: first phase
 
-### ✅ Skills Manager, Skill Studio & Skills Store
+A company of agents inside CorpForge works on this repository. It runs on a stable instance pinned to a release, never on the code it is changing. Agents work in isolated worktrees, one independent issue at a time. Every change goes through a pull request, CI, and review by a different model than its author. People merge. Its first large project is agent branches.
 
-Agents need a practical way to discover, install, create, test, and share skills without every setup becoming bespoke. Skills Manager, Skill Studio, and the Skills Store make the skills layer reusable across an organization and easier to operate.
+This is how we test CorpForge as a real operator would, and how the items below get prioritized.
 
-### ✅ Scheduled Routines
+## Next
 
-Recurring work should be native. Routine tasks like reports, reviews, and other periodic work need first-class scheduling so the company keeps operating even when no human is manually kicking work off.
+### ⚪ CorpForge builds CorpForge: parallel teams
 
-### ✅ Better Budgeting
-
-Budgets are a core control-plane feature, not an afterthought. Better budgeting means clearer spend visibility, safer hard stops, and better operator control over how autonomy turns into real cost.
-
-### ✅ Agent Reviews and Approvals
-
-CorpForge should support explicit review and approval stages as first-class workflow steps, not just ad hoc comments. That means reviewer routing, approval gates, change requests, and durable audit trails that fit the same task model as the rest of the control plane.
-
-### ✅ Multiple Human Users
-
-CorpForge needs a clearer path from solo operator to real human teams. That means shared board access, safer collaboration, and a better model for several humans supervising the same autonomous company.
-
-### ✅ Cloud / Sandbox agent support
-
-Sandbox provider plugins support remote execution while preserving the CorpForge control-plane model. Providers include E2B, Cloudflare, Daytona, Modal, Novita, and Kubernetes. Execution requires a configured provider and a compatible adapter; environment and isolated-workspace surfaces depend on instance settings.
-
-### ✅ Artifacts & Work Products
-
-CorpForge should make outputs first-class. That means generated artifacts, previews, deployable outputs, and the handoff from "agent did work" to "here is the result" should become more visible and easier to operate.
-
-### ✅ Deep Planning (planning mode, revisioned plans, plan approvals)
-
-Some work needs more than a task description before execution starts. Deeper planning means a dedicated planning mode, revisioned plans, and explicit plan approvals for strategy-heavy work before agents begin execution.
-
-### ✅ Enforced Outcomes (watchdogs, recovery actions, review gates)
-
-CorpForge should get stricter about what counts as finished work. Watchdogs, recovery actions, and review gates keep execution moving toward clear outcomes like merged code, published artifacts, shipped docs, or explicit decisions instead of vague status updates.
-
-### ✅ MCP Tool Gateway & Apps (governed tool access)
-
-MCP tools and apps should be available through a governed gateway instead of unmanaged direct access. CorpForge can apply company boundaries, approval gates, and activity attribution while giving agents the tools they need.
-
-### ✅ Secrets Manager with per-agent access
-
-Secrets need to be centrally managed without giving every agent every credential. Per-agent access, scoped bindings, and audited resolution keep sensitive integrations usable while preserving least privilege.
-
-### ✅ Activity log & action attribution
-
-Operators need a durable record of what changed and who initiated it. Activity history and clear action attribution make human, agent, and system actions inspectable across the control plane.
-
-### ✅ Bounded run recovery
-
-Recovery policies handle supported transient failures and interrupted runs, retain task ownership, and surface recovery actions when work needs human intervention. Retries are bounded and remain subject to budgets, approvals, and pause gates.
-
-### ✅ Agent evals & feedback
-
-Skill Studio provides saved test inputs, test runs, results, and version history. Task and document feedback helps people improve procedures. Automatic organizational learning remains a separate roadmap item below.
-
-### ✅ Connected Apps
-
-Apps and Connections provide a service catalog, custom MCP connections, personal and shared accounts, agent access controls, and per-action Allowed / Ask first / Off policies. Supported AI accounts also use Connections. Setup varies by provider and deployment; not every integration is one-click. Broader provider coverage and simpler setup remain ongoing work.
-
-### ✅ Personal & Shared AI Accounts
-
-Connect supported subscription accounts or API keys and choose personal defaults or shared accounts for compatible agents. Human access and agent eligibility are separate controls; account selection stays independent of the model and harness. See [AI Connections](doc/connections/AI-CONNECTIONS.md).
-
-### ✅ Shared Agents Use Personal GitHub Identities
-
-Shared agents can use the GitHub identity of the person whose instructions they are executing. Managed Git and GitHub operations resolve that identity through delegation and follow-up work, subject to connection permissions. See [GitHub identity during agent execution](doc/execution-github-identity.md).
-
-### ✅ Skill Version History & Restore
-
-Save skill versions, inspect earlier contents, and restore a previous version as a new revision. Saved test inputs and results support comparison as procedures evolve.
-
-### ✅ Document Comments & Revision History
-
-Leave comments on specific passages in task documents, follow revision history, and restore previous document revisions. Annotations carry into agent review context so feedback stays attached to the work.
-
-### ✅ Company-Wide Search
-
-Search tasks, comments, documents, agents, projects, and artifacts within company access boundaries. Filters and matching excerpts help people find relevant work and its outputs.
-
-### ✅ Multi-Model & Multi-Harness Teams
-
-Choose models and supported harnesses per agent while keeping tasks, skills, and history in one organization. Built-in adapters cover Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Pi, Hermes, Grok, Kimi Code, OpenClaw, and process or HTTP integrations.
-
-### 🟡 Memory / Knowledge
-
-Experimental memory connections support Mem0, Zep, Supermemory, Cognee, and Honcho. The optional LLM Wiki plugin provides another knowledge workflow. A broader memory and knowledge surface for companies, agents, and projects remains a direction for future work. See [memory connections](doc/connections/MEMORY.md) for setup and availability.
-
-### ⚪ MAXIMIZER MODE
-
-This is the direction for higher-autonomy execution: more aggressive delegation, deeper follow-through, and stronger operating loops with clear budgets, visibility, and governance. The point is not hidden autonomy; the point is more output per human supervisor.
-
-### ⚪ Work Queues
-
-CorpForge should support queue-style work streams for repeatable inputs like support, triage, review, and backlog intake. That would make it easier to route work continuously without turning every system into a one-off workflow. Existing decision queues group items awaiting input; this milestone concerns continuous work intake and routing.
+Once agent branches ship, the maintainers company grows into teams by area (server, UI, runners, connections) that work in parallel. Changes to execution, recovery, budgets, or approvals need a second review and a staging soak before a release adopts them.
 
 ### ⚪ Self-Organization
 
-As companies grow, agents should be able to propose useful structural changes such as role adjustments, delegation changes, and new recurring routines. The goal is adaptive organizations that still stay within governance and approval boundaries.
+Agents propose structural changes such as role adjustments, delegation changes, and new routines, within governance and approval boundaries. The maintainers company is the first proving ground: an agent turns the company's own friction (failed runs, blocked tasks, agent complaints and suggestions) into issues and proposes changes to its own instructions.
 
 ### ⚪ Automatic Organizational Learning
 
-CorpForge should get better at turning completed work into reusable organizational knowledge. That includes capturing playbooks, recurring fixes, and decision patterns so future work starts from what the company has already learned.
+Turn completed work into reusable knowledge: playbooks, recurring fixes, and decision patterns, so future work starts from what the company has already learned.
 
-### ✅ Agent Chat (including CEO Chat)
+### ⚪ Automated pull request review
 
-Agent Chat provides persistent conversations with any agent, including leadership. Conversations keep their history and plans, then hand execution off to linked tasks. Agent Chat is available to everyone. Experimental chat and email connectors provide additional entry points through configured external services; they have separate setup and access controls.
+Bring back automatic review for pull requests from people and agents, and choose the plan it runs on ([#86](https://github.com/corpforge/corpforge/issues/86)).
+
+### ⚪ Local Browser on more platforms
+
+The Local Browser connector runs on Windows. Linux, macOS, and remote sandboxes come next.
+
+## Later
+
+### ⚪ Voice-driven computer control
+
+A person talks to an agent that sees the screen and operates the computer in real time, in the spirit of OpenAI's Skydive and its open-source alternatives. In CorpForge it stays governed: the agent's actions follow approvals and connection policies, appear in the activity log, and can be watched, steered, or stopped at any time. It builds on the desktop app and the Local Browser connector. The approach (our own, an open-source project, or a provider) is decided when the work starts.
+
+### ⚪ MAXIMIZER MODE
+
+Higher-autonomy execution: more aggressive delegation, deeper follow-through, and stronger operating loops with clear budgets, visibility, and governance. The point is more output per human supervisor, not hidden autonomy.
+
+### ⚪ Work Queues
+
+Queue-style work streams for repeatable inputs such as support, triage, review, and backlog intake. Existing decision queues group items awaiting input; this item concerns continuous work intake and routing.
+
+### 🟡 Memory / Knowledge
+
+Experimental memory connections support Mem0, Zep, Supermemory, Cognee, and Honcho, and the optional LLM Wiki plugin provides another knowledge workflow. A broader memory and knowledge surface for companies, agents, and projects remains future work. See [memory connections](doc/connections/MEMORY.md).
 
 ### 🟡 Cloud deployments
 
-Local-first remains important, but CorpForge also needs a cleaner shared deployment story. Teams should be able to run the same product in hosted or semi-hosted environments without changing the mental model.
+Shipped: multi-tenant isolation with per-company JWT keys, company-scoped cloud tenants, portable company Import/Export, and cloud-managed instance bootstrap. Next: a blob-store relay so large instances can move without a hand-carried bundle.
 
-Shipped so far: multi-tenant isolation with per-company JWT keys and company-scoped cloud tenants, portable company Import/Export (zip bundles that move a company between instances, local or cloud), and cloud-managed instance bootstrap. Next: a blob-store relay so large instances can move without a hand-carried bundle.
+### ⚪ Bring-your-own-ticket-system
 
-### ⚪ Desktop App
+Asana, Linear, and Jira as on-ramps that feed work into CorpForge, while CorpForge owns execution, governance, and outcomes.
 
-A desktop app can make CorpForge feel more accessible and persistent for day-to-day operators. The goal is easier access, better local ergonomics, and a smoother default experience for users who want the control plane always close at hand.
+## Available
 
-### ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+### 🟡 Desktop App
 
-Existing ticket systems should be able to feed work into CorpForge without becoming the agent control plane themselves. Asana, Linear, and Jira can act as familiar on-ramps while CorpForge owns execution, governance, and outcomes.
+An Electron app with a tray icon, a single instance, and orderly server shutdown. On Windows it ships as an installer that updates itself from GitHub releases. Other platforms are not packaged yet.
+
+### ✅ Local Browser connector
+
+Agents drive a local Chrome: a fresh browser per run, or a saved profile that a person signs in to once and that several runs can share in parallel. An agent never gets past a sign-in on its own; it hands the browser window to a person instead.
+
+### ✅ Local CLI sign-in and harnesses
+
+Agents set up with local CLI credentials or subscription sign-in for Claude Code, Codex, and other supported CLIs. Built-in adapters cover Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Pi, Hermes, Grok, Kimi Code, Kiro, OpenClaw, and process or HTTP integrations, with models and harnesses chosen per agent.
+
+### ✅ Control plane foundations
+
+- **Plugin system** for optional capabilities such as knowledge bases, tracing, and queues
+- **Claw-style agent employees** (OpenClaw and other bring-your-own agents)
+- **companies.sh**: import and export entire organizations
+- **AGENTS.md configuration** for agents and teams
+- **Skills Manager, Skill Studio, and Skills Store**, with version history and restore
+- **Scheduled routines**, including webhook-triggered routines
+- **Budgets** with spend visibility and hard stops
+- **Reviews and approvals** as first-class workflow steps
+- **Multiple human users** supervising the same company
+- **Cloud and sandbox agents** (E2B, Cloudflare, Daytona, Modal, Novita, Kubernetes)
+- **Artifacts and work products**
+- **Deep planning**: planning mode, revisioned plans, and plan approvals
+- **Enforced outcomes**: watchdogs, recovery actions, and review gates
+- **Bounded run recovery** subject to budgets, approvals, and pause gates
+- **MCP Tool Gateway and Connected Apps** with per-action Allowed / Ask first / Off policies
+- **Secrets Manager** with per-agent access
+- **Activity log** and action attribution
+- **Agent evals and feedback** in Skill Studio
+- **Personal and shared AI accounts** ([AI Connections](doc/connections/AI-CONNECTIONS.md))
+- **Shared agents use personal GitHub identities** ([details](doc/execution-github-identity.md))
+- **Document comments and revision history**
+- **Company-wide search**
+- **Agent Chat**, including CEO chat
