@@ -29,7 +29,7 @@ describe("feedback trace share client", () => {
     const client = createFeedbackTraceShareClientFromConfig({
       feedbackExportBackendUrl: "https://feedback.example.test",
       feedbackExportBackendToken: "test-token",
-    });
+    })!;
 
     await client.uploadTraceBundle({
       traceId: "trace-1",
