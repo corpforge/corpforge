@@ -428,6 +428,42 @@ describe("managed GitHub launcher environment", () => {
     expect(isolated.CORPFORGE_GITHUB_HOST_HOME).toBeUndefined();
   });
 
+  // gh looks for its configuration in GH_CONFIG_DIR, then XDG_CONFIG_HOME, then
+  // %APPDATA%\GitHub CLI on Windows, then ~/.config/gh. The host default must
+  // follow the same order, or gh finds no session on a Windows host.
+  describe("host gh configuration directory", () => {
+    async function hostEnv() {
+      const root = await mkdtemp(path.join(os.tmpdir(), "corpforge-host-gh-")); roots.push(root);
+      vi.stubEnv("HOME", root);
+      vi.stubEnv("GH_CONFIG_DIR", "");
+      vi.stubEnv("XDG_CONFIG_HOME", "");
+      vi.stubEnv("APPDATA", path.join(root, "AppData", "Roaming"));
+      return { root, env: () => prepareGitHubExecutionEnvironment({ target: null, cwd: root, env: {}, hostCredentials: true, networkAccess: true }) };
+    }
+
+    it("keeps an explicit GH_CONFIG_DIR", async () => {
+      const { root, env } = await hostEnv();
+      vi.stubEnv("GH_CONFIG_DIR", path.join(root, "explicit"));
+      expect((await env()).GH_CONFIG_DIR).toBe(path.join(root, "explicit"));
+    });
+
+    it("uses XDG_CONFIG_HOME before the platform default", async () => {
+      const { root, env } = await hostEnv();
+      vi.stubEnv("XDG_CONFIG_HOME", path.join(root, "xdg"));
+      expect((await env()).GH_CONFIG_DIR).toBe(path.join(root, "xdg", "gh"));
+    });
+
+    it.runIf(process.platform === "win32")("uses %APPDATA%\\GitHub CLI on Windows", async () => {
+      const { root, env } = await hostEnv();
+      expect((await env()).GH_CONFIG_DIR).toBe(path.join(root, "AppData", "Roaming", "GitHub CLI"));
+    });
+
+    it.skipIf(process.platform === "win32")("uses ~/.config/gh outside Windows", async () => {
+      const { root, env } = await hostEnv();
+      expect((await env()).GH_CONFIG_DIR).toBe(path.join(root, ".config", "gh"));
+    });
+  });
+
   it.each(["nvm/current/bin", "usr/local/bin", "tools with 'quotes'/bin"])(
     "preserves %s CLIs and keeps GitHub wrappers first in child shells",
     async (layout) => {
