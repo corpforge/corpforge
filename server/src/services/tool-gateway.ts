@@ -220,7 +220,7 @@ import {
 } from "./tool-content-guards.js";
 import { extendApprovedExecutionWaitDeadline } from "./approved-execution-wait.js";
 import { checkToolArgumentsAgainstSchema } from "./tool-argument-schema.js";
-import { localStdioHostEnvironment } from "./local-stdio-host-env.js";
+import { localStdioHostEnvironment, localStdioSpawnEnvironment } from "./local-stdio-host-env.js";
 
 const DEFAULT_SESSION_TTL_MS = 15 * 60 * 1000;
 const MAX_SESSION_TTL_MS = 60 * 60 * 1000;
@@ -5335,7 +5335,7 @@ export function createToolGatewayService(
     template: LocalStdioRuntimeTemplate,
     grant: typeof connectionGrants.$inferSelect,
   ): Promise<NodeJS.ProcessEnv> {
-    const env = localStdioHostEnvironment(template.command);
+    const env = localStdioHostEnvironment();
     for (const key of template.envKeys) {
       const grantRef = grant.credentialSecretRefs.find(
         (ref) => ref.configPath === `env.${key}`,
@@ -5436,7 +5436,7 @@ export function createToolGatewayService(
       );
     }
     const child = spawn(command, args, {
-      env: input.env,
+      env: localStdioSpawnEnvironment(input.env, command),
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stdout = "";
