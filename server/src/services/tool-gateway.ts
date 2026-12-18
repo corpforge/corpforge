@@ -220,6 +220,7 @@ import {
 } from "./tool-content-guards.js";
 import { extendApprovedExecutionWaitDeadline } from "./approved-execution-wait.js";
 import { checkToolArgumentsAgainstSchema } from "./tool-argument-schema.js";
+import { localStdioHostEnvironment } from "./local-stdio-host-env.js";
 
 const DEFAULT_SESSION_TTL_MS = 15 * 60 * 1000;
 const MAX_SESSION_TTL_MS = 60 * 60 * 1000;
@@ -5334,20 +5335,7 @@ export function createToolGatewayService(
     template: LocalStdioRuntimeTemplate,
     grant: typeof connectionGrants.$inferSelect,
   ): Promise<NodeJS.ProcessEnv> {
-    const env: NodeJS.ProcessEnv = {};
-    for (const key of [
-      "PATH",
-      "Path",
-      "SystemRoot",
-      "WINDIR",
-      "COMSPEC",
-      "PATHEXT",
-    ]) {
-      const value = process.env[key];
-      if (typeof value === "string" && value.length > 0) {
-        env[key] = value;
-      }
-    }
+    const env = localStdioHostEnvironment(template.command);
     for (const key of template.envKeys) {
       const grantRef = grant.credentialSecretRefs.find(
         (ref) => ref.configPath === `env.${key}`,
