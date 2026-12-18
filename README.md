@@ -7,7 +7,8 @@
   <a href="docs/start/what-is-corpforge.md"><strong>Docs</strong></a> &middot;
   <a href="desktop/README.md"><strong>Desktop</strong></a> &middot;
   <a href="ROADMAP.md"><strong>Roadmap</strong></a> &middot;
-  <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
+  <a href="CONTRIBUTING.md"><strong>Contributing</strong></a> &middot;
+  <a href="https://x.com/corpforgeing"><strong>Twitter</strong></a>
 </p>
 
 <p align="center">
@@ -442,41 +443,36 @@ See [doc/DEVELOPING.md](doc/DEVELOPING.md) for the full development guide and [A
 
 ## Roadmap
 
-- ✅ Plugin system (e.g. add a knowledge base, custom tracing, queues, etc)
-- ✅ OpenClaw / claw-style agent employees
-- ✅ Import and export entire organizations
-- ✅ Easy AGENTS.md configurations
-- ✅ Skills Manager, Skill Studio & Skills Store
-- ✅ Scheduled Routines
-- ✅ Better Budgeting
-- ✅ Agent Reviews and Approvals
-- ✅ Multiple Human Users
-- ✅ Cloud / Sandbox agents (e2b, Cloudflare, Daytona, Modal, Novita, boxd, self-hosted Kubernetes)
-- ✅ Artifacts & Work Products
-- ✅ Deep Planning (planning mode, revisioned plans, plan approvals)
-- ✅ Enforced Outcomes (watchdogs, recovery actions, review gates)
-- ✅ MCP Tool Gateway & Apps (governed tool access)
-- ✅ Secrets Manager with per-agent access
-- ✅ Activity log & action attribution
-- ✅ Self-healing runs & automatic recovery
-- ✅ Agent evals & feedback
-- ✅ Connected Apps
-- ✅ Personal & Shared AI Accounts
-- ✅ Shared Agents Use Personal GitHub Identities
-- ✅ Skill Version History & Restore
-- ✅ Document Comments & Revision History
-- ✅ Company-Wide Search
-- ✅ Multi-Model & Multi-Harness Teams
-- ✅ Local Browser connector
-- 🟡 Desktop App (Windows prototype)
-- 🟡 Memory / Knowledge
-- 🟡 Agent Chat
-- 🟡 Cloud deployments
-- ⚪ MAXIMIZER MODE
-- ⚪ Work Queues
+**Now**
+
+- 🟡 Windows as a first-class platform
+- ⚪ Agent branches for parallel work
+- ⚪ Agent permissions and autonomy
+- ⚪ CorpForge builds CorpForge: first phase
+
+**Next**
+
+- ⚪ CorpForge builds CorpForge: parallel teams
 - ⚪ Self-Organization
 - ⚪ Automatic Organizational Learning
+- ⚪ Automated pull request review
+- ⚪ Local Browser on more platforms
+
+**Later**
+
+- ⚪ Voice-driven computer control
+- ⚪ MAXIMIZER MODE
+- ⚪ Work Queues
+- 🟡 Memory / Knowledge
+- 🟡 Cloud deployments
 - ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+
+**Available**
+
+- 🟡 Desktop App (Windows)
+- ✅ Local Browser connector
+- ✅ Local CLI sign-in and multi-model, multi-harness teams
+- ✅ Plugins, skills, routines, budgets, reviews and approvals, sandboxes, MCP Tool Gateway, secrets, activity log, search, and Agent Chat
 
 This is the short roadmap preview. See the full roadmap in [ROADMAP.md](ROADMAP.md).
 
@@ -508,7 +504,7 @@ With an endpoint configured, any of the following turns telemetry off again:
 
 ## Contributing
 
-We welcome contributions. See the [contributing guide](CONTRIBUTING.md) for details, and open bugs and feature requests in [GitHub Issues](https://github.com/corpforge/corpforge/issues).
+We welcome contributions. See the [contributing guide](CONTRIBUTING.md) for details, and open bugs and feature requests in [GitHub Issues](https://github.com/corpforge/corpforge/issues). Share ideas in [GitHub Discussions](https://github.com/corpforge/corpforge/discussions) and follow updates on [X](https://x.com/corpforgeing).
 
 <br/>
 

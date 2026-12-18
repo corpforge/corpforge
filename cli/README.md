@@ -5,11 +5,13 @@
 <p align="center">
   <a href="#quickstart"><strong>Quickstart</strong></a> &middot;
   <a href="https://github.com/corpforge/corpforge/blob/develop/docs/start/what-is-corpforge.md"><strong>Docs</strong></a> &middot;
-  <a href="https://github.com/corpforge/corpforge"><strong>GitHub</strong></a>
+  <a href="https://github.com/corpforge/corpforge"><strong>GitHub</strong></a> &middot;
+  <a href="https://x.com/corpforgeing"><strong>Twitter</strong></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/corpforge/corpforge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
+  <a href="https://github.com/corpforge/corpforge/stargazers"><img src="https://img.shields.io/github/stars/corpforge/corpforge?style=flat" alt="Stars" /></a>
 </p>
 
 <br/>
@@ -356,27 +358,36 @@ See [doc/DEVELOPING.md](https://github.com/corpforge/corpforge/blob/master/doc/D
 
 ## Roadmap
 
-- ✅ Plugin system (e.g. add a knowledge base, custom tracing, queues, etc)
-- ✅ Get OpenClaw / claw-style agent employees
-- ✅ companies.sh - import and export entire organizations
-- ✅ Easy AGENTS.md configurations
-- ✅ Skills Manager
-- ✅ Scheduled Routines
-- ✅ Better Budgeting
-- ✅ Agent Reviews and Approvals
-- ✅ Multiple Human Users
-- ⚪ Cloud / Sandbox agents (e.g. Cursor / e2b / Novita agents)
-- ⚪ Artifacts & Work Products
-- ⚪ Memory / Knowledge
-- ⚪ Enforced Outcomes
-- ⚪ MAXIMIZER MODE
-- ⚪ Deep Planning
-- ⚪ Work Queues
+**Now**
+
+- 🟡 Windows as a first-class platform
+- ⚪ Agent branches for parallel work
+- ⚪ Agent permissions and autonomy
+- ⚪ CorpForge builds CorpForge: first phase
+
+**Next**
+
+- ⚪ CorpForge builds CorpForge: parallel teams
 - ⚪ Self-Organization
 - ⚪ Automatic Organizational Learning
-- ⚪ CEO Chat
-- ⚪ Cloud deployments
-- ⚪ Desktop App
+- ⚪ Automated pull request review
+- ⚪ Local Browser on more platforms
+
+**Later**
+
+- ⚪ Voice-driven computer control
+- ⚪ MAXIMIZER MODE
+- ⚪ Work Queues
+- 🟡 Memory / Knowledge
+- 🟡 Cloud deployments
+- ⚪ Bring-your-own-ticket-system (Asana / Linear / Jira as on-ramps)
+
+**Available**
+
+- 🟡 Desktop App (Windows)
+- ✅ Local Browser connector
+- ✅ Local CLI sign-in and multi-model, multi-harness teams
+- ✅ Plugins, skills, routines, budgets, reviews and approvals, sandboxes, MCP Tool Gateway, secrets, activity log, search, and Agent Chat
 
 This is the short roadmap preview. See the full roadmap in [ROADMAP.md](https://github.com/corpforge/corpforge/blob/master/ROADMAP.md).
 
@@ -403,6 +414,7 @@ We welcome contributions. See the [contributing guide](https://github.com/corpfo
 
 ## Community
 
+- [Twitter / X](https://x.com/corpforgeing) — Follow updates and announcements
 - [GitHub Issues](https://github.com/corpforge/corpforge/issues) — bugs and feature requests
 - [GitHub Discussions](https://github.com/corpforge/corpforge/discussions) — ideas and RFC
 
