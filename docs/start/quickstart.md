@@ -18,7 +18,7 @@ pnpm corpforge onboard --yes
 
 This walks you through setup, configures your environment, and gets CorpForge running.
 
-If you already have a CorpForge install, rerunning `onboard` keeps your current config and data paths intact. Use `pnpm corpforge configure` if you want to edit settings.
+If you already have a CorpForge install, rerunning `onboard` keeps your current config and data paths intact. Use `node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts configure` if you want to edit settings.
 
 To start CorpForge again later:
 

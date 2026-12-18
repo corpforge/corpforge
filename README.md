@@ -337,20 +337,22 @@ pnpm dev
 
 This starts the UI and API at `http://localhost:3100`. An embedded PostgreSQL database is created automatically — no setup required.
 
-From the cloned repository you can also use the CorpForge CLI through `pnpm corpforge`:
+From the cloned repository you can also use the CorpForge CLI:
 
 ```bash
 pnpm corpforge onboard --yes   # guided setup (trusted local loopback mode by default)
 pnpm corpforge run             # onboard if needed, run health checks, and start the server
-pnpm corpforge configure       # edit an existing configuration
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts configure   # edit an existing configuration
 ```
+
+`pnpm corpforge` runs the CLI through a shell, which expands `$(...)` and `$VAR` in its arguments. Use it only for the fixed commands above. For any command with arguments, run the CLI directly with `node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts <command>`.
 
 To start in authenticated/private mode instead of local loopback, choose a bind preset explicitly:
 
 ```bash
-pnpm corpforge onboard --yes --bind lan
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts onboard --yes --bind lan
 # or:
-pnpm corpforge onboard --yes --bind tailnet
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts onboard --yes --bind tailnet
 ```
 
 Rerunning `onboard` keeps an existing configuration in place.
@@ -358,16 +360,16 @@ Rerunning `onboard` keeps an existing configuration in place.
 For an isolated manual test instance that is already initialized with a CEO agent, use `test-drive`. It stays in the foreground, never installs a service or creates a first task, and opens the browser only after setup succeeds:
 
 ```bash
-ANTHROPIC_API_KEY=... pnpm corpforge test-drive
-OPENAI_API_KEY=... pnpm corpforge test-drive --harness codex
-OPENROUTER_API_KEY=... pnpm corpforge test-drive \
+ANTHROPIC_API_KEY=... node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts test-drive
+OPENAI_API_KEY=... node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts test-drive --harness codex
+OPENROUTER_API_KEY=... node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts test-drive \
   --harness opencode \
   --model openrouter/anthropic/claude-sonnet-4.5
 ```
 
 Each run without `--data-dir` gets a unique, retained temporary directory; its absolute path is printed at startup. Pass `--data-dir` to reuse one, or `--no-browser` to leave the initialized instance unopened. When invoked from a linked Git worktree, `test-drive` also enables task execution in that worktree.
 
-> **Note:** the CLI is not published on npm yet. The `corpforge` package on npm only reserves the name until the first release, so run the CLI from a clone with `pnpm corpforge`, not with `npx corpforge`.
+> **Note:** the CLI is not published on npm yet. The `corpforge` package on npm only reserves the name until the first release, so run the CLI from a clone as shown above, not with `npx corpforge`.
 
 Local Claude and Codex subscription sign-in also needs Python 3 and the corresponding provider CLI on the CorpForge host. The Docker image includes them.
 
