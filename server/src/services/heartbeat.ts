@@ -513,7 +513,7 @@ import {
   type StrandedRecoveryNoticeSeed,
 } from "./recovery/stranded-notice.js";
 
-import { LEGACY_REPAIR_SUPPRESSED_CODE, suppressedLegacyRepairResult } from "./recovery/legacy-continuation.js";
+import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { recoveryService } from "./recovery/service.js";
 import {
   createRunDispatch,
@@ -2995,7 +2995,7 @@ export function heartbeatService(
           const cancelled = await setRunStatusIfRunning(run.id, "cancelled", {
             finishedAt: new Date(), errorCode: LEGACY_REPAIR_SUPPRESSED_CODE,
             error: `Disposition repair suppressed: ${repairBlock}`,
-            resultJson: suppressedLegacyRepairResult(repairBlock),
+            resultJson: await recovery.suppressedRepairResult(run, repairBlock),
           });
           if (cancelled.updated) {
             await setWakeupStatus(run.wakeupRequestId, "skipped", { finishedAt: new Date(), error: repairBlock });
