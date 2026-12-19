@@ -383,9 +383,6 @@ describe("company decision service", () => {
     });
     const pid = await acquired;
     f.provider.mockImplementation(async () => { await providerGate; return structuredClone(outcome); });
-    // Each decision reads its credential before admission, and that read updates the secret row that
-    // admission locks. Hold both admissions until both reads are done: a read that commits after the
-    // other snapshot forces a retry, which correctly sees the first reservation and is denied.
     let openAdmissions!: () => void, admissions = 0;
     const admissionGate = new Promise<void>(resolve => { openAdmissions = resolve; });
     const transaction = db.transaction.bind(db);
