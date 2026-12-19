@@ -513,6 +513,7 @@ import {
   type StrandedRecoveryNoticeSeed,
 } from "./recovery/stranded-notice.js";
 
+import { LEGACY_REPAIR_SUPPRESSED_CODE, suppressedLegacyRepairResult } from "./recovery/legacy-continuation.js";
 import { recoveryService } from "./recovery/service.js";
 import {
   createRunDispatch,
@@ -2992,8 +2993,9 @@ export function heartbeatService(
         const repairBlock = await recovery.legacyRepairDispatchBlock(run.id);
         if (repairBlock) {
           const cancelled = await setRunStatusIfRunning(run.id, "cancelled", {
-            finishedAt: new Date(), errorCode: "legacy_disposition_repair_suppressed",
+            finishedAt: new Date(), errorCode: LEGACY_REPAIR_SUPPRESSED_CODE,
             error: `Disposition repair suppressed: ${repairBlock}`,
+            resultJson: suppressedLegacyRepairResult(repairBlock),
           });
           if (cancelled.updated) {
             await setWakeupStatus(run.wakeupRequestId, "skipped", { finishedAt: new Date(), error: repairBlock });
@@ -4244,7 +4246,8 @@ export function heartbeatService(
       }
       if (latestRun?.runtimeMode === "legacy" && isHeartbeatRunTerminalStatus(latestRun.status)) {
         const [pending] = await db.select({ id: agentWakeupRequests.id, payload: agentWakeupRequests.payload }).from(agentWakeupRequests).where(and(
-          eq(agentWakeupRequests.companyId, run.companyId), eq(agentWakeupRequests.agentId, run.agentId),
+          eq(agentWakeupRequests.companyId, run.companyId),
+          latestRun.errorCode === LEGACY_REPAIR_SUPPRESSED_CODE ? undefined : eq(agentWakeupRequests.agentId, run.agentId),
           eq(agentWakeupRequests.status, "deferred_issue_execution"),
           sql`${agentWakeupRequests.payload}->>'issueId' = ${String(latestRun.contextSnapshot?.issueId)}`,
         )).limit(1);
