@@ -310,9 +310,13 @@ describe("sandbox adapter execution targets", () => {
     elapsedMs: number;
   };
 
-  async function runProxyWithInput(command: string, input: string, keepStdinOpen = false): Promise<ProxyRunResult> {
+  function spawnProxy(agentCommand: string) {
+    return spawn(process.execPath, [agentCommand], { stdio: ["pipe", "pipe", "pipe"] });
+  }
+
+  async function runProxyWithInput(agentCommand: string, input: string, keepStdinOpen = false): Promise<ProxyRunResult> {
     const startedAt = performance.now();
-    const child = spawn(command, [], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawnProxy(agentCommand);
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
@@ -1484,7 +1488,7 @@ describe("sandbox adapter execution targets", () => {
     ));
     expect(bridge).not.toBeNull();
 
-    const child = spawn(bridge!.agentCommand, [], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawnProxy(bridge!.agentCommand);
     let stdout = "";
     let stderr = "";
     let exited = false;
@@ -1792,7 +1796,7 @@ describe("sandbox adapter execution targets", () => {
       });
       expect(bridge).not.toBeNull();
 
-      const child = spawn(bridge!.agentCommand, [], { stdio: ["pipe", "pipe", "pipe"] });
+      const child = spawnProxy(bridge!.agentCommand);
       let stdout = "";
       let stderr = "";
       let exited = false;
