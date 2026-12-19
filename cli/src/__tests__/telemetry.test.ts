@@ -100,6 +100,7 @@ describe("cli telemetry", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cli-telemetry-"));
     process.env.CORPFORGE_HOME = path.join(root, "home");
     process.env.CORPFORGE_INSTANCE_ID = "telemetry-test";
+    process.env.CORPFORGE_TELEMETRY_ENDPOINT = "http://localhost:9999/ingest";
 
     const { initTelemetry, flushTelemetry } = await import("../telemetry.js");
     const client = initTelemetry({ enabled: true });
