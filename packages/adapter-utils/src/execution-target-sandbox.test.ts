@@ -310,8 +310,6 @@ describe("sandbox adapter execution targets", () => {
     elapsedMs: number;
   };
 
-  // Launch the proxy script the way the product does (acpx-engine/execute.ts):
-  // through the current Node binary. Windows cannot run it by its shebang line.
   function spawnProxy(agentCommand: string) {
     return spawn(process.execPath, [agentCommand], { stdio: ["pipe", "pipe", "pipe"] });
   }
