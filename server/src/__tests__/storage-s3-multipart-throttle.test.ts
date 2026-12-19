@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -10,6 +11,11 @@ import { describe, expect, it, vi } from "vitest";
 import { FILE_PART_CONCURRENCY, THROTTLED_PART_ATTEMPTS, putS3MultipartFile } from "../storage/s3-multipart.js";
 import { createS3StorageProvider } from "../storage/s3-provider.js";
 import { createStorageService } from "../storage/service.js";
+
+vi.mock("node:fs", async importOriginal => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  return { ...actual, createReadStream: vi.fn(actual.createReadStream) };
+});
 
 const partBytes = 8 * 1024 * 1024;
 
@@ -29,6 +35,12 @@ async function drain(body: unknown) {
   const chunks: Buffer[] = [];
   for await (const chunk of body as Readable) chunks.push(Buffer.from(chunk));
   return Buffer.concat(chunks);
+}
+
+function countdown(count: number) {
+  let open!: () => void;
+  const reached = new Promise<void>(resolve => { open = resolve; });
+  return { reached, arrive: () => { if (--count === 0) open(); } };
 }
 
 const slowDown = () => Object.assign(new Error("Please reduce your request rate."), { name: "SlowDown", $metadata: { httpStatusCode: 503 } });
@@ -88,7 +100,18 @@ describe("file-backed S3 multipart uploads under a request-rate limit", () => {
     const source = await sourceFile(16);
     const client = new S3Client({ region: "us-east-1" });
     const attempts = new Map<number, number>();
-    let laterActive = 0, laterPeak = 0;
+    const laterStarted = new Set<number>();
+    let laterFinished = 0, laterPeak = 0;
+    const burstSent = countdown(FILE_PART_CONCURRENCY), burstRecovered = countdown(FILE_PART_CONCURRENCY);
+    const readFile = vi.mocked(createReadStream).getMockImplementation()!;
+    const read = vi.mocked(createReadStream).mockImplementation((file, options) => {
+      const number = (options as { start: number }).start / partBytes + 1;
+      if (number > FILE_PART_CONCURRENCY) {
+        laterStarted.add(number);
+        laterPeak = Math.max(laterPeak, laterStarted.size - laterFinished);
+      }
+      return readFile(file, options);
+    });
     const random = vi.spyOn(Math, "random").mockReturnValue(0);
     const send = vi.spyOn(client, "send").mockImplementation(async (command: any) => {
       if (command instanceof CreateMultipartUploadCommand) return { UploadId: "upload" };
@@ -96,11 +119,17 @@ describe("file-backed S3 multipart uploads under a request-rate limit", () => {
         const number = command.input.PartNumber!;
         attempts.set(number, (attempts.get(number) ?? 0) + 1);
         await drain(command.input.Body);
-        if (number <= FILE_PART_CONCURRENCY && attempts.get(number) === 1) throw slowDown();
-        if (number > FILE_PART_CONCURRENCY) {
-          laterActive++; laterPeak = Math.max(laterPeak, laterActive);
-          await new Promise(resolve => setTimeout(resolve, 20));
-          laterActive--;
+        if (number <= FILE_PART_CONCURRENCY) {
+          if (attempts.get(number) === 1) {
+            burstSent.arrive();
+            await burstSent.reached;
+            throw slowDown();
+          }
+          burstRecovered.arrive();
+        } else {
+          await burstRecovered.reached;
+          await new Promise(resolve => setImmediate(resolve));
+          laterFinished++;
         }
         return { ETag: `part-${number}` };
       }
@@ -113,7 +142,7 @@ describe("file-backed S3 multipart uploads under a request-rate limit", () => {
       expect([...attempts.keys()].sort((a, b) => a - b)).toEqual([...Array(16).keys()].map(n => n + 1));
       // Eight simultaneous throttles are one round: four slots remain, not one.
       expect(laterPeak).toBe(FILE_PART_CONCURRENCY / 2);
-    } finally { random.mockRestore(); send.mockRestore(); client.destroy(); await fs.rm(source.dir, { recursive: true, force: true }); }
+    } finally { read.mockImplementation(readFile); random.mockRestore(); send.mockRestore(); client.destroy(); await fs.rm(source.dir, { recursive: true, force: true }); }
   });
 
   it("stops after a bounded number of throttled attempts and aborts once", async () => {
