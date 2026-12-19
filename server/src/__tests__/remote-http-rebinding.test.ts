@@ -381,8 +381,11 @@ describe("guarded remote HTTP fetch (PAP-17098 DNS rebinding)", () => {
     // `req.setTimeout`: an idle timeout never fires against this peer, because
     // every trickled header line resets it.
     const raw = netCreateServer((socket) => {
-      socket.write("HTTP/1.1 200 OK\r\n");
-      const beat = setInterval(() => socket.write("x-pad: keepalive\r\n"), 25);
+      let beat: ReturnType<typeof setInterval> | undefined;
+      socket.once("data", () => {
+        socket.write("HTTP/1.1 200 OK\r\n");
+        beat = setInterval(() => socket.write("x-pad: keepalive\r\n"), 25);
+      });
       const stop = () => clearInterval(beat);
       socket.on("close", stop);
       socket.on("error", stop);
