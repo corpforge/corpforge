@@ -81,3 +81,33 @@ test("an unpackaged launch may name its entry script", () => {
   assert.equal(handleLaunch({ argv: ["electron", "src/main.mjs"], packaged: false, ...deps }), "start");
   assert.deepEqual(calls, ["lock", 'start:{"hidden":false}']);
 });
+
+// Node's inline-code switches mean the same lost variable as a script does.
+for (const args of [
+  ["-e", "process.exit()"],
+  ["--eval", "process.exit()"],
+  ["-p", "process.version"],
+  ["--print", "process.version"],
+  ["--eval=process.exit()"],
+  ["--print=process.version"],
+]) {
+  test(`a packaged launch with ${args[0]} exits without starting the app`, () => {
+    const { calls, deps } = recorder({ hasLock: true });
+    assert.equal(handleLaunch({ argv: ["CorpForge Desktop.exe", ...args], packaged: true, ...deps }), "refuse");
+    assert.deepEqual(calls, ["exit:1"]);
+  });
+
+  test(`an unpackaged launch with ${args[0]} is not refused`, () => {
+    const { calls, deps } = recorder({ hasLock: true });
+    assert.equal(handleLaunch({ argv: ["electron", ".", ...args], packaged: false, ...deps }), "start");
+    assert.deepEqual(calls, ["lock", 'start:{"hidden":false}']);
+  });
+}
+
+test("a packaged launch with switches that only resemble the eval ones starts the app", () => {
+  for (const argument of ["--print-to-pdf", "--print-to-pdf=out.pdf", "--enable-logging", "--evaluate", "-psn_0_12345"]) {
+    const { calls, deps } = recorder({ hasLock: true });
+    assert.equal(handleLaunch({ argv: ["CorpForge Desktop.exe", argument], packaged: true, ...deps }), "start", argument);
+    assert.deepEqual(calls, ["lock", 'start:{"hidden":false}']);
+  }
+});
