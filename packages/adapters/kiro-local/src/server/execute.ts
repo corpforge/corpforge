@@ -46,6 +46,7 @@ import {
   isKiroSessionUnrecoverableError,
   parseKiroStream,
 } from "./parse.js";
+import { hasKiroAgentArg, prepareKiroRuntimeMcp, type KiroRuntimeMcp } from "./runtime-mcp.js";
 import { firstNonEmptyLine } from "./utils.js";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -322,6 +323,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     context,
   };
   const skills = await prepareRunSkills(config, onLog);
+  const runtimeMcpServers = ctx.runtimeMcp?.getServers() ?? [];
+  let runtimeMcp: KiroRuntimeMcp | null = null;
 
   const buildArgs = (resumeSessionId: string | null) => {
     const args = [
@@ -338,6 +341,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       model,
     ];
     if (effort) args.push("--effort", effort);
+    if (runtimeMcp) args.push("--agent", runtimeMcp.agentName);
     if (resumeSessionId) args.push("--resume-id", resumeSessionId);
     args.push(...extraArgs);
     return args;
@@ -377,6 +381,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           "Prompt is passed to Kiro on stdin.",
           "Added --trust-all-tools and --trust-workspace so the unattended run never waits for a prompt.",
           ...(skills ? [`Prepared ${skills.names.length} skill(s) at ${skills.root}.`] : []),
+          ...(runtimeMcp
+            ? [`Added ${runtimeMcp.serverNames.length} CorpForge run MCP server(s) through a run agent file: ${runtimeMcp.serverNames.join(", ")}.`]
+            : []),
           ...(instructionsPrefix ? [`Prepended agent instructions from ${instructionsFilePath}.`] : []),
         ],
         commandArgs: args,
@@ -400,7 +407,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     const proc = await runAdapterExecutionTargetProcess(runId, executionTarget, command, args, {
       onProcessStopped: providerStop.beginInvocation(),
       cwd,
-      env,
+      env: { ...env, ...runtimeMcp?.env },
       stdin: prompt,
       timeoutSec,
       graceSec,
@@ -481,6 +488,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
 
   try {
+    if (runtimeMcpServers.length > 0 && hasKiroAgentArg(extraArgs)) {
+      await onLog(
+        "stderr",
+        "[corpforge] This agent selects its own Kiro agent with --agent, so CorpForge connection tools are not available in this run.\n",
+      );
+    } else {
+      runtimeMcp = await prepareKiroRuntimeMcp({ runId, servers: runtimeMcpServers, env: runtimeEnv });
+    }
     const initial = await runAttempt(sessionId);
     if (sessionId && !initial.proc.timedOut && isKiroSessionUnrecoverableError(initial.parsed)) {
       await onLog("stdout", `[corpforge] Kiro resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`);
@@ -492,6 +507,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       await providerStop.collectBeforeRestore();
     } finally {
       if (skills) await fs.rm(skills.root, { recursive: true, force: true }).catch(() => undefined);
+      if (runtimeMcp) await fs.rm(runtimeMcp.agentFile, { force: true }).catch(() => undefined);
     }
   }
 }

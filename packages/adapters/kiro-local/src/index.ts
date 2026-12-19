@@ -73,6 +73,7 @@ Operational fields:
 Notes:
 - Runs use \`kiro-cli chat --no-interactive --output-format stream-json\`, with the prompt sent on stdin. Kiro reports the credits each run used, so budget limits apply.
 - Runs pass \`--trust-all-tools\` and \`--trust-workspace\`: an unattended run never waits for a prompt, and hooks, agents and MCP servers defined in the workspace's \`.kiro/\` folder load without asking.
-- CorpForge skills are copied into a temporary per-run directory and named in the prompt. Nothing is written to the workspace or to \`~/.kiro\`.
+- CorpForge skills are copied into a temporary per-run directory and named in the prompt. Nothing is written to the workspace.
+- CorpForge connection tools reach Kiro through an agent file in \`~/.kiro/agents\` (or KIRO_HOME) that exists only during the run and holds no tokens. If extraArgs sets \`--agent\`, that agent is used instead and connection tools are not available.
 - Authentication uses \`kiro-cli login\`, or KIRO_API_KEY for headless hosts.
 `;
