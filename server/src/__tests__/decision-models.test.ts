@@ -383,6 +383,16 @@ describe("company decision service", () => {
     });
     const pid = await acquired;
     f.provider.mockImplementation(async () => { await providerGate; return structuredClone(outcome); });
+    let openAdmissions!: () => void, admissions = 0;
+    const admissionGate = new Promise<void>(resolve => { openAdmissions = resolve; });
+    const transaction = db.transaction.bind(db);
+    const transactions = vi.spyOn(db, "transaction").mockImplementation((async (callback, options) => {
+      if (options?.isolationLevel === "repeatable read") {
+        if (++admissions === 2) openAdmissions();
+        await admissionGate;
+      }
+      return transaction(callback, options);
+    }) as typeof db.transaction);
     const first = f.service.decide(f.context, DECISION_TEST_REQUEST), second = f.service.decide(f.context, DECISION_TEST_REQUEST);
     try {
       // Both admission snapshots exist before either independent reservation commits.
@@ -395,7 +405,10 @@ describe("company decision service", () => {
       const holds = await db.select().from(budgetReservations).where(eq(budgetReservations.companyId, f.companyId));
       expect(holds).toHaveLength(2);
       expect(holds.every(row => row.state === "held" && row.amountCents === "1.0000000")).toBe(true);
-    } finally { unlock(); finishProviders(); await holding; await Promise.allSettled([first, second]); }
+    } finally {
+      openAdmissions(); unlock(); finishProviders(); await holding; await Promise.allSettled([first, second]);
+      transactions.mockRestore();
+    }
     expect((await first).status).toBe("succeeded"); expect((await second).status).toBe("succeeded");
     expect(await db.select().from(costEvents).where(eq(costEvents.companyId, f.companyId))).toHaveLength(2);
   });
