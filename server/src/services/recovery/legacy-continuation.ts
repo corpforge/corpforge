@@ -23,6 +23,23 @@ export interface LegacyDispositionEpisode {
   maxAttempts: number;
 }
 export const LEGACY_DISPOSITION_REPAIR_MAX_ATTEMPTS = 2;
+export const LEGACY_REPAIR_SUPPRESSED_CODE = "legacy_disposition_repair_suppressed";
+const OWNED_NEXT_STEP_REASONS: ReadonlySet<string> = new Set([
+  "durable_wait", "owner_changed", "recorded_disposition", "existing_execution",
+]);
+const AGENT_OWNED_STATUSES: ReadonlySet<string> = new Set(["todo", "in_progress", "in_review"]);
+export function suppressedLegacyRepairResult(input: {
+  reason: string;
+  issue: { status: string; assigneeUserId: string | null } | null;
+  assigneeInvokable: boolean;
+}) {
+  const { reason, issue, assigneeInvokable } = input;
+  const canContinue = issue !== null && OWNED_NEXT_STEP_REASONS.has(reason) &&
+    (!AGENT_OWNED_STATUSES.has(issue.status) || issue.assigneeUserId !== null || assigneeInvokable);
+  return canContinue
+    ? { executionRecovery: { kind: "bootstrap", providerWorkStarted: false } }
+    : undefined;
+}
 export const LEGACY_DISPOSITION_REPAIR_INSTRUCTION =
   "The previous task run ended without a recorded disposition or an owned next execution path. " +
   "Re-read the current task state. Use CorpForge tools/API to record completion, a real blocker, " +

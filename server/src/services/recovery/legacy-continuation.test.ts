@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideLegacyContinuation, legacyDispositionEpisode, type LegacyContinuationInput } from "./legacy-continuation.js";
+import { decideLegacyContinuation, legacyDispositionEpisode, suppressedLegacyRepairResult, type LegacyContinuationInput } from "./legacy-continuation.js";
 const input: LegacyContinuationInput = {
   run: { id: "run", companyId: "company", agentId: "agent", status: "succeeded", runtimeMode: "legacy" },
   issue: { id: "issue", companyId: "company", status: "in_progress", assigneeAgentId: "agent" },
@@ -48,5 +48,21 @@ describe("legacy continuation authority", () => {
   });
   it("leaves native finalization to its own authority", () => {
     expect(decideLegacyContinuation({ ...input, run: { ...input.run, runtimeMode: "native" } }).kind).toBe("skip");
+  });
+  it.each([
+    ["durable_wait", "in_progress", null, true, true],
+    ["durable_wait", "in_progress", null, false, false],
+    ["existing_execution", "in_progress", null, false, false],
+    ["owner_changed", "in_progress", null, true, true],
+    ["owner_changed", "in_progress", null, false, false],
+    ["owner_changed", "in_progress", "person", false, true],
+    ["recorded_disposition", "in_review", null, true, true],
+    ["recorded_disposition", "in_review", null, false, false],
+    ["recorded_disposition", "done", null, false, true],
+    ["agent_not_invokable", "in_progress", null, true, false],
+    ["budget_blocked", "in_progress", null, true, false],
+    ["stopped", "in_progress", null, true, false],
+  ] as const)("records no provider work for %s on a %s task (person %s, invokable %s): %s", (reason, status, assigneeUserId, assigneeInvokable, recorded) => {
+    expect(suppressedLegacyRepairResult({ reason, issue: { status, assigneeUserId }, assigneeInvokable }) !== undefined).toBe(recorded);
   });
 });

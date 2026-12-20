@@ -35,7 +35,7 @@ import { executionRetryAccounting } from "../execution-recovery-attempt.js";
 import { isExplicitContinuationRetryClaim } from "../explicit-continuation-retry-claim.js";
 import {
   decideLegacyContinuation, legacyDispositionEpisode, legacyDispositionFingerprint,
-  LEGACY_DISPOSITION_REPAIR_INSTRUCTION, type LegacyDispositionEpisode,
+  LEGACY_DISPOSITION_REPAIR_INSTRUCTION, suppressedLegacyRepairResult, type LegacyDispositionEpisode,
 } from "./legacy-continuation.js";
 import { CONTROLLER_LEASE_LOST_FAILURE_CODE, hasLiveLegacyController, liveLegacyControllerExpiresAt } from "../legacy-controller-lease.js";
 import { isCompletedOnboardingHandoffWake } from "../chat-completion-delivery.js";
@@ -3872,6 +3872,22 @@ export function recoveryService(
     return decision.kind === "enqueue" ? null : decision.kind === "skip" ? decision.reason : "repair_exhausted";
   }
 
+  async function suppressedRepairResult(
+    run: Pick<typeof heartbeatRuns.$inferSelect, "companyId" | "contextSnapshot">,
+    reason: string,
+  ) {
+    const issueId = readNonEmptyString(parseObject(run.contextSnapshot).issueId);
+    const [issue] = issueId
+      ? await db.select().from(issues).where(and(eq(issues.id, issueId), eq(issues.companyId, run.companyId))).limit(1)
+      : [];
+    const assignee = issue?.assigneeAgentId ? await getAgent(issue.assigneeAgentId) : null;
+    return suppressedLegacyRepairResult({
+      reason,
+      issue: issue ?? null,
+      assigneeInvokable: Boolean(assignee && assignee.companyId === run.companyId && await isAgentInvokable(assignee) && isHeartbeatWakeOnDemandEnabled(assignee)),
+    });
+  }
+
   async function reconcileLegacyContinuation(runId: string) {
     const [run] = await db.select(recoveryRunFields).from(heartbeatRuns).where(and(
       eq(heartbeatRuns.id, runId), not(eq(heartbeatRuns.runtimeMode, "native")), eq(heartbeatRuns.status, "succeeded"),
@@ -6685,6 +6701,7 @@ export function recoveryService(
     reconcileActiveRecoveryActions,
     reconcileLegacyContinuation,
     legacyRepairDispatchBlock,
+    suppressedRepairResult,
     sweepStaleIssueLocks,
     reconcileResolvedDependencyWakeBackstop,
     readRecoveryTimerIntervalMs,
