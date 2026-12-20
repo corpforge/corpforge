@@ -5,14 +5,22 @@ function shellQuote(value: string) {
 export function buildRemotePidLockAcquireScript(lockDirExpr: string, timeoutMessage: string): string[] {
   return [
     "attempts=0",
-    `while ! mkdir ${lockDirExpr} 2>/dev/null; do`,
+    "while :; do",
+    `  mkdir -p ${lockDirExpr} 2>/dev/null || true`,
+    `  if ( set -C; printf '%s\\n' "$$" > ${lockDirExpr}/pid ) 2>/dev/null; then break; fi`,
     "  holder_pid=\"\"",
-    `  if [ -s ${lockDirExpr}/pid ]; then`,
-    `    holder_pid="$(cat ${lockDirExpr}/pid 2>/dev/null || true)"`,
-    "  fi",
+    `  { read -r holder_pid < ${lockDirExpr}/pid; } 2>/dev/null || true`,
     "  if [ -n \"$holder_pid\" ] && ! kill -0 \"$holder_pid\" 2>/dev/null; then",
-    `    rm -rf ${lockDirExpr}`,
-    "    continue",
+    `    if ( set -C; : > ${lockDirExpr}/"takeover.$holder_pid" ) 2>/dev/null; then`,
+    "      current_pid=\"\"",
+    `      { read -r current_pid < ${lockDirExpr}/pid; } 2>/dev/null || true`,
+    "      if [ \"$current_pid\" = \"$holder_pid\" ] && ! kill -0 \"$holder_pid\" 2>/dev/null; then",
+    `        printf '%s\\n' "$$" > ${lockDirExpr}/pid`,
+    `        rm -f ${lockDirExpr}/takeover.*`,
+    "        break",
+    "      fi",
+    `      rm -f ${lockDirExpr}/"takeover.$holder_pid"`,
+    "    fi",
     "  fi",
     "  attempts=$((attempts + 1))",
     "  if [ \"$attempts\" -ge 600 ]; then",
@@ -21,7 +29,6 @@ export function buildRemotePidLockAcquireScript(lockDirExpr: string, timeoutMess
     "  fi",
     "  sleep 0.05",
     "done",
-    `printf '%s\\n' "$$" > ${lockDirExpr}/pid`,
   ];
 }
 
@@ -29,8 +36,12 @@ export function buildRemotePidLockCleanupScript(lockDirExpr: string, cleanupLine
   return [
     "cleanup() {",
     ...cleanupLines.map((line) => `  ${line}`),
-    `  rm -rf ${lockDirExpr}`,
+    `  rm -f ${lockDirExpr}/takeover.*`,
+    `  rm -f ${lockDirExpr}/pid`,
+    `  rmdir ${lockDirExpr} 2>/dev/null || true`,
     "}",
-    "trap cleanup EXIT INT TERM",
+    "trap cleanup EXIT",
+    "trap 'exit 130' INT",
+    "trap 'exit 143' TERM",
   ];
 }
