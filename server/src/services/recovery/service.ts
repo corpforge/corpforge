@@ -3884,7 +3884,7 @@ export function recoveryService(
     return suppressedLegacyRepairResult({
       reason,
       issue: issue ?? null,
-      assigneeInvokable: Boolean(assignee && await isAgentInvokable(assignee) && isHeartbeatWakeOnDemandEnabled(assignee)),
+      assigneeInvokable: Boolean(assignee && assignee.companyId === run.companyId && await isAgentInvokable(assignee) && isHeartbeatWakeOnDemandEnabled(assignee)),
     });
   }
 

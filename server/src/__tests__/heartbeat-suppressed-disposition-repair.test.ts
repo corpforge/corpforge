@@ -272,6 +272,16 @@ describeEmbeddedPostgres("suppressed disposition repair", () => {
     expect(mockAdapterExecute).not.toHaveBeenCalled();
   }, 90_000);
 
+  it("does not record a next owner when the assignee belongs to another company", async () => {
+    const f = await seed();
+    const other = await seed();
+    const repair = await f.suppress(() =>
+      db.update(issues).set({ assigneeAgentId: other.agentId }).where(eq(issues.id, f.issueId)));
+    expect(repair).toMatchObject({ status: "cancelled", error: "Disposition repair suppressed: owner_changed" });
+    expect(repair.resultJson?.executionRecovery).toBeUndefined();
+    expect(mockAdapterExecute).not.toHaveBeenCalled();
+  }, 90_000);
+
   it("records the next owner when a person takes the task", async () => {
     const f = await seed();
     const repair = await f.suppress(() =>
