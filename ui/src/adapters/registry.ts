@@ -7,6 +7,7 @@ import { cursorLocalUIAdapter } from "./cursor";
 import { geminiLocalUIAdapter } from "./gemini-local";
 import { grokLocalUIAdapter } from "./grok-local";
 import { kimiLocalUIAdapter } from "./kimi-local";
+import { antigravityLocalUIAdapter } from "./antigravity-local";
 import { kiroLocalUIAdapter } from "./kiro-local";
 import { hermesGatewayUIAdapter } from "./hermes-gateway";
 import { hermesLocalUIAdapter } from "./hermes-local";
@@ -62,6 +63,7 @@ function registerBuiltInUIAdapters() {
     geminiLocalUIAdapter,
     grokLocalUIAdapter,
     kimiLocalUIAdapter,
+    antigravityLocalUIAdapter,
     kiroLocalUIAdapter,
     hermesGatewayUIAdapter,
     hermesLocalUIAdapter,

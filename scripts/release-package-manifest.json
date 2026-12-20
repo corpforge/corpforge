@@ -5,6 +5,11 @@
     "publishFromCi": true
   },
   {
+    "dir": "packages/adapters/antigravity-local",
+    "name": "@corpforge/adapter-antigravity-local",
+    "publishFromCi": true
+  },
+  {
     "dir": "packages/adapters/claude-local",
     "name": "@corpforge/adapter-claude-local",
     "publishFromCi": true

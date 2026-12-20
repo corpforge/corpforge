@@ -271,6 +271,7 @@ export async function prepareConnectorSkillDelivery(
     adapterType === "corpforge_runner" ||
     // Kiro copies skills into a per-run directory CorpForge owns.
     adapterType === "kiro_local" ||
+    adapterType === "antigravity_local" ||
     (config.engine === "cli" &&
       ["codex_local", "claude_local", "kimi_local"].includes(adapterType));
   if (scopedFiles) {

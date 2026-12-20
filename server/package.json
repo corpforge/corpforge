@@ -69,6 +69,7 @@
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/otlp-transformer": "0.221.0",
     "@opentelemetry/resources": "2.10.0",
+    "@corpforge/adapter-antigravity-local": "workspace:*",
     "@corpforge/adapter-claude-local": "workspace:*",
     "@corpforge/adapter-codex-local": "workspace:*",
     "@corpforge/adapter-cursor-cloud": "workspace:*",

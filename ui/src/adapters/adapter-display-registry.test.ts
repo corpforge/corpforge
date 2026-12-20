@@ -31,6 +31,12 @@ describe("adapter display registry", () => {
       expect(agentDisplayAdapterType({ adapterType: "corpforge_runner", adapterConfig: { provider } })).toBe("corpforge_runner");
     }
   });
+  it("tells the local Antigravity CLI apart from the runner's Google Antigravity", () => {
+    expect(getAdapterLabel("antigravity_local")).toBe("Antigravity CLI");
+    expect(getAdapterLabel("antigravity_runtime")).toBe("Google Antigravity");
+    expect(getAdapterDisplay("antigravity_local").hideFromVisualSelection).toBeUndefined();
+    expect(getAdapterDisplay("antigravity_runtime").hideFromVisualSelection).toBe(true);
+  });
   it("uses user-facing labels without the legacy local qualifier for built-in adapters", () => {
     expect(agentDisplayAdapterType({ adapterType: "corpforge_runner", adapterConfig: { provider: "opencode" } })).toBe("opencode_local");
     expect(getAdapterLabel("codex_local")).toBe("Codex");

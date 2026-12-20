@@ -6,6 +6,7 @@ import { printCursorCloudEvent } from "@corpforge/adapter-cursor-cloud/cli";
 import { printGeminiStreamEvent } from "@corpforge/adapter-gemini-local/cli";
 import { printGrokStreamEvent } from "@corpforge/adapter-grok-local/cli";
 import { printKimiStreamEvent } from "@corpforge/adapter-kimi-local/cli";
+import { printAntigravityStreamEvent } from "@corpforge/adapter-antigravity-local/cli";
 import { printKiroStreamEvent } from "@corpforge/adapter-kiro-local/cli";
 import { formatStdoutEvent as printHermesGatewayStreamEvent } from "@corpforge/hermes-corpforge-adapter/gateway/cli";
 import { printHermesStreamEvent } from "@corpforge/hermes-corpforge-adapter/cli";
@@ -55,6 +56,11 @@ const grokLocalCLIAdapter: CLIAdapterModule = {
   formatStdoutEvent: printGrokStreamEvent,
 };
 
+const antigravityLocalCLIAdapter: CLIAdapterModule = {
+  type: "antigravity_local",
+  formatStdoutEvent: printAntigravityStreamEvent,
+};
+
 const kiroLocalCLIAdapter: CLIAdapterModule = {
   type: "kiro_local",
   formatStdoutEvent: printKiroStreamEvent,
@@ -91,6 +97,7 @@ const adaptersByType = new Map<string, CLIAdapterModule>(
     geminiLocalCLIAdapter,
     grokLocalCLIAdapter,
     kimiLocalCLIAdapter,
+    antigravityLocalCLIAdapter,
     kiroLocalCLIAdapter,
     hermesGatewayCLIAdapter,
     hermesLocalCLIAdapter,

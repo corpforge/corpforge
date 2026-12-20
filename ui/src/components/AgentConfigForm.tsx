@@ -45,6 +45,7 @@ import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@corpforge/adapter-claude-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_ANTIGRAVITY_LOCAL_MODEL } from "@corpforge/adapter-antigravity-local";
 import { DEFAULT_KIRO_LOCAL_MODEL, KIRO_SUPPORTED_EFFORTS } from "@corpforge/adapter-kiro-local";
 import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@corpforge/adapter-opencode-local";
 import { QueryErrorState, useQueryView } from "@/components/QueryView";
@@ -1522,6 +1523,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           : eff("adapterConfig", thinkingEffortKey, String(config[thinkingEffortKey] ?? ""));
   const showThinkingEffort = !(harnessType === "pi_local" && fieldsAdapterType === "corpforge_runner")
     && adapterType !== "gemini_local"
+    && adapterType !== "antigravity_local"
     && harnessType !== "cursor_cloud"
     && (adapterType !== "corpforge_runner" || isRunnerHarness);
   const codexSearchEnabled = adapterType === "codex_local"
@@ -1873,6 +1875,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                       nextValues.model = DEFAULT_GEMINI_LOCAL_MODEL;
                     } else if (t === "kimi_local") {
                       nextValues.model = DEFAULT_KIMI_LOCAL_MODEL;
+                    } else if (t === "antigravity_local") {
+                      nextValues.model = DEFAULT_ANTIGRAVITY_LOCAL_MODEL;
                     } else if (t === "kiro_local") {
                       nextValues.model = DEFAULT_KIRO_LOCAL_MODEL;
                     } else if (t === "cursor") {
@@ -1900,6 +1904,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                             ? DEFAULT_GEMINI_LOCAL_MODEL
                             : t === "kimi_local"
                               ? DEFAULT_KIMI_LOCAL_MODEL
+                            : t === "antigravity_local"
+                              ? DEFAULT_ANTIGRAVITY_LOCAL_MODEL
                             : t === "kiro_local"
                               ? DEFAULT_KIRO_LOCAL_MODEL
                             : t === "opencode_local"
@@ -2175,6 +2181,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         codex_local: "codex",
                         gemini_local: "gemini",
                         kimi_local: "kimi",
+                        antigravity_local: "agy",
                         kiro_local: "kiro-cli",
                         pi_local: "pi",
                         cursor: "agent",

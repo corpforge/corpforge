@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.7.0",
+    "@corpforge/adapter-antigravity-local": "workspace:*",
     "@corpforge/adapter-claude-local": "workspace:*",
     "@corpforge/adapter-codex-local": "workspace:*",
     "@corpforge/adapter-cursor-cloud": "workspace:*",

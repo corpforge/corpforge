@@ -1300,6 +1300,21 @@ describe("AgentConfigForm environment selector", () => {
     }
   });
 
+  it("switches a saved agent to Antigravity CLI with its default model and no effort control", async () => {
+    const result = await renderForm([], { adapterType: "kiro_local", adapterConfig: { model: "claude-haiku-5.5", effort: "high" } }, { showAdapterTypeField: true });
+    roots.push(result.root);
+    await clickElement(result.container.querySelector('[aria-label="Harness"]'));
+    await clickElement(document.querySelector('[role="option"][data-value="antigravity_local"]'));
+    await flushReact();
+    expect(result.container.textContent).not.toContain("Thinking effort");
+    await clickByText(result.container, "Save");
+    expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({
+      adapterType: "antigravity_local",
+      replaceAdapterConfig: true,
+      adapterConfig: expect.objectContaining({ model: "gemini-4-neon-high" }),
+    }));
+  });
+
   it.each(["grok_local", "corpforge_runner"])("saves Grok 4.7 reasoning effort using the runtime key on %s", async adapterType => {
     const result = await renderForm([], { adapterType, adapterConfig: { ...(adapterType === "corpforge_runner" ? { provider: "acpx", acpxAgent: "grok" } : {}), model: "grok-4.7", reasoningEffort: "high" } });
     roots.push(result.root);
