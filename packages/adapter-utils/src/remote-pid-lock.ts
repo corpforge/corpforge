@@ -16,7 +16,7 @@ export function buildRemotePidLockAcquireScript(lockDirExpr: string, timeoutMess
     `      { read -r current_pid < ${lockDirExpr}/pid; } 2>/dev/null || true`,
     "      if [ \"$current_pid\" = \"$holder_pid\" ] && ! kill -0 \"$holder_pid\" 2>/dev/null; then",
     `        printf '%s\\n' "$$" > ${lockDirExpr}/pid`,
-    `        rm -f ${lockDirExpr}/"takeover.$holder_pid"`,
+    `        rm -f ${lockDirExpr}/takeover.*`,
     "        break",
     "      fi",
     `      rm -f ${lockDirExpr}/"takeover.$holder_pid"`,
@@ -36,6 +36,7 @@ export function buildRemotePidLockCleanupScript(lockDirExpr: string, cleanupLine
   return [
     "cleanup() {",
     ...cleanupLines.map((line) => `  ${line}`),
+    `  rm -f ${lockDirExpr}/takeover.*`,
     `  rm -f ${lockDirExpr}/pid`,
     `  rmdir ${lockDirExpr} 2>/dev/null || true`,
     "}",

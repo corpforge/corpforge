@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -39,13 +39,33 @@ function lockedScript(criticalSection: string[], setup: string[] = []) {
   ].join("\n");
 }
 
+const signalFailedAttempt = ["sleep() { : > attempted; command sleep \"$@\"; }"];
+
 const detectOverlap = [
-  "if ! ( set -C; : > inside ) 2>/dev/null; then echo overlap; exit 0; fi",
+  "if ! ( set -C; : > inside ) 2>/dev/null; then : > attempted; echo overlap; exit 0; fi",
   ": > entered",
-  "sleep 0.5",
+  "tries=0",
+  'while [ ! -e attempted ] && [ "$tries" -lt 100 ]; do tries=$((tries + 1)); command sleep 0.05; done',
+  "if [ ! -e attempted ]; then echo uncontended; exit 0; fi",
+  "command sleep 0.2",
   "rm -f inside",
   "echo exclusive",
 ];
+
+const simulatedDeadPid = "424242";
+
+function treatAsDead(pids: string[], onDeadCheck: string[] = []) {
+  return [
+    "kill() {",
+    '  case "$*" in',
+    `    ${pids.map((pid) => `"-0 ${pid}"`).join("|")}) ;;`,
+    '    *) command kill "$@"; return ;;',
+    "  esac",
+    ...onDeadCheck.map((line) => `  ${line}`),
+    "  return 1",
+    "}",
+  ];
+}
 
 describe("remote pid lock", () => {
   it("admits one holder when mkdir reports success for a directory another process just created", async () => {
@@ -62,7 +82,7 @@ describe("remote pid lock", () => {
       'mkdir "$1" 2>/dev/null || [ -d "$1" ]',
       "",
     ].join("\n"), { mode: 0o700 });
-    const script = lockedScript(detectOverlap, ['PATH="$PWD/bin:$PATH"']);
+    const script = lockedScript(detectOverlap, ['PATH="$PWD/bin:$PATH"', ...signalFailedAttempt]);
     const results = await Promise.all([runShell(root, script), runShell(root, script)]);
     expect(results.map((result) => [result.code, result.stdout])).toEqual([[0, "exclusive\n"], [0, "exclusive\n"]]);
     expect(await readdir(root)).not.toContain("lock");
@@ -70,21 +90,19 @@ describe("remote pid lock", () => {
 
   it("admits one holder when two waiters find the same dead holder", async () => {
     const root = await fixtureRoot();
-    const deadPid = (await runShell(root, 'echo "$$"')).stdout;
     await mkdir(path.join(root, "lock"));
-    await writeFile(path.join(root, "lock", "pid"), deadPid);
+    await writeFile(path.join(root, "lock", "pid"), `${simulatedDeadPid}\n`);
     const pauseAfterFirstLivenessCheck = (name: string, resumeWhen: string) => [
+      ...signalFailedAttempt,
       "checked=0",
-      "kill() {",
-      '  if command kill "$@" 2>/dev/null; then return 0; fi',
-      '  if [ "$checked" = 0 ]; then',
-      "    checked=1",
-      `    : > ${name}`,
-      "    tries=0",
-      `    while [ ! -e ${resumeWhen} ] && [ "$tries" -lt 100 ]; do tries=$((tries + 1)); sleep 0.05; done`,
-      "  fi",
-      "  return 1",
-      "}",
+      ...treatAsDead([simulatedDeadPid], [
+        'if [ "$checked" = 0 ]; then',
+        "  checked=1",
+        `  : > ${name}`,
+        "  tries=0",
+        `  while [ ! -e ${resumeWhen} ] && [ "$tries" -lt 100 ]; do tries=$((tries + 1)); command sleep 0.05; done`,
+        "fi",
+      ]),
     ];
     const results = await Promise.all([
       runShell(root, lockedScript(detectOverlap, pauseAfterFirstLivenessCheck("first-checked", "second-checked"))),
@@ -93,6 +111,42 @@ describe("remote pid lock", () => {
     expect(results.map((result) => [result.code, result.stdout])).toEqual([[0, "exclusive\n"], [0, "exclusive\n"]]);
     expect(await readdir(root)).not.toContain("lock");
   }, 20_000);
+
+  it.each([
+    { nextHolder: "releases the lock", criticalSection: ["echo entered"] },
+    { nextHolder: "dies with the lock", criticalSection: ["echo entered", 'command kill -KILL "$$"'] },
+  ])("recovers a reused dead PID after a takeover was cut short and the next holder $nextHolder", async ({ criticalSection }) => {
+    const root = await fixtureRoot();
+    const lockDir = path.join(root, "lock");
+    const pidFile = path.join(lockDir, "pid");
+    const failInsteadOfWaiting = ["sleep() { echo waited; exit 1; }"];
+    await mkdir(lockDir);
+    await writeFile(pidFile, `${simulatedDeadPid}\n`);
+
+    const interrupted = await runShell(root, lockedScript(["echo entered"], [
+      ...treatAsDead([simulatedDeadPid]),
+      'rm() { command kill -KILL "$$"; }',
+    ]));
+    expect(interrupted.stdout).toBe("");
+    const interruptedPid = (await readFile(pidFile, "utf8")).trim();
+    expect(interruptedPid).not.toBe(simulatedDeadPid);
+    expect(await readdir(lockDir)).toContain(`takeover.${simulatedDeadPid}`);
+
+    const next = await runShell(root, lockedScript(criticalSection, [
+      ...treatAsDead([interruptedPid]),
+      ...failInsteadOfWaiting,
+    ]));
+    expect(next.stdout).toBe("entered\n");
+
+    await mkdir(lockDir, { recursive: true });
+    await writeFile(pidFile, `${simulatedDeadPid}\n`);
+    const recovered = await runShell(root, lockedScript(["echo entered"], [
+      ...treatAsDead([simulatedDeadPid]),
+      ...failInsteadOfWaiting,
+    ]));
+    expect([recovered.code, recovered.stdout]).toEqual([0, "entered\n"]);
+    expect(await readdir(root)).not.toContain("lock");
+  });
 
   it("stops the script when a signal releases the lock", async () => {
     const root = await fixtureRoot();
