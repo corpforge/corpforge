@@ -7,3 +7,5 @@ Gemini and Kimi use the color variants. Cursor, Grok, Hermes Agent, and Pi Agent
 Artwork is distributed under the accompanying MIT license. Brand names and marks belong to their respective owners.
 
 Kiro (`kiro.svg`) is the app icon published by Kiro at https://kiro.dev/icon.svg, unchanged. It is not part of Lobe Icons and is not covered by the MIT license above. The Kiro name and mark belong to Amazon Web Services.
+
+Antigravity (`antigravity.svg`) is the full color icon from the Google Antigravity press assets at https://antigravity.google/press/, unchanged. Source: https://antigravity.google/assets/image/brand/antigravity-icon__full-color.svg, retrieved 2026-12-20. It is not part of Lobe Icons and is not covered by the MIT license above. The Antigravity name and mark belong to Google.
