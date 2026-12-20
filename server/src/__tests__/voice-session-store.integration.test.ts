@@ -1137,10 +1137,11 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   it("schedules phone reply retries at the saved rate-limit deadline without early database scans", async () => {
     const f = await pushFixture();
     f.transport.sendCallMessage.mockRejectedValueOnce(new SpekoProviderError("rate_limited", false, 429));
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     let worker = await replyWorker(f);
     try {
-      await vi.waitFor(async () => { await vi.advanceTimersByTimeAsync(1000); expect(idleWorkSnapshot().active).toBe(0); expect(worker.coordinator.nextWakeAt()).toBeGreaterThan(Date.now() + 5000); });
+      await vi.advanceTimersByTimeAsync(1000);
+      await vi.waitFor(() => { expect(idleWorkSnapshot().active).toBe(0); expect(worker.coordinator.nextWakeAt()).toBeGreaterThan(Date.now() + 5000); }, { interval: 0 });
       const [action] = await db.select().from(chatActions).where(eq(chatActions.endpointId, f.endpointId));
       expect(action.status).toBe("retry"); expect(worker.coordinator.nextWakeAt()).toBe(action.result!.retryAt);
       await worker.coordinator.stop(); worker = await replyWorker(f);
