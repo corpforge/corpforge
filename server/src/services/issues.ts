@@ -2706,6 +2706,46 @@ async function listPendingFinalizeBlockerIssueIds(
   return pending;
 }
 
+async function listSavingBlockerIssueIds(
+  dbOrTx: Pick<Db, "execute">,
+  companyId: string,
+  blockerWorkspacePairs: Array<{ blockerIssueId: string; executionWorkspaceId: string }>,
+): Promise<Set<string>> {
+  const saving = new Set<string>();
+  const terminalStatuses = sql.join([...TERMINAL_HEARTBEAT_RUN_STATUSES].map(status => sql`${status}`), sql`, `);
+  for (const chunk of chunkList(blockerWorkspacePairs, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+    const values = sql.join(chunk.map(pair => sql`(${pair.blockerIssueId}::uuid, ${pair.executionWorkspaceId}::uuid)`), sql`, `);
+    const rows = await dbOrTx.execute(sql`
+      select blocker.issue_id::text as id
+      from (values ${values}) as blocker(issue_id, workspace_id)
+      left join lateral (
+        select id, heartbeat_run_id from workspace_operations
+        where company_id = ${companyId}::uuid and execution_workspace_id = blocker.workspace_id
+          and issue_id = blocker.issue_id
+        order by started_at desc limit 1
+      ) own on true
+      left join lateral (
+        select heartbeat_run_id from workspace_operations
+        where company_id = ${companyId}::uuid and execution_workspace_id = blocker.workspace_id
+          and issue_id is null
+        order by started_at desc limit 1
+      ) legacy on own.id is null
+      inner join heartbeat_runs run on run.company_id = ${companyId}::uuid
+        and run.id = coalesce(own.heartbeat_run_id, legacy.heartbeat_run_id)
+      where run.status not in (${terminalStatuses})
+        or run.controller_lease_expires_at > clock_timestamp()
+        or exists (
+          select 1 from native_run_finalizations finalization
+          where finalization.company_id = run.company_id and finalization.run_id = run.id
+            and (finalization.phase not in ('committed', 'applied', 'terminal_failure')
+              or finalization.lease_expires_at > clock_timestamp()
+              or finalization.next_attempt_at is not null)
+        )`) as unknown as Array<{ id: string }>;
+    for (const row of rows) saving.add(row.id);
+  }
+  return saving;
+}
+
 /**
  * Whether a heartbeat run has reached a terminal state or no longer exists.
  * A terminal/missing run can make no further progress on its execution
@@ -3714,6 +3754,7 @@ function createIssueBlockerAttention(
     directBlockerIssueId: input.directBlockerIssueId ?? null,
     terminalBlockerIssueId: input.terminalBlockerIssueId ?? null,
     terminalBlocker: input.terminalBlocker ?? null,
+    unsavedBlockerIssueId: input.unsavedBlockerIssueId ?? null,
   };
 }
 
@@ -3976,6 +4017,7 @@ async function readIssueBlockerAttentionBatch(
   const expanded = new Set<string>();
   const queried = new Set<string>();
   const pendingFinalizeBlockerIssueIds = new Set<string>();
+  const savingBlockerIssueIds = new Set<string>();
   for (let depth = 0; depth < BLOCKER_ATTENTION_MAX_DEPTH; depth += 1) {
     const active = [...traversals.values()].filter(traversal => !traversal.truncated && traversal.frontier.length > 0);
     if (active.length === 0) break;
@@ -4081,10 +4123,13 @@ async function readIssueBlockerAttentionBatch(
 
       for (const id of chunk) queried.add(id);
       fetchedRows += explicitBlockerRows.length + childRows.length;
-      const pendingFinalize = await listPendingFinalizeBlockerIssueIds(dbOrTx, companyId,
-        explicitBlockerRows.flatMap(row => row.status === "done" && row.executionWorkspaceId
-          ? [{ blockerIssueId: row.blockerIssueId, executionWorkspaceId: row.executionWorkspaceId }] : []));
+      const doneBlockerPairs = explicitBlockerRows.flatMap(row => row.status === "done" && row.executionWorkspaceId
+        ? [{ blockerIssueId: row.blockerIssueId, executionWorkspaceId: row.executionWorkspaceId }] : []);
+      const pendingFinalize = await listPendingFinalizeBlockerIssueIds(dbOrTx, companyId, doneBlockerPairs);
       for (const id of pendingFinalize) pendingFinalizeBlockerIssueIds.add(id);
+      const saving = await listSavingBlockerIssueIds(dbOrTx, companyId,
+        doneBlockerPairs.filter(pair => pendingFinalize.has(pair.blockerIssueId)));
+      for (const id of saving) savingBlockerIssueIds.add(id);
       let complete = explicitBlockerRows.length < rowLimit && childRows.length < rowLimit;
       const unresolvedExplicitBlockerRows = explicitBlockerRows.filter(
         (row) =>
@@ -4371,15 +4416,29 @@ async function readIssueBlockerAttentionBatch(
   }
   const agentsById = new Map(agentRows.map((agent) => [agent.id, agent]));
 
+  const coveredReviewIssueIds = new Set<string>();
+  const readExternalReviewWaits = createExternalReviewWaitReader(dbOrTx, companyId);
+  for (const chunk of chunkList(
+    [...evidenceNodes.values()].filter((node) => node.status === "in_review"),
+    ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE,
+  )) {
+    const reviews = await listIssueReviewAttentionMap(dbOrTx, companyId, chunk, readExternalReviewWaits);
+    for (const [id, review] of reviews) {
+      if (review.state === "covered") coveredReviewIssueIds.add(id);
+    }
+  }
+
   type PathClassification = {
     covered: boolean;
     stalled: boolean;
     sampleBlockerIdentifier: string | null;
     sampleStalledBlockerIdentifier: string | null;
     terminalBlockerIssueId?: string | null;
+    unsavedBlockerIssueId?: string | null;
   };
   const classifyPath = (
     nodeId: string,
+    waitingIssueId: string,
     seen: Set<string>,
     truncated: boolean,
   ): PathClassification => {
@@ -4421,6 +4480,17 @@ async function readIssueBlockerAttentionBatch(
         sampleStalledBlockerIdentifier: null,
       };
     }
+    if (node.status === "done") {
+      const saving = savingBlockerIssueIds.has(node.id) || activeIssueIds.has(node.id);
+      return {
+        covered: saving,
+        stalled: false,
+        sampleBlockerIdentifier: nodeSample,
+        sampleStalledBlockerIdentifier: null,
+        terminalBlockerIssueId: saving ? null : waitingIssueId,
+        unsavedBlockerIssueId: saving ? null : node.id,
+      };
+    }
     if (node.assigneeUserId && node.status !== "cancelled") {
       return {
         covered: true,
@@ -4430,9 +4500,7 @@ async function readIssueBlockerAttentionBatch(
       };
     }
     if (node.status === "in_review") {
-      const hasWaitingPath =
-        activeIssueIds.has(node.id) || Boolean(node.assigneeUserId);
-      if (hasWaitingPath) {
+      if (coveredReviewIssueIds.has(node.id)) {
         return {
           covered: true,
           stalled: false,
@@ -4486,7 +4554,7 @@ async function readIssueBlockerAttentionBatch(
       const nextSeen = new Set(seen);
       nextSeen.add(nodeId);
       const classified = downstream.map((edge) =>
-        classifyPath(edge.blockerIssueId, nextSeen, truncated),
+        classifyPath(edge.blockerIssueId, node.id, nextSeen, truncated),
       );
       const stalledChild = classified.find(
         (result) => result.stalled || result.sampleStalledBlockerIdentifier,
@@ -4505,6 +4573,7 @@ async function readIssueBlockerAttentionBatch(
           sampleBlockerIdentifier: hardAttention.sampleBlockerIdentifier,
           sampleStalledBlockerIdentifier: sampleStalled,
           terminalBlockerIssueId: hardAttention.terminalBlockerIssueId ?? null,
+          unsavedBlockerIssueId: hardAttention.unsavedBlockerIssueId ?? null,
         };
       }
       const stalledEntry = classified.find((result) => result.stalled);
@@ -4554,7 +4623,8 @@ async function readIssueBlockerAttentionBatch(
 
   const nodeHasLiveWork = (node: IssueBlockerAttentionNode) =>
     node.status === "in_progress" || activeIssueIds.has(node.id) ||
-    explicitWaitingIssueIds.has(node.id) || Boolean(node.assigneeUserId);
+    explicitWaitingIssueIds.has(node.id) || coveredReviewIssueIds.has(node.id) ||
+    (node.status === "done" ? savingBlockerIssueIds.has(node.id) : Boolean(node.assigneeUserId));
   const observedChildHasLiveWork = (parentId: string) =>
     [...observedChildrenByParent.get(parentId) ?? []].some(id => {
       const node = observedNodes.get(id);
@@ -4565,6 +4635,7 @@ async function readIssueBlockerAttentionBatch(
     const node = nodesById.get(nodeId);
     if (!node || node.companyId !== companyId) return false;
     if (nodeHasLiveWork(node)) return true;
+    if (node.status === "done") return false;
 
     if (!traversal.expanded.has(nodeId)) return false;
     if (observedChildHasLiveWork(nodeId)) return true;
@@ -4612,7 +4683,7 @@ async function readIssueBlockerAttentionBatch(
 
     const classified = topLevelEdges.map((edge) => ({
       edge,
-      result: classifyPath(edge.blockerIssueId, new Set([root.id]), traversal.truncated),
+      result: classifyPath(edge.blockerIssueId, root.id, new Set([root.id]), traversal.truncated),
     }));
     const coveredBlockerCount = classified.filter(
       (entry) => entry.result.covered,
@@ -4699,13 +4770,14 @@ async function readIssueBlockerAttentionBatch(
         ),
         directBlockerIssueId: sampleEntry?.edge.blockerIssueId ?? null,
         terminalBlockerIssueId,
-        terminalBlocker: terminalBlockerNode
+        terminalBlocker: terminalBlockerNode && terminalBlockerNode.id !== root.id
           ? {
               id: terminalBlockerNode.id,
               identifier: terminalBlockerNode.identifier,
               title: terminalBlockerNode.title,
             }
           : null,
+        unsavedBlockerIssueId: sampleEntry?.result.unsavedBlockerIssueId ?? null,
       }),
     );
   }

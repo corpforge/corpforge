@@ -165,6 +165,7 @@ export type AttentionItemDetail =
         title: string | null;
       } | null;
       blockedTaskCount?: number;
+      unsavedBlocker?: { id: string | null; identifier: string | null; title: string | null } | null;
       images: AttentionDetailImage[];
     }
   | {
@@ -178,6 +179,10 @@ export type AttentionItemDetail =
       kind: "agent_error";
       agentName: string | null;
       failureReasonExcerpt: string | null;
+      failedRun?: {
+        id: string;
+        issue: { id: string; identifier: string | null; title: string | null } | null;
+      } | null;
       images: AttentionDetailImage[];
     }
   | {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, decisionRetention, issueRecoveryActions, issueRelations, issues } from "@corpforge/db";
+import { agents, authUsers, companies, companyMemberships, createDb, decisionRetention, heartbeatRuns, issueRecoveryActions, issueRelations, issues } from "@corpforge/db";
 import type { AttentionSourceKind } from "@corpforge/shared";
 import { attentionService } from "../services/attention.js";
 import { decisionRetentionService } from "../services/decision-retention.js";
@@ -137,6 +137,16 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     await db.update(agents).set({ status: "idle" }).where(eq(agents.id, agentId));
     expect((await service.archive(input)).archivedAt).toBeInstanceOf(Date);
     expect((await service.revive(input)).archivedAt).toBeNull();
+  });
+
+  it.each([["done", false], ["todo", true]] as const)("accepts a new agent error alert only for an open task: %s", async (status, eligible) => {
+    const task = await issue({ status });
+    await db.update(agents).set({ status: "error" }).where(eq(agents.id, agentId));
+    await db.insert(heartbeatRuns).values({ companyId, agentId, status: "failed", contextSnapshot: { issueId: task.id }, finishedAt: new Date() });
+    expect(await visible("agent_error_alert", agentId)).toBe(eligible);
+    const archive = decisionRetentionService(db).archive(mutation("agent_error_alert", agentId));
+    if (eligible) expect((await archive).archivedAt).toBeInstanceOf(Date);
+    else await expect(archive).rejects.toMatchObject({ status: 404 });
   });
 
   it("preserves historical productivity and terminal-leaf rows without inventing a new source", async () => {

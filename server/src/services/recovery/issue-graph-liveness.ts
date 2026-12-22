@@ -268,8 +268,8 @@ export function classifyIssueReviewPaths(
     });
   }
 
-  if (hasScheduledIssueMonitorPath(issue, nowMs)) {
-    paths.push({ kind: "monitor", ref: null, agentId: issue.assigneeAgentId ?? null, userId: null, since: null });
+  if (issue.assigneeAgentId && !issue.assigneeUserId && hasScheduledIssueMonitorPath(issue, nowMs)) {
+    paths.push({ kind: "monitor", ref: null, agentId: issue.assigneeAgentId, userId: null, since: null });
   }
 
   const appendExecutionPaths = (

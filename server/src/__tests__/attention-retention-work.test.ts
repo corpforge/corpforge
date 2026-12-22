@@ -4,7 +4,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { subscribeDatabaseWork, authUsers, companyMemberships, agents, approvals, budgetIncidents, budgetPolicies, companies, createDb, applyPendingMigrations, decisionArchiveNotificationOutbox,
   decisionRetention, decisions, costEvents, heartbeatRunEvents, heartbeatRuns, issueApprovals, issueRecoveryActions,
-  issueRelations, issueThreadInteractions, issues, type Db } from "@corpforge/db";
+  executionWorkspaces, issueRelations, issueThreadInteractions, issues, projects, workspaceOperations, type Db } from "@corpforge/db";
 import { attentionRetentionService, registerAttentionRetentionWork } from "../services/attention-retention.js";
 import { workspaceOperationService } from "../services/workspace-operations.js";
 import * as workspaceOperationLogs from "../services/workspace-operation-log-store.js";
@@ -1070,6 +1070,48 @@ const delay = DEFAULT_DECISION_ARCHIVE_DAYS * 86_400_000;
     await quiet(); expect(await state("failed_run", run.id)).toBeNull();
     await change(tx => tx.delete(heartbeatRuns).where(eq(heartbeatRuns.id, newer.id)));
     await archived("failed_run", run.id); await quiet();
+  });
+
+  async function blockerSources() {
+    const feed = await attentionService(db).list(companyId, { all: true, allowUnscopedAll: true });
+    return {
+      feed: feed.items.filter(item => item.sourceKind === "blocker_attention").map(item => item.subject.id),
+      retention: (await loadAll()).filter(entry => entry.sourceKind === "blocker_attention").map(entry => entry.sourceId),
+    };
+  }
+
+  it.each(["scheduled", "overdue"] as const)("agrees with the feed on a dependent of a review whose monitor is %s", async monitor => {
+    const review = await insertIssue("in_review", { assigneeAgentId: agentId,
+      monitorNextCheckAt: new Date(Date.now() + (monitor === "scheduled" ? 3_600_000 : -60_000)) });
+    const root = await insertIssue("blocked", { assigneeAgentId: agentId });
+    await db.insert(issueRelations).values({ companyId, issueId: review.id, relatedIssueId: root.id, type: "blocks" });
+    const expected = monitor === "scheduled" ? [] : [review.id];
+    expect(await blockerSources()).toEqual({ feed: expected, retention: expected });
+  });
+
+  it("agrees with the feed that the waiting task is the source when its done blocker's files were not saved", async () => {
+    const [project] = await db.insert(projects).values({ companyId, name: "Unsaved" }).returning();
+    const [workspace] = await db.insert(executionWorkspaces).values({ companyId, projectId: project.id, mode: "isolated_workspace",
+      strategyType: "git_worktree", name: "Unsaved", status: "active", providerType: "git_worktree" }).returning();
+    const done = await insertIssue("done", { executionWorkspaceId: workspace.id });
+    const waiting = await insertIssue("blocked", { assigneeAgentId: agentId });
+    const [run] = await db.insert(heartbeatRuns).values({ companyId, agentId, status: "failed", contextSnapshot: { issueId: done.id }, finishedAt: old() }).returning();
+    await db.insert(workspaceOperations).values({ companyId, executionWorkspaceId: workspace.id, issueId: done.id, heartbeatRunId: run.id,
+      phase: "workspace_finalize", status: "failed", startedAt: old(), finishedAt: old() });
+    await db.insert(issueRelations).values({ companyId, issueId: done.id, relatedIssueId: waiting.id, type: "blocks" });
+    expect(await blockerSources()).toEqual({ feed: [waiting.id], retention: [waiting.id] });
+    await start(); await archived("blocker_attention", waiting.id); await quiet();
+    expect(await state("blocker_attention", done.id)).toBeNull();
+  });
+
+  it("archives an agent error only while the task of its failed run is open", async () => {
+    const task = await insertIssue("done");
+    await db.update(agents).set({ status: "error", updatedAt: old() }).where(eq(agents.id, agentId));
+    await db.insert(heartbeatRuns).values({ companyId, agentId, status: "failed", contextSnapshot: { issueId: task.id }, finishedAt: old() });
+    expect((await loadAll()).filter(entry => entry.sourceKind === "agent_error_alert")).toEqual([]);
+    await start(); await quiet(); expect(await state("agent_error_alert", agentId)).toBeNull();
+    await issueService(db).update(task.id, { status: "todo" });
+    await archived("agent_error_alert", agentId); await quiet();
   });
 
   it("cancels an agent error deadline through ordinary clearError", async () => {

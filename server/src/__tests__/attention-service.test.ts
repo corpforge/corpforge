@@ -19,6 +19,8 @@ import {
   decisions,
   decisionTriage,
   documents,
+  environmentLeases,
+  executionWorkspaces,
   heartbeatRunEvents,
   heartbeatRuns,
   inboxDismissals,
@@ -33,6 +35,7 @@ import {
   joinRequests,
   projects,
   projectWorkspaces,
+  workspaceOperations,
 } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
@@ -45,6 +48,7 @@ import { issueThreadInteractionService } from "../services/issue-thread-interact
 import { decisionHistoryService } from "../services/decision-history.js";
 import { listAttentionExhaustedRuns } from "../services/attention-exhausted-runs.js";
 import { agentService } from "../services/agents.js";
+import { issueService } from "../services/issues.js";
 import { ROUTABLE_BLOCKED_ROLLOUT_AT } from "../services/routable-blocked.js";
 
 const externalUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ATTENTION_TEST_DATABASE_URL");
@@ -1996,6 +2000,191 @@ describeEmbeddedPostgres("attention service", () => {
       detail: { kind: "blocker", blockingIssue: null, blockedTaskCount: 3 },
     });
     expect(rows[0]?.subject.id).not.toBe(blockedId);
+  });
+
+  const futureMonitor = () => new Date(Date.now() + 60 * 60_000);
+
+  async function blockerRows(companyId: string) {
+    const feed = await attentionService(db).list(companyId, { userId: "board-user" });
+    return feed.items.filter((item) => item.sourceKind === "blocker_attention");
+  }
+
+  async function seedReviewDependency(prefix: string, review: Partial<typeof issues.$inferInsert>) {
+    const { companyId, workerId } = await seedCompany(prefix);
+    const reviewId = await insertIssue({
+      companyId, identifier: `${prefix}-1`, title: "Change in review", status: "in_review", assigneeAgentId: workerId,
+    });
+    await db.update(issues).set(review).where(eq(issues.id, reviewId));
+    const blockedId = await insertIssue({
+      companyId, identifier: `${prefix}-2`, title: "Waits for the review", status: "blocked", assigneeAgentId: workerId,
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: reviewId, relatedIssueId: blockedId, type: "blocks" });
+    return { companyId, reviewId, blockedId };
+  }
+
+  it("does not report a dependent as stopped while its blocker's review has a scheduled monitor", async () => {
+    const { companyId, reviewId, blockedId } = await seedReviewDependency("ARM", { monitorNextCheckAt: futureMonitor() });
+
+    expect(await blockerRows(companyId)).toEqual([]);
+    const listed = (await issueService(db).list(companyId, { status: "blocked" })).find((issue) => issue.id === blockedId);
+    expect(listed?.blockerAttention).toMatchObject({ state: "covered", blockingTreeLive: true, stalledBlockerCount: 0 });
+    const review = await issueService(db).listReviewAttention(companyId, [{ id: reviewId, companyId, status: "in_review" }]);
+    expect(review.get(reviewId)?.state).toBe("covered");
+  });
+
+  it.each<{ kind: string; review: () => Partial<typeof issues.$inferInsert> }>([
+    { kind: "no monitor", review: () => ({ monitorNextCheckAt: null }) },
+    { kind: "an overdue monitor", review: () => ({ monitorNextCheckAt: new Date(Date.now() - 60_000) }) },
+    { kind: "a monitor without an agent to wake", review: () => ({ monitorNextCheckAt: futureMonitor(), assigneeAgentId: null }) },
+  ])("reports a review with $kind as the stopped blocker", async ({ review }) => {
+    const { companyId, reviewId, blockedId } = await seedReviewDependency("ARS", review());
+
+    expect(await blockerRows(companyId)).toEqual([expect.objectContaining({
+      subject: expect.objectContaining({ id: reviewId }),
+      relatedIssue: expect.objectContaining({ id: blockedId }),
+    })]);
+    const attention = await issueService(db).listReviewAttention(companyId, [{ id: reviewId, companyId, status: "in_review" }]);
+    expect(attention.get(reviewId)?.state).toBe("stalled");
+  });
+
+  async function seedUnsavedDoneBlocker(prefix: string, run: Partial<typeof heartbeatRuns.$inferInsert> = {}) {
+    const { companyId, workerId } = await seedCompany(prefix);
+    const [project] = await db.insert(projects).values({ companyId, name: "Workspace project", status: "in_progress" }).returning();
+    const [workspace] = await db.insert(executionWorkspaces).values({
+      companyId, projectId: project!.id, mode: "isolated_workspace", strategyType: "git_worktree",
+      name: "Blocker workspace", status: "active", providerType: "git_worktree",
+    }).returning();
+    const doneId = await insertIssue({ companyId, identifier: `${prefix}-1`, title: "Finished blocker", status: "done" });
+    await db.update(issues).set({ executionWorkspaceId: workspace!.id }).where(eq(issues.id, doneId));
+    const waitingId = await insertIssue({
+      companyId, identifier: `${prefix}-2`, title: "Waits for the files", status: "blocked", assigneeAgentId: workerId,
+    });
+    const [failedRun] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: workerId, status: "failed", contextSnapshot: { issueId: doneId }, finishedAt: new Date(), ...run,
+    }).returning();
+    await db.insert(environmentLeases).values({
+      companyId, heartbeatRunId: failedRun!.id, provider: "daytona", status: "released",
+    });
+    await db.insert(workspaceOperations).values({
+      companyId, executionWorkspaceId: workspace!.id, issueId: doneId, heartbeatRunId: failedRun!.id,
+      phase: "workspace_finalize", status: "failed", startedAt: new Date(Date.now() - 60_000), finishedAt: new Date(),
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: doneId, relatedIssueId: waitingId, type: "blocks" });
+    return { companyId, workerId, doneId, waitingId };
+  }
+
+  it("reports the waiting task, not its done blocker, when the blocker's files were never saved", async () => {
+    const { companyId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFD");
+
+    const rows = await blockerRows(companyId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject: { id: waitingId, identifier: "AFD-2", status: "blocked" },
+      whyNow: "Its blocker AFD-1 is done, but the files from its last run were not saved.",
+      detail: {
+        kind: "blocker",
+        blockingIssue: null,
+        unsavedBlocker: { id: doneId, identifier: "AFD-1", title: "Finished blocker" },
+      },
+    });
+  });
+
+  it("reports the task that waits directly when the unsaved done blocker is deeper in the chain", async () => {
+    const { companyId, workerId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFC");
+    const rootId = await insertIssue({
+      companyId, identifier: "AFC-3", title: "Waits for the middle task", status: "blocked", assigneeAgentId: workerId,
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: waitingId, relatedIssueId: rootId, type: "blocks" });
+
+    const rows = await blockerRows(companyId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject: { id: waitingId },
+      detail: { kind: "blocker", blockedTaskCount: 1, unsavedBlocker: { id: doneId } },
+    });
+  });
+
+  it("does not let a user assignee on the done blocker hide the task that waits for its files", async () => {
+    const { companyId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFU");
+    await db.update(issues).set({ assigneeUserId: "board-user" }).where(eq(issues.id, doneId));
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([waitingId]);
+  });
+
+  it.each<{ kind: string; run: () => Partial<typeof heartbeatRuns.$inferInsert> }>([
+    { kind: "is still running", run: () => ({ status: "running", finishedAt: null }) },
+    { kind: "ended but its executor is alive", run: () => ({ controllerLeaseExpiresAt: new Date(Date.now() + 60_000) }) },
+  ])("reports nothing while the done blocker's run $kind", async ({ run }) => {
+    const { companyId } = await seedUnsavedDoneBlocker("AFL", run());
+
+    expect(await blockerRows(companyId)).toEqual([]);
+  });
+
+  async function seedAgentError(prefix: string, taskStatus: string | null) {
+    const { companyId, errorAgentId } = await seedCompany(prefix);
+    const taskId = taskStatus
+      ? await insertIssue({ companyId, identifier: `${prefix}-1`, title: "Task of the failed run", status: taskStatus })
+      : null;
+    const [failedRun] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: errorAgentId, status: "failed", contextSnapshot: taskId ? { issueId: taskId } : {},
+      finishedAt: new Date(Date.now() - 60_000),
+    }).returning();
+    return { companyId, errorAgentId, taskId, runId: failedRun!.id };
+  }
+
+  async function agentErrorRows(companyId: string) {
+    const feed = await attentionService(db).list(companyId, { userId: "board-user" });
+    return feed.items.filter((item) => item.sourceKind === "agent_error_alert");
+  }
+
+  it.each(["done", "cancelled"])("hides an agent error when the task of the failed run is %s", async (status) => {
+    const { companyId, taskId } = await seedAgentError("AEH", status);
+
+    expect(await agentErrorRows(companyId)).toEqual([]);
+    await db.update(issues).set({ status: "todo" }).where(eq(issues.id, taskId!));
+    expect(await agentErrorRows(companyId)).toHaveLength(1);
+  });
+
+  it("links the failed run and its open task from an agent error", async () => {
+    const { companyId, errorAgentId, taskId, runId } = await seedAgentError("AEO", "todo");
+
+    expect(await agentErrorRows(companyId)).toEqual([expect.objectContaining({
+      subject: expect.objectContaining({ id: errorAgentId }),
+      detail: expect.objectContaining({
+        kind: "agent_error",
+        failedRun: { id: runId, issue: { id: taskId, identifier: "AEO-1", title: "Task of the failed run" } },
+      }),
+    })]);
+  });
+
+  it("keeps an agent error whose failed run has no task", async () => {
+    const { companyId, runId } = await seedAgentError("AEN", null);
+
+    expect((await agentErrorRows(companyId))[0]?.detail).toMatchObject({
+      kind: "agent_error", failedRun: { id: runId, issue: null },
+    });
+  });
+
+  it("does not attribute an agent error to a failure that a later successful run cleared", async () => {
+    const { companyId, errorAgentId } = await seedAgentError("AES", "done");
+    await db.insert(heartbeatRuns).values({
+      companyId, agentId: errorAgentId, status: "succeeded", contextSnapshot: {}, finishedAt: new Date(),
+    });
+
+    expect((await agentErrorRows(companyId))[0]?.detail).toMatchObject({ kind: "agent_error", failedRun: null });
+  });
+
+  it("does not name a private task from an agent error to a board user who cannot read it", async () => {
+    const { companyId, taskId } = await seedAgentError("AEP", "todo");
+    await db.update(issues).set({ visibility: "private", privacyRootIssueId: taskId }).where(eq(issues.id, taskId!));
+
+    const feed = await attentionService(db).list(companyId, {
+      userId: "outsider",
+      actor: { type: "board", source: "session", userId: "outsider", companyIds: [companyId], isInstanceAdmin: false },
+    });
+    expect(feed.items.find((item) => item.sourceKind === "agent_error_alert")?.detail).toMatchObject({
+      kind: "agent_error", failedRun: null,
+    });
   });
 
   it("orders terminal blockers by blocked-work weight descending", async () => {
