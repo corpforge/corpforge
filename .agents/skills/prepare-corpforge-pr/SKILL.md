@@ -38,8 +38,10 @@ each one).
 
 ## 3. Guardrails checklist (every PR)
 
-* **Never commit `pnpm-lock.yaml`** — the repo has actions that manage it.
-  If it is already in a commit, rewrite/drop that change before pushing.
+* **Commit `pnpm-lock.yaml` with every dependency change** — CI installs with
+  `--frozen-lockfile` and fails without it. Drop lockfile changes that no
+  manifest, override, or patch change explains. See "Dependency Lockfile
+  Policy" in `doc/DEVELOPING.md`.
 * **Never change `.github/workflows/*`** unless the underlying commit was
   explicitly about that and the task calls it out.
 * **No design screenshots / wireframe images** committed to the repo unless

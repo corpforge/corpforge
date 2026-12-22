@@ -141,10 +141,10 @@ manifest digest. Its bundled Undici is 7.29.1, which fixes
 Pi separately verifies its private Node executable and nested npm dependency;
 changing the outer interpreter does not replace either provider-owned pin.
 
-Provider CLI updates are manifest-only changes: repository CI owns the root
-lockfile. Resolve the complete workspace manifest graph in the build context
-before invoking Docker, matching CI when a source commit precedes the lockfile
-bot. The trusted workflow supplies this resolved lockfile as an immutable artifact.
+A provider CLI update includes the updated root `pnpm-lock.yaml` in the same pull
+request. Resolve the complete workspace manifest graph in the build context
+before invoking Docker. Upstream, a trusted workflow supplies this resolved
+lockfile as an immutable artifact; this fork does not have that workflow.
 The complete resolved lockfile must match `CORPFORGE_RUNNER_LOCK_SHA256` before
 package installation or lifecycle execution. Review and refresh that digest
 with source dependency changes; registry-time resolution drift fails closed.

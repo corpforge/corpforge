@@ -206,7 +206,7 @@ pnpm run check:token-gates
 `.github/workflows/commitperclip-review.yml` runs on `pull_request_target` (lines 4-5) from `master`
 (lines 20-23) and fails when a blocking gate fails (lines 57-63). Blocking (`.github/scripts/run-quality-gates.mjs:139-145`;
 the check scripts below sit in the same directory):
-template, linked issue, dedup search, test coverage, lockfile. Dependencies, release bootstrap and
+template, linked issue, dedup search, test coverage. Dependencies, release bootstrap and
 co-authors are informational.
 
 ### Template (`check-pr-template.mjs`)
@@ -251,10 +251,10 @@ or `/\/__tests__\//` (lines 11-16, 64-66). `.stories.tsx` files and fixture fact
 `test-artifact.ts` do not count. A `docs:`/`chore:`/`build:`/`ci:` title with source changes fails
 (lines 25, 43-57). Title a lab PR `feat(ui): ...` and ship at least one `.test.ts(x)`.
 
-### Lockfile (`check-pr-lockfile.mjs`)
+### Lockfile
 
-A diff touching `pnpm-lock.yaml` fails unless the author is `github-actions[bot]` on
-`chore/refresh-lockfile` (lines 9-14). A lab adds no dependencies and commits no lockfile change.
+This repository has no lockfile gate script. CI installs with `--frozen-lockfile`, so a dependency change
+must include `pnpm-lock.yaml`. A lab adds no dependencies, so it commits no lockfile change.
 
 ## 6. Greptile and the `rules/*.mdc` files
 

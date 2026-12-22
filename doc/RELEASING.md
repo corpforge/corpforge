@@ -108,6 +108,10 @@ It:
 - fails by default if npm leaves `latest` pointing at a canary; use `--allow-canary-latest` only when that state is intentional
 - creates a git tag `canary/vYYYY.MDD.P-canary.N`
 
+The lockfile-refresh pull request in the next paragraph is upstream background.
+In this fork, the pull request that changes a manifest includes the lockfile (see
+[Dependency Lockfile Policy](DEVELOPING.md#dependency-lockfile-policy)).
+
 After publication, the onboarding smoke checks out the same source SHA and
 installs its test dependencies from the publisher's resolved lockfile with
 `--frozen-lockfile`. The same-run artifact is captured before tracked files are

@@ -70,7 +70,7 @@ git checkout -b security-fix
 
 **TIPS:**
 
-* Do not commit `pnpm-lock.yaml` — the repo has actions to manage this
+* If the fix changes dependencies, commit the updated `pnpm-lock.yaml` with it — CI installs with `--frozen-lockfile`
 * Do not use descriptive branch names that leak the vulnerability (e.g., no `fix-dns-rebinding-rce`). Use something generic like `security-fix`
 * All work stays in the private fork until publication
 * CI/GitHub Actions will NOT run on the temporary private fork — this is a GitHub limitation by design. You must run tests locally
