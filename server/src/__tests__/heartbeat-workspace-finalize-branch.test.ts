@@ -29,6 +29,7 @@ import {
   issueComments,
   issueDocuments,
   issuePlanDecompositions,
+  issueRelations,
   issues,
   projects,
   projectWorkspaces,
@@ -303,6 +304,7 @@ describeEmbeddedPostgres("heartbeat workspace finalization branch guard", () => 
     await db.delete(workspaceOperations);
     await deleteHeartbeatRowsAfterActivityLogDrains(db);
     await db.delete(issueComments);
+    await db.delete(issueRelations);
     await db.delete(issues);
     await db.delete(executionWorkspaces);
     await db.delete(projectWorkspaces);
@@ -477,6 +479,57 @@ describeEmbeddedPostgres("heartbeat workspace finalization branch guard", () => 
     });
     expect(recordedBranch).not.toBe(publishBranch);
   }, 20_000);
+
+  it("wakes the dependent of a done task whose run failed because it left a detached commit checked out", async () => {
+    const repoRoot = await createGitRepo();
+    tempRoots.push(repoRoot);
+    const { companyId, agentId, issueId } = await seedRunTarget(db, repoRoot);
+    const [dependent] = await db.insert(issues).values({
+      companyId,
+      title: "Continue after the verification",
+      status: "blocked",
+      priority: "medium",
+      assigneeAgentId: agentId,
+      blockedTransitionAt: new Date(),
+    }).returning();
+    await db.insert(issueRelations).values({
+      companyId,
+      issueId,
+      relatedIssueId: dependent!.id,
+      type: "blocks",
+    });
+
+    adapterExecute.mockImplementationOnce(async (input) => {
+      const workspace = readAdapterWorkspace(input);
+      await runGit(workspace.cwd, ["checkout", "--detach"]);
+      await runGit(workspace.cwd, ["commit", "--amend", "-m", "Commit under verification"]);
+      await db.update(issues).set({ status: "done", completedAt: new Date(), updatedAt: new Date() })
+        .where(eq(issues.id, issueId));
+      return {
+        exitCode: 0,
+        signal: null,
+        timedOut: false,
+        summary: "Verified a detached commit.",
+        provider: "test",
+        model: "test-model",
+      };
+    });
+
+    const heartbeat = heartbeatService(db);
+    const run = await wakeIssue(heartbeat, agentId, issueId);
+    const finishedRun = await waitForRunToFinish(heartbeat, run!.id);
+    expect(finishedRun).toMatchObject({ status: "failed", errorCode: "workspace_validation_failed" });
+    expect((await listFinalizeOperations(db, run!.id)).map((operation) => operation.status))
+      .toEqual(["failed", "failed"]);
+
+    await heartbeat.reconcileResolvedDependencyWakes({ companyId });
+    const wakes = await db.select().from(agentWakeupRequests).where(and(
+      eq(agentWakeupRequests.companyId, companyId),
+      eq(agentWakeupRequests.reason, "issue_blockers_resolved"),
+    ));
+    expect(wakes).toHaveLength(1);
+    expect(wakes[0]?.payload).toMatchObject({ issueId: dependent!.id, blockerIssueIds: [issueId] });
+  }, 40_000);
 
   it("allows a successful adapter run when the branch transition is recorded before finalization", async () => {
     const repoRoot = await createGitRepo();
