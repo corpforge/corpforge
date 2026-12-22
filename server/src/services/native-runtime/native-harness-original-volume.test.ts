@@ -7,6 +7,7 @@ import { originalHarnessVolumeAnchorPath, verifyOriginalHarnessVolumeSource, ass
   type OriginalHarnessVolumeAnchor, type ReviewedOriginalHarnessVolumeWitness } from "./native-harness-original-volume.js";
 
 vi.mock("../../build-commit.js", () => ({ readBuildCommit: () => "a".repeat(40) }));
+const itOnPosixHost = it.skipIf(process.platform === "win32");
 const roots: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); vi.useRealTimers(); for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
 async function fixture() {
@@ -32,21 +33,21 @@ async function fixture() {
   return { root, anchorPath, anchor, witness };
 }
 
-it("requires the positive original-volume anchor and permits a later normal deployment", async () => {
+itOnPosixHost("requires the positive original-volume anchor and permits a later normal deployment", async () => {
   const { witness } = await fixture();
   const capability = await verifyOriginalHarnessVolumeSource(witness);
   await expect(assertOriginalHarnessVolumeSource(capability)).resolves.toBeUndefined();
   expect(capability.fingerprint).toMatch(/^[a-f0-9]{64}$/);
   await expect(assertOriginalHarnessVolumeSource({ fingerprint: capability.fingerprint } as never)).rejects.toThrow("native_harness_original_volume_required");
 });
-it("accepts a witness built while the clock advances between reads", async () => {
+itOnPosixHost("accepts a witness built while the clock advances between reads", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const clockNow = Date.now.bind(Date);
   vi.spyOn(Date, "now").mockImplementation(() => { const next = clockNow() + 1; vi.setSystemTime(next); return next; });
   const { witness } = await fixture();
   await expect(verifyOriginalHarnessVolumeSource(witness)).resolves.toBeDefined();
 });
-it.each(["expired", "future", "wrong-deployment", "missing-volume", "wrong-mount", "external-state", "changed-anchor", "public-anchor", "symlink-anchor"])("refuses %s", async control => {
+itOnPosixHost.each(["expired", "future", "wrong-deployment", "missing-volume", "wrong-mount", "external-state", "changed-anchor", "public-anchor", "symlink-anchor"])("refuses %s", async control => {
   const { root, witness, anchorPath } = await fixture();
   await expect(verifyOriginalHarnessVolumeSource(witness)).resolves.toBeDefined();
   if (control === "expired") witness.observedAt = new Date(Date.now() - 120_001).toISOString();
@@ -60,13 +61,13 @@ it.each(["expired", "future", "wrong-deployment", "missing-volume", "wrong-mount
   if (control === "symlink-anchor") { await rm(anchorPath); const other = join(root, "alias.json"); await writeFile(other, "{}"); await symlink(other, anchorPath); }
   await expect(verifyOriginalHarnessVolumeSource(witness)).rejects.toThrow();
 });
-it("revalidates the anchor and current deployment before publication", async () => {
+itOnPosixHost("revalidates the anchor and current deployment before publication", async () => {
   const { witness, anchorPath } = await fixture();
   const capability = await verifyOriginalHarnessVolumeSource(witness);
   await writeFile(anchorPath, "{}");
   await expect(assertOriginalHarnessVolumeSource(capability)).rejects.toThrow("native_harness_original_volume_required");
 });
-it("treats creation device/inode as provenance after a provider-confirmed remount", async () => {
+itOnPosixHost("treats creation device/inode as provenance after a provider-confirmed remount", async () => {
   const { witness, anchor, anchorPath } = await fixture();
   anchor.mountIdentity = { dev: 1, ino: 2 }; anchor.instanceIdentity = { dev: 1, ino: 3 };
   const bytes = Buffer.from(JSON.stringify(anchor)); await writeFile(anchorPath, bytes);
