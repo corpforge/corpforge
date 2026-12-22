@@ -635,6 +635,7 @@ async function runReleaseRecoveryTail(
       isStrandedRecoveryOrigin,
       recoveryAgentPresent: recoveryAgent !== null,
       recoveryAgentInvokable: recoveryAgent?.invokable ?? false,
+      recoveryAgentPausedByPerson: recoveryAgent?.pausedByPerson ?? false,
     },
   });
 

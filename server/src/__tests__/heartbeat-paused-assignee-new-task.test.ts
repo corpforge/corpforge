@@ -19,6 +19,7 @@ describePostgres("new task for a manually paused assignee", () => {
   let heartbeat: ReturnType<typeof heartbeatService>;
   const adapterType = "codex_local";
   const dispatched: string[] = [];
+  const pauseDuringFailure = new Map<string, string[]>();
   const oldHome = process.env.CORPFORGE_HOME;
   let home: string;
 
@@ -32,6 +33,14 @@ describePostgres("new task for a manually paused assignee", () => {
       type: adapterType, supportsLocalAgentJwt: false,
       execute: async input => {
         dispatched.push(input.runId);
+        const holds = pauseDuringFailure.get(input.agent.id);
+        if (holds) {
+          await db.update(issues).set({ status: "in_progress" }).where(eq(issues.id, String(input.context.issueId)));
+          await db.update(agents).set({ status: "paused", lifecycleState: "paused", lifecycleHolds: holds,
+            pauseReason: holds[0], pausedAt: new Date() }).where(eq(agents.id, input.agent.id));
+          return { exitCode: 1, signal: null, timedOut: false, errorMessage: "Provider startup failed",
+            executionRecovery: { kind: "bootstrap" as const, providerWorkStarted: false } };
+        }
         await db.update(issues).set({ status: "done" }).where(eq(issues.id, String(input.context.issueId)));
         return { exitCode: 0, signal: null, timedOut: false, resultJson: {} };
       },
@@ -135,6 +144,28 @@ describePostgres("new task for a manually paused assignee", () => {
     await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
     await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
     await expectWaiting(f, status);
+    expect((await runs(f)).map(run => run.status).sort()).toEqual(["failed", "scheduled_retry"]);
+  }, 180_000);
+
+  it.each([
+    ["manual", "in_progress"],
+    ["budget", "blocked"],
+  ])("releases a run that failed as a %s hold paused its agent and leaves the task %s", async (hold, status) => {
+    const f = await seed([]);
+    await finishResume(f.agentId);
+    pauseDuringFailure.set(f.agentId, [hold]);
+    await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
+    await heartbeat.drainActiveRunExecutions();
+    expect((await runs(f)).map(run => run.status)).toEqual(["failed"]);
+    const [released] = await db.select().from(issues).where(eq(issues.id, f.issueId));
+    expect(released).toMatchObject({ status, executionRunId: null });
+    if (hold !== "manual") return;
+
+    await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
+    expect(await runs(f)).toHaveLength(1);
+    pauseDuringFailure.delete(f.agentId);
+    await finishResume(f.agentId);
+    await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
     expect((await runs(f)).map(run => run.status).sort()).toEqual(["failed", "scheduled_retry"]);
   }, 180_000);
 

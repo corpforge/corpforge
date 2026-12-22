@@ -209,6 +209,7 @@ export type ReleaseRecoverySharedFacts = {
   isStrandedRecoveryOrigin: boolean;
   recoveryAgentPresent: boolean;
   recoveryAgentInvokable: boolean;
+  recoveryAgentPausedByPerson: boolean;
 };
 
 export type ReleaseRecoveryReviewParticipantFacts = {
@@ -415,7 +416,7 @@ export function decideReleaseRecovery(facts: ReleaseRecoveryFacts): ReleaseRecov
 
   const shouldBlockImmediately =
     immediate.sourceRequiresExplicitRecovery === true ||
-    !shared.recoveryAgentInvokable ||
+    (!shared.recoveryAgentInvokable && !shared.recoveryAgentPausedByPerson) ||
     !shared.recoveryAgentPresent ||
     immediate.isWorkspaceValidationFailedRun ||
     immediate.isConfigurationIncompleteFailedRun ||
@@ -428,6 +429,7 @@ export function decideReleaseRecovery(facts: ReleaseRecoveryFacts): ReleaseRecov
         : "immediate_execution_path";
     return { kind: "blocked", notice };
   }
+  if (shared.recoveryAgentPausedByPerson) return { kind: "released" };
 
   return { kind: "queue_recovery" };
 }

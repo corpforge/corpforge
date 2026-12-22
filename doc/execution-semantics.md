@@ -4107,8 +4107,11 @@ wait. The same is true when the person has already resumed the agent but the
 pause operation has not finished: the agent is `pausing` with no holds, and the
 saved cause of that pause includes `manual`. Other pauses with no holds, such as
 an automatic environment change or a budget hold that was removed, still
-escalate. A resolved dependency wake for a paused agent is not attempted and does not count as a
-failed delivery. The status change at the end of the resume signals the recovery
+escalate. The rule applies to the periodic sweep and to the release of a run
+that failed. A failure that needs a decision for another reason, such as an
+invalid workspace or configuration, still escalates when the run is released. A
+resolved dependency wake for a paused agent is not attempted and does not count
+as a failed delivery. The status change at the end of the resume signals the recovery
 sweeps, which then start the waiting work. A task in `in_review` whose current
 review participant is paused still escalates.
 
