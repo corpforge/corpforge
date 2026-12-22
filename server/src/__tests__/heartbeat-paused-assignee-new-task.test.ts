@@ -156,6 +156,21 @@ describePostgres("new task for a manually paused assignee", () => {
     await expectStartedOnce(f);
   }, 180_000);
 
+  it.each([
+    ["an automatic environment change", []],
+    ["a budget hold that was removed", ["budget"]],
+  ])("still escalates a new task while the assignee is pausing with no holds because of %s", async (_cause, causeHolds) => {
+    const f = await seed([]);
+    await db.update(agents).set({ lifecycleState: "pausing", lifecycleOperation: {
+      id: randomUUID(), hostComplete: false, completedPluginIds: [], attempts: 0,
+      pauseCause: { holds: causeHolds, companyPauseReason: null },
+    } }).where(eq(agents.id, f.agentId));
+    await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
+    const [saved] = await db.select().from(issues).where(eq(issues.id, f.issueId));
+    expect(saved.status).toBe("blocked");
+    expect(await runs(f)).toHaveLength(0);
+  }, 180_000);
+
   it("still escalates a new task whose assignee is paused by something other than a person", async () => {
     const f = await seed(["budget"]);
     await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });

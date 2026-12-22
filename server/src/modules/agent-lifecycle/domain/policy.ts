@@ -1,4 +1,4 @@
-import type { AgentLifecycleState } from "@corpforge/shared";
+import type { AgentLifecycleOperation, AgentLifecycleState } from "@corpforge/shared";
 
 export type LifecycleCommand = "reconcile" | "approve" | "reject" | "pause" | "resume" | "terminate" | "complete" | "retry";
 export class AgentLifecycleConflict extends Error {
@@ -18,9 +18,14 @@ export function isAgentAwaitingSetup(agent: { lifecycleState: string; lifecycleH
   return ["preparing", "verifying", "resuming"].includes(agent.lifecycleState) && agent.lifecycleHolds.length === 0;
 }
 
-export function isAgentPausedByPerson(agent: { lifecycleState: string; lifecycleHolds: readonly string[] }): boolean {
+export function isAgentPausedByPerson(agent: {
+  lifecycleState: string;
+  lifecycleHolds: readonly string[];
+  lifecycleOperation: Pick<AgentLifecycleOperation, "pauseCause"> | null;
+}): boolean {
   return agent.lifecycleHolds.includes("manual")
-    || (agent.lifecycleState === "pausing" && agent.lifecycleHolds.length === 0);
+    || (agent.lifecycleState === "pausing" && agent.lifecycleHolds.length === 0
+      && agent.lifecycleOperation?.pauseCause?.holds.includes("manual") === true);
 }
 
 export function transition(state: AgentLifecycleState, command: LifecycleCommand,

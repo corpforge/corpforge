@@ -4104,8 +4104,10 @@ In these cases CorpForge should leave a visible issue/comment trail instead of s
 A pause by a person does not make assigned work abandoned. While the `manual`
 hold lasts, `todo` and `in_progress` tasks of that agent keep their status and
 wait. The same is true when the person has already resumed the agent but the
-pause operation has not finished (`pausing` with no holds). A resolved
-dependency wake for a paused agent is not attempted and does not count as a
+pause operation has not finished: the agent is `pausing` with no holds, and the
+saved cause of that pause includes `manual`. Other pauses with no holds, such as
+an automatic environment change or a budget hold that was removed, still
+escalate. A resolved dependency wake for a paused agent is not attempted and does not count as a
 failed delivery. The status change at the end of the resume signals the recovery
 sweeps, which then start the waiting work. A task in `in_review` whose current
 review participant is paused still escalates.
