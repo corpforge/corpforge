@@ -2026,8 +2026,8 @@ describeEmbeddedPostgres("attention service", () => {
     const { companyId, reviewId, blockedId } = await seedReviewDependency("ARM", { monitorNextCheckAt: futureMonitor() });
 
     expect(await blockerRows(companyId)).toEqual([]);
-    const listed = (await issueService(db).list(companyId, { status: "blocked" })).find((issue) => issue.id === blockedId);
-    expect(listed?.blockerAttention).toMatchObject({ state: "covered", blockingTreeLive: true, stalledBlockerCount: 0 });
+    const listed = await issueService(db).list(companyId, { status: "blocked" });
+    expect(listed.find((issue) => issue.id === blockedId)).toMatchObject({ blockerAttention: { state: "covered", blockingTreeLive: true, stalledBlockerCount: 0 } });
     const review = await issueService(db).listReviewAttention(companyId, [{ id: reviewId, companyId, status: "in_review" }]);
     expect(review.get(reviewId)?.state).toBe("covered");
   });
