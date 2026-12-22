@@ -1,4 +1,5 @@
-import { readProcessStartedAt } from "./hot-restart.js";
+import { createRecordedProcessStopProof } from "./recorded-process-stop.js";
+import { isSuppressedRepairBeforeDispatch } from "./pre-dispatch-execution-evidence.js";
 import { runUsedConversationAdapter } from "./conversation-continuation.js";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { environmentLeases, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
@@ -22,15 +23,10 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
   const abandoned = coordinators.filter(row => row.leaseOwner);
   if (abandoned.some(row => !row.leaseExpiresAt || row.leaseExpiresAt > now || row.resultId ||
       runs.find(run => run.id === row.runId)?.status !== "cancelled")) return false;
-  const absent = (pid: number) => {
-    try { process.kill(pid, 0); return false; }
-    catch (error) { return (error as NodeJS.ErrnoException).code === "ESRCH"; }
-  };
+  const recordedProcessStopped = createRecordedProcessStopProof();
   for (const coordinator of abandoned) {
-    if (!coordinator.controllerPid || absent(coordinator.controllerPid)) continue;
-    const observed = await readProcessStartedAt(coordinator.controllerPid).catch(() => null);
-    if (!observed || !coordinator.controllerProcessStartedAt ||
-        new Date(observed).getTime() === coordinator.controllerProcessStartedAt.getTime()) return false;
+    if (coordinator.controllerPid && !await recordedProcessStopped({
+      pid: coordinator.controllerPid, startedAt: coordinator.controllerProcessStartedAt })) return false;
   }
   for (const run of runs) {
     if (!["succeeded", "failed", "cancelled", "timed_out", "interrupted"].includes(run.status)) return false;
@@ -40,16 +36,9 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
       if (run.status === "cancelled" && !runLeases.every(hasRemoteTerminationReceipt)) return false;
       continue;
     }
-    let processAlive = Boolean(run.processPid && !absent(run.processPid));
-    let groupAlive = Boolean(run.processGroupId && !absent(-run.processGroupId));
-    if (processAlive && run.processStartedAt) {
-      const observed = await readProcessStartedAt(run.processPid!).catch(() => null);
-      if (observed && new Date(observed).getTime() !== run.processStartedAt.getTime()) {
-        processAlive = false;
-        if (run.processGroupId === run.processPid) groupAlive = false;
-      }
-    }
-    if (processAlive || groupAlive) return false;
+    const recordedPid = run.processPid ?? run.processGroupId;
+    if (recordedPid && !await recordedProcessStopped({
+      pid: recordedPid, startedAt: run.processStartedAt, processGroupId: run.processGroupId })) return false;
     if (run.status !== "cancelled" || !run.startedAt) continue;
     if (run.runtimeMode === "native" && !run.processPid && !run.processGroupId &&
         !await hasNativeLocalProcessStop(db, run.companyId, run.id) &&
@@ -57,6 +46,7 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
     if (run.runtimeMode === "legacy" && !run.processPid && !run.processGroupId &&
         (run.resultJson?.executionCancellation as Record<string, unknown> | undefined)?.state !== "acknowledged" &&
         !(run.executionStage === "settled" && !await runUsedConversationAdapter(db, run)) &&
+        !(!coordinators.some(row => row.runId === run.id) && await isSuppressedRepairBeforeDispatch(db, run)) &&
         !await isCancelledNativeStartup(db, run, coordinators.find(row => row.runId === run.id))) return false;
   }
   // Release an expired owner only after its cancelled execution has stop proof.

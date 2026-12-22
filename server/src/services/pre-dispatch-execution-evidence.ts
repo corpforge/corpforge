@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { environmentLeases, heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations } from "@corpforge/db";
+import { environmentLeases, heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
 import { PROCESS_IDENTITY_RECORDED, PROCESS_START_REQUESTED } from "./native-local-process-stop.js";
+import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { LEGACY_WORKSPACE_RECOVERY_SCHEMA } from "./workspace-restore-recovery-state.js";
 
 export function isPreDispatchResourceWait(run: Pick<typeof heartbeatRuns.$inferSelect,
@@ -16,6 +17,19 @@ export function executionStartedEventPredicate() {
   return or(isNotNull(heartbeatRunEvents.sourceEventId), inArray(heartbeatRunEvents.eventType,
     ["adapter.invoke", PROCESS_START_REQUESTED, PROCESS_IDENTITY_RECORDED, "harness.ready", "session.started",
       "session.resumed", "session.updated", "turn.started", "provider.event", "provider.rpc_result", "tool.execution.started"]));
+}
+
+export async function isSuppressedRepairBeforeDispatch(db: Db, run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
+  if (run.runtimeMode !== "legacy" || run.status !== "cancelled" || run.errorCode !== LEGACY_REPAIR_SUPPRESSED_CODE ||
+      run.executionStage !== "settled" || !run.finishedAt || run.controllerLeaseExpiresAt ||
+      run.processPid || run.processGroupId || run.processStartedAt || run.sessionIdAfter ||
+      run.nativeIssueId || run.nativeSessionId || run.resultJson?.executionCancellation != null ||
+      run.runnerProfileJson?.nativeExecutionInput != null || run.runnerProfileJson?.remoteWorkspace != null) return false;
+  const [started] = await db.select({ id: heartbeatRunEvents.id }).from(heartbeatRunEvents).where(and(
+    eq(heartbeatRunEvents.companyId, run.companyId), eq(heartbeatRunEvents.runId, run.id),
+    executionStartedEventPredicate(),
+  )).limit(1);
+  return !started;
 }
 
 /** Both dispatch cancellation policies require this same retained-evidence
