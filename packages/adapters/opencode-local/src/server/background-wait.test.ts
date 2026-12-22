@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createOpenCodeBackgroundWaitGuard, resolveOpenCodeBackgroundWaitTimeoutSec } from "./background-wait.js";
+
+function shellStarted(id: string, pid: number, input: Record<string, unknown> = {}) {
+  return JSON.stringify({
+    type: "tool_use",
+    sessionID: "ses_fixture",
+    part: {
+      tool: "shell",
+      state: {
+        status: "completed",
+        input: { background: true, command: "pnpm dev", ...input },
+        output: `Command moved to the background (shell ID: ${id}).\nPID: ${pid}\nOutput is streaming to: /tmp/shell/${id}.out`,
+        metadata: { metadata: { status: "running", shellID: id, pid }, content: [] },
+      },
+    },
+  });
+}
+
+function backgroundWait(...ids: string[]) {
+  return JSON.stringify({
+    type: "background_wait",
+    sessionID: "ses_fixture",
+    jobs: ids.map((id) => ({ id, kind: "shell", title: "pnpm dev" })),
+  });
+}
+
+const stepStart = JSON.stringify({ type: "step_start", sessionID: "ses_fixture", part: {} });
+
+describe("OpenCode background wait guard", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const createGuard = (waitTimeoutSec = 60) => {
+    const stopProcess = vi.fn(async () => {});
+    const onLog = vi.fn(async () => {});
+    const guard = createOpenCodeBackgroundWaitGuard({ waitTimeoutSec, stopProcess, onLog });
+    return { guard, stopProcess, onLog };
+  };
+
+  it("stops a background command OpenCode keeps waiting for and records it", async () => {
+    const { guard, stopProcess, onLog } = createGuard(60);
+    guard.observe(`${shellStarted("sh_server", 4242)}\r\n`);
+    guard.observe(`${backgroundWait("sh_server")}\r\n`);
+
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(stopProcess).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+
+    expect(stopProcess).toHaveBeenCalledWith(4242);
+    expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("stopping process 4242"));
+    expect(guard.evidence()).toEqual({
+      kind: "opencode_background_wait_timeout",
+      stopped: true,
+      stopReason: "unmanaged_background_task_stopped",
+      reason: "unmanaged background task stopped; no durable live path",
+      waitTimeoutSec: 60,
+      jobs: [{ id: "sh_server", command: "pnpm dev", pid: 4242, outputFile: "/tmp/shell/sh_server.out", waitedSec: 60 }],
+    });
+  });
+
+  it("keeps waiting while OpenCode resumes the agent after the command finishes", async () => {
+    const { guard, stopProcess } = createGuard(60);
+    guard.observe(`${shellStarted("sh_tests", 7)}\n${backgroundWait("sh_tests")}\n`);
+    await vi.advanceTimersByTimeAsync(30_000);
+    guard.observe(`${stepStart}\n`);
+    await vi.advanceTimersByTimeAsync(120_000);
+    await guard.dispose();
+
+    expect(stopProcess).not.toHaveBeenCalled();
+    expect(guard.evidence()).toBeNull();
+  });
+
+  it("gives a command that declared a long timeout that timeout instead of the default", async () => {
+    const { guard, stopProcess } = createGuard(60);
+    guard.observe(`${shellStarted("sh_suite", 9, { command: "pnpm test:run", timeout: 3 * 60 * 60 * 1000 })}\n`);
+    guard.observe(`${backgroundWait("sh_suite")}\n`);
+
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
+    expect(stopProcess).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000 + 60_000);
+    await guard.dispose();
+    expect(stopProcess).toHaveBeenCalledWith(9);
+  });
+
+  it("reads records split across output chunks", async () => {
+    const { guard, stopProcess } = createGuard(1);
+    const record = `${shellStarted("sh_split", 11)}\n${backgroundWait("sh_split")}\n`;
+    guard.observe(record.slice(0, 40));
+    guard.observe(record.slice(40, 200));
+    guard.observe(record.slice(200));
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+    expect(stopProcess).toHaveBeenCalledWith(11);
+  });
+
+  it("waits without limit when the wait timeout is disabled", async () => {
+    const { guard, stopProcess } = createGuard(0);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n${backgroundWait("sh_server")}\n`);
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    await guard.dispose();
+    expect(stopProcess).not.toHaveBeenCalled();
+  });
+
+  it("reports a waiting job whose process it does not know without stopping anything", async () => {
+    const { guard, stopProcess, onLog } = createGuard(1);
+    guard.observe(`${backgroundWait("sh_unknown")}\n`);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+    expect(stopProcess).not.toHaveBeenCalled();
+    expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("cannot stop it"));
+    expect(guard.evidence()).toBeNull();
+  });
+
+  it.each([
+    [{}, 1800],
+    [{ backgroundWaitTimeoutSec: 90 }, 90],
+    [{ backgroundWaitTimeoutSec: 0 }, 0],
+    [{ backgroundWaitTimeoutSec: -5 }, 0],
+    [{ backgroundWaitTimeoutSec: "90" }, 1800],
+  ])("resolves the configured wait timeout %j to %s", (config, expected) => {
+    expect(resolveOpenCodeBackgroundWaitTimeoutSec(config)).toBe(expected);
+  });
+});

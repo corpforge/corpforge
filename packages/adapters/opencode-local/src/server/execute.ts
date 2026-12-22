@@ -66,6 +66,13 @@ import { prepareOpenCodeRuntimeConfig, prepareManagedOpenCodeRemoteHomes } from 
 import { detectOpenCodeCliVersion, openCodeCliUsesBackgroundService } from "./cli-version.js";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { resolveOpenCodeSkillsHome } from "./skills.js";
+import {
+  createOpenCodeBackgroundWaitGuard,
+  describeStoppedOpenCodeBackgroundJobs,
+  resolveOpenCodeBackgroundWaitTimeoutSec,
+  stopLocalProcessTree,
+  type OpenCodeBackgroundWaitEvidence,
+} from "./background-wait.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -350,6 +357,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     );
     const timeoutSec = adapterExecutionTimeout.timeoutSec;
     const graceSec = asNumber(config.graceSec, 20);
+    const backgroundWaitTimeoutSec = resolveOpenCodeBackgroundWaitTimeoutSec(config);
     await ensureAdapterExecutionTargetRuntimeCommandInstalled({
       runId,
       target: executionTarget,
@@ -693,6 +701,19 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           costStatus: parsed.usageComplete || parsed.costUsd != null ? undefined : "unpriced",
           usageBasis: "per_run", provider, biller: resolveOpenCodeBiller(accountingEnv, provider), billingType: apiKeyBillingType(provider, accountingEnv), model, complete: false };
       });
+      const backgroundWait = executionTargetIsRemote
+        ? null
+        : createOpenCodeBackgroundWaitGuard({
+          waitTimeoutSec: backgroundWaitTimeoutSec,
+          stopProcess: (pid) => stopLocalProcessTree(pid, Math.max(1, graceSec) * 1000),
+          onLog,
+        });
+      const processLog = backgroundWait
+        ? async (stream: "stdout" | "stderr", chunk: string) => {
+          if (stream === "stdout") backgroundWait.observe(chunk);
+          await accountingLog(stream, chunk);
+        }
+        : accountingLog;
       const proc = await runAdapterExecutionTargetProcess(runId, runtimeExecutionTarget, command, args, {
         onProcessStopped: providerStop.beginInvocation(),
         // Keep a long sandbox run off the synchronous command HTTP request.
@@ -706,10 +727,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         graceSec,
         onSpawn,
         onRuntimeProgress: ctx.onRuntimeProgress,
-        onLog: accountingLog,
+        onLog: processLog,
         runLogTail: corpforgeBridge?.runLogTail,
         settleRunDisposition: corpforgeBridge?.settleRunDisposition,
-      });
+      }).finally(() => backgroundWait?.dispose());
+      const backgroundWaitEvidence = backgroundWait?.evidence() ?? null;
       // Parse any unterminated final record before deciding whether its usage
       // is complete. A clean exit alone cannot turn absent counters into zero.
       await accountingLog.flush();
@@ -726,7 +748,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         parsed.usageComplete = retained.usageComplete;
         parsed.costUsd = retained.costUsd;
       }
-      return { proc, rawStderr: proc.stderr, parsed };
+      return { proc, rawStderr: proc.stderr, parsed, backgroundWaitEvidence };
     };
 
     const toResult = (
@@ -734,9 +756,13 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         proc: { exitCode: number | null; signal: string | null; timedOut: boolean; stdout: string; stderr: string; errorCode?: string | null };
         rawStderr: string;
         parsed: ReturnType<typeof parseOpenCodeJsonl>;
+        backgroundWaitEvidence: OpenCodeBackgroundWaitEvidence | null;
       },
       clearSessionOnMissingSession = false,
     ): AdapterExecutionResult => {
+      const backgroundWaitResult = attempt.backgroundWaitEvidence
+        ? { unmanagedBackgroundTask: attempt.backgroundWaitEvidence }
+        : {};
       if (attempt.proc.timedOut) {
         return {
           exitCode: attempt.proc.exitCode,
@@ -755,7 +781,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           // configured execution deadline. The boolean does not prove which
           // timer fired, and provider stderr is not safe exception text.
           errorMessage: "OpenCode execution timed out",
-          resultJson: { adapterExecutionTimeout },
+          resultJson: { adapterExecutionTimeout, ...backgroundWaitResult },
           clearSession: clearSessionOnMissingSession,
         };
       }
@@ -814,8 +840,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           adapterExecutionTimeout,
           stdout: attempt.proc.stdout,
           stderr: attempt.proc.stderr,
+          ...backgroundWaitResult,
         },
-        summary: attempt.parsed.summary,
+        summary: attempt.backgroundWaitEvidence
+          ? joinPromptSections([attempt.parsed.summary, describeStoppedOpenCodeBackgroundJobs(attempt.backgroundWaitEvidence)])
+          : attempt.parsed.summary,
         clearSession: Boolean(clearSessionOnMissingSession && !attempt.parsed.sessionId),
       };
     };
