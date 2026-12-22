@@ -205,18 +205,20 @@ pnpm --dir packages/plugins/sandbox-providers/daytona install --ignore-workspace
 Do not commit lockfile changes that no manifest, override, or patch change
 explains.
 
-When the root `pnpm-lock.yaml` changes, also update its hash in
-`tests/runner-e2e/report-lock.json`. Otherwise
-`server/scripts/reporting-lock-policy.test.mjs` fails. Commit the lockfile first,
-then run:
+When the root `pnpm-lock.yaml` changes, also refresh
+`tests/runner-e2e/report-lock.json` and `tests/runner-e2e/report-lock.patch`.
+Otherwise `server/scripts/reporting-lock-policy.test.mjs` fails.
+Commit the lockfile first, then run:
 
 ```sh
 node tests/runner-e2e/prepare-report-lock.mjs --refresh \
   --trusted-lock-sha256 "$(git show HEAD:pnpm-lock.yaml | shasum -a 256 | cut -d ' ' -f 1)"
 ```
 
-The command also rewrites the `basis` field with upstream wording. Restore the
-previous `basis` text, then commit the file in the same pull request.
+The command writes both files. The JSON file holds the hash of the patch file, so
+they must match. The command also rewrites the `basis` field in the JSON file with
+upstream wording. Restore the previous `basis` text, then commit the changes to
+both files in the same pull request.
 
 The Pi and Kimi distribution lockfiles under `packages/corpforge-runner/scripts/`
 hold attested provider pins, so change them by hand (see

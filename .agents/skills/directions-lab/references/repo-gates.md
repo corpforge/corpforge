@@ -348,8 +348,8 @@ pnpm build-storybook
 - Fresh worktree: `pnpm install --frozen-lockfile` and build `@corpforge/plugin-sdk` first, or `tsc`
   reports `Cannot find module '@corpforge/plugin-sdk/ui'` in `PluginOrganizationSwitcher(.test).tsx`.
   Repo-wide `pnpm -r typecheck` needs the Rust toolchain for `corpforge-runner`; report it as not run when absent.
-- PR title `feat(ui): ...`; one or more `.test.ts(x)` files in the diff; no `pnpm-lock.yaml` change; no new
-  `package.json` script; no file crossing 1,000 lines; no code comments; no committed screenshots or
-  generated files.
+- PR title `feat(ui): ...`; one or more `.test.ts(x)` files in the diff; no `pnpm-lock.yaml` change, because
+  a lab adds no dependencies; no new `package.json` script; no file crossing 1,000 lines; no code comments;
+  no committed screenshots or generated files.
 - Body: five `##` sections with content, path A link or path B with 3 filled feature-request labels,
   checked dedup checkbox, concrete `Model Used`. Then Greptile 5/5 and maintainer approval.
