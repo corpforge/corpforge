@@ -162,12 +162,39 @@ describe("antigravity execute", () => {
 
     expect(JSON.parse(mcpConfig)).toEqual({
       mcpServers: {
-        obsidian: { serverUrl: "http://127.0.0.1:3100/mcp/gateways/gw_1", headers: { Authorization: "Bearer secret-one" } },
-        obsidian_2: { serverUrl: "http://127.0.0.1:3100/mcp/gateways/gw_2", headers: { Authorization: "Bearer secret-two" } },
+        obsidian: { serverUrl: "http://127.0.0.1:3100/mcp/gateways/gw_1", headers: { Authorization: "Bearer secret-one", "X-Corpforge-Tool-Name-Max-Length": "51" } },
+        obsidian_2: { serverUrl: "http://127.0.0.1:3100/mcp/gateways/gw_2", headers: { Authorization: "Bearer secret-two", "X-Corpforge-Tool-Name-Max-Length": "49" } },
       },
     });
     expect(directory.startsWith(root)).toBe(false);
     await expect(fs.access(directory)).rejects.toThrow();
+  });
+
+  it("asks for tool names that fit the limit agy puts on the server and tool names together", async () => {
+    let servers: Record<string, { headers: Record<string, string> }> = {};
+    runProcessMock.mockImplementation(async (id, target, command, args: string[], options: RunOptions) => {
+      const config = await fs.readFile(path.join(addedDirectory(args), ".agents", "mcp_config.json"), "utf8");
+      servers = JSON.parse(config).mcpServers;
+      return succeed(id, target, command, args, options);
+    });
+    const longName = `Company knowledge base ${"x".repeat(60)}`;
+
+    await execute(makeContext({}, {
+      runtimeMcp: {
+        getServers: () => ["corpforge-assigned", longName, longName].map((name, index) => ({
+          name, url: "http://127.0.0.1:3100/mcp/gateways/gw", token: "secret", connectionId: `c${index}`,
+        })),
+      },
+    }));
+
+    const limits = Object.entries(servers).map(([name, server]) => [name, Number(server.headers["X-Corpforge-Tool-Name-Max-Length"])] as const);
+    expect(limits).toHaveLength(3);
+    expect(limits[0]).toEqual(["corpforge-assigned", 41]);
+    for (const [name, limit] of limits) {
+      expect(name).toMatch(/^[a-z0-9_-]+$/);
+      expect(name.length + limit).toBe(59);
+      expect(limit).toBeGreaterThanOrEqual(24);
+    }
   });
 
   it("keeps connection tokens out of the arguments, prompt, environment, logs and run metadata", async () => {

@@ -29,7 +29,7 @@ import { isInsufficientConnectionScope, INSUFFICIENT_CONNECTION_SCOPE_MESSAGE } 
 import { githubAccessDeniedInstructions, githubAccessError } from "./tool-access/github-access-errors.js";
 import { githubDefaultOwnerApplies, githubDefaultOwnerArguments } from "./tool-access/github-default-owner.js";
 import { toolSourceTemplateKeySql } from "./tool-access/source-template-key.js";
-import { boundedMcpToolName } from "./mcp-tool-names.js";
+import { boundedMcpToolName, resolveMcpToolName } from "./mcp-tool-names.js";
 import { browserUseService } from "./browser-use.js";
 import { isBrowserUseConnection } from "./browser-use-client.js";
 import { COGNEE_STDIO_TEMPLATE, cogneeCloudUrl, callCogneeCloud } from "./cognee-connection.js";
@@ -425,6 +425,7 @@ interface ExecuteGatewayToolInput {
   gatewayId?: string | null;
   gatewayPublicId?: string | null;
   tool: string;
+  toolNameMaxLength?: number;
   parameters?: unknown;
   timeoutMs?: number;
   approvedActionRequestId?: string | null;
@@ -3092,20 +3093,32 @@ export function createToolGatewayService(
 
   async function findToolForSession(
     session: ToolGatewaySession,
-    toolName: string,
+    requestedName: string,
+    toolNameMaxLength?: number,
   ): Promise<ToolGatewayDescriptor> {
     const connectedTools = await connectedMcpToolsForCompany(session.companyId);
     const hasOnDemandTargets = connectedTools.some(isOnDemandRemoteTool);
     const virtualTools = hasOnDemandTargets ? VIRTUAL_TOOLS : [];
     const githubBotTools = await githubBotToolsForSession(db, session);
-    const tool = [...allTools(), ...connectedTools, ...virtualTools, ...githubBotTools, ...await slackToolsForSession(db, session), ...await spekoToolsForSession(db, session)]
+    const candidates = [...allTools(), ...connectedTools, ...virtualTools, ...githubBotTools, ...await slackToolsForSession(db, session), ...await spekoToolsForSession(db, session)]
       .filter(
         (candidate) =>
           session.agentId ||
           (candidate.providerType !== "corpforge_self" &&
             candidate.providerType !== "corpforge_plugin"),
-      )
-      .find((candidate) => candidate.name === toolName);
+      );
+    const toolName = toolNameMaxLength === undefined
+      ? requestedName
+      : resolveMcpToolName(candidates.map((candidate) => candidate.name), requestedName, toolNameMaxLength);
+    if (toolName === null) {
+      throw new ToolGatewayHttpError(
+        409,
+        `Tool name "${requestedName}" matches more than one tool`,
+        "tool_name_ambiguous",
+        { tool: requestedName },
+      );
+    }
+    const tool = candidates.find((candidate) => candidate.name === toolName);
     if (!tool) {
       throw new ToolGatewayHttpError(
         404,
@@ -10733,7 +10746,7 @@ export function createToolGatewayService(
               : origin.responsibleUserId;
         }
       }
-      let tool = await findToolForSession(session, input.tool);
+      let tool = await findToolForSession(session, input.tool, input.toolNameMaxLength);
       if (tool.providerType === "corpforge_slack_chat") {
         const definition = SLACK_TOOLS.find(t => t.name === tool.upstreamToolName);
         const args = definition?.schema.parse(input.parameters ?? {}) as Record<string, unknown> | undefined;

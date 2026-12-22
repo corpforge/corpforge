@@ -54,6 +54,8 @@ CorpForge creates a temporary directory for each run and passes it with `--add-d
 
 `agy` does not expand environment variables in MCP headers, so the configuration file holds the run's connection tokens. On macOS and Linux only the user that runs CorpForge can read it; on Windows it has the permissions of that user's temporary directory. The tokens do not appear in the command arguments, the prompt, or the run metadata.
 
+`agy` accepts only letters, digits, `_` and `-` in a tool name, and at most 59 characters for the server name and the tool name together. It drops other tools without a message. The adapter therefore asks the CorpForge gateway for short names, such as `read-note-1a2b3c4d5e6f`. The end of the name identifies the connection and the tool, and it does not change between runs. Permissions, approvals, and activity use the complete name.
+
 If the workspace defines an MCP server with the same name as a CorpForge connection, the run uses the CorpForge connection.
 
 ## Cost and Budgets

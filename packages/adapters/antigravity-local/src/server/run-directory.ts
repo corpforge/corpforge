@@ -10,6 +10,9 @@ import {
   resolveLegacyCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 
+const AGY_QUALIFIED_TOOL_NAME_LIMIT = 59;
+const MCP_SERVER_NAME_LIMIT = 24;
+
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 export interface AntigravityRunDirectory {
@@ -22,10 +25,21 @@ export interface AntigravityRunDirectory {
 function buildMcpServers(servers: AdapterRuntimeMcpServer[]): Record<string, unknown> {
   const mcpServers: Record<string, unknown> = {};
   for (const server of servers) {
-    const base = server.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "") || "corpforge_mcp";
+    const base = server.name
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^[_-]+/, "")
+      .slice(0, MCP_SERVER_NAME_LIMIT)
+      .replace(/[_-]+$/, "") || "corpforge_mcp";
     let name = base;
     for (let suffix = 2; name in mcpServers; suffix += 1) name = `${base}_${suffix}`;
-    mcpServers[name] = { serverUrl: server.url, headers: { Authorization: `Bearer ${server.token}` } };
+    mcpServers[name] = {
+      serverUrl: server.url,
+      headers: {
+        Authorization: `Bearer ${server.token}`,
+        "X-Corpforge-Tool-Name-Max-Length": String(AGY_QUALIFIED_TOOL_NAME_LIMIT - name.length),
+      },
+    };
   }
   return mcpServers;
 }
