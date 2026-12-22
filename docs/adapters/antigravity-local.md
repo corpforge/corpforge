@@ -1,0 +1,69 @@
+---
+title: Antigravity CLI
+summary: Antigravity CLI local adapter setup and configuration
+---
+
+The `antigravity_local` adapter runs [Antigravity CLI](https://antigravity.google/docs/cli) (`agy`), Google's command-line agent, on the CorpForge host. It supports conversation resume, skill delivery, CorpForge connection tools, and token tracking. It has been tested on Windows.
+
+It runs only in the local environment. SSH and sandbox environments are not supported.
+
+This is not the **Google Antigravity** choice of the CorpForge Runner, which uses its own binary and its own sign-in. This adapter uses the `agy` you installed and the account it is signed in to.
+
+## Prerequisites
+
+- Antigravity CLI 1.5.32 or later. Earlier versions can treat an added directory as the main workspace, so the environment test warns about them.
+- `agy` on `PATH`. On Windows the adapter also finds `%LOCALAPPDATA%\agy\bin\agy.exe`, where the official installer puts it.
+- A signed-in account: run `agy login` on the host and check it with `agy login --status`.
+
+`GEMINI_API_KEY` alone has no effect on `agy`. API key sign-in is not tested with this adapter.
+
+## Configuration Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `cwd` | string | No | Working directory for the agent process. Created if missing. |
+| `model` | string | No | Model id. Defaults to `gemini-4-neon-high`. List them with `agy models`. |
+| `instructionsFilePath` | string | No | Markdown instructions file prepended to the prompt. |
+| `promptTemplate` | string | No | Prompt used for all runs. |
+| `command` | string | No | CLI command override. Defaults to `agy`. |
+| `extraArgs` | string[] | No | Additional CLI arguments. |
+| `env` | object | No | Environment variables (supports secret refs). |
+| `timeoutSec` | number | No | Process timeout (0 = no timeout). |
+| `graceSec` | number | No | Grace period before force-kill. |
+
+There is no separate effort setting: the model id includes it, for example `gemini-4-neon-low` or `gemini-4-neon-high`.
+
+## Execution
+
+Each run executes:
+
+```sh
+agy --no-server --dangerously-skip-permissions --output-format stream-json --model <model> \
+  [--conversation <id>] [--add-dir <run directory>]
+```
+
+The prompt is sent on stdin. `--no-server` keeps the run in its own process, with its own environment, instead of a shared `agy` server.
+
+If the saved conversation no longer exists, the adapter starts a new one.
+
+Runs set `AGY_CLI_DISABLE_AUTO_UPDATE=true`, so `agy` does not replace its own binary while agents use it. Update it with `agy update` or your package manager. To let runs update it, set the variable to another value in `env`.
+
+## Skills and Connection Tools
+
+CorpForge creates a temporary directory for each run and passes it with `--add-dir`. It holds the selected skills in `.agents/skills` and the CorpForge connections in `.agents/mcp_config.json`. The directory is deleted when the run ends, also when it fails. CorpForge writes nothing to the workspace or to `~/.gemini`.
+
+`agy` does not expand environment variables in MCP headers, so the configuration file holds the run's connection tokens. On macOS and Linux only the user that runs CorpForge can read it; on Windows it has the permissions of that user's temporary directory. The tokens do not appear in the command arguments, the prompt, or the run metadata.
+
+`agy` accepts only letters, digits, `_` and `-` in a tool name, and at most 59 characters for the server name and the tool name together. It drops other tools without a message. The adapter therefore asks the CorpForge gateway for short names, such as `read-note-1a2b3c4d5e6f`. The end of the name identifies the connection and the tool, and it does not change between runs. Permissions, approvals, and activity use the complete name.
+
+If the workspace defines an MCP server with the same name as a CorpForge connection, the run uses the CorpForge connection.
+
+## Cost and Budgets
+
+`agy` reports tokens, not money. CorpForge records the tokens of each run and leaves the cost unpriced.
+
+**A money budget does not stop these agents.** Their usage counts as included in the signed-in account's plan, so it adds nothing to the spend that a budget measures. Check the account's quota with `agy usage`.
+
+## Trust
+
+An unattended run cannot answer prompts, so it passes `--dangerously-skip-permissions`: `agy` runs any tool without confirmation. Only point an `antigravity_local` agent at workspaces you trust.

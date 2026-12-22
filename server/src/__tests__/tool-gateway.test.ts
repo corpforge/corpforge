@@ -57,6 +57,7 @@ import {
   summarizeToolValue,
 } from "../services/tool-content-guards.js";
 import { createToolGatewayService, ToolGatewayHttpError } from "../services/tool-gateway.js";
+import { portableMcpToolName } from "../services/mcp-tool-names.js";
 import { resolveConnectionGrantSecret } from "../services/connection-credentials.js";
 import { secretService } from "../services/secrets.js";
 import * as cogneeBridge from "../services/cognee-connection.js";
@@ -5871,6 +5872,118 @@ rl.on("line", (line) => {
       .send({ jsonrpc: "2.0", id: 3, method: "tools/list" })
       .expect(401);
     expect(replay.body.error.data.reasonCode).toBe("gateway_token_run_inactive");
+  });
+
+  it("offers portable tool names on request and governs their calls under the complete name", async () => {
+    const company = await createCompany(db);
+    const agent = await createAgent(db, company.id);
+    const { run } = await createIssueAndRun(db, company.id, agent.id);
+    const remote = await startFakeRemoteMcpServer(({ body }) => ({
+      body: { jsonrpc: "2.0", id: body?.id, result: { content: [{ type: "text", text: "read ok" }] } },
+    }));
+    try {
+      const createTool = async (toolName: string, riskLevel: "read" | "write") => {
+        const tool = await createRemoteMcpTool(db, company.id, {
+          url: remote.url,
+          applicationKey: `app-gallery:obsidian:${randomUUID()}`,
+          toolName,
+          riskLevel,
+        });
+        return expectedConnectedToolName({
+          applicationKey: tool.application.applicationKey,
+          connectionId: tool.connection.id,
+          toolName,
+        });
+      };
+      const readName = await createTool("read_note", "read");
+      const askName = await createTool("write_note", "write");
+      const offName = await createTool("move_note", "write");
+      const profile = await allowToolsForAgent(db, company.id, agent.id, [readName, askName, offName]);
+      await db.insert(toolPolicies).values([
+        { companyId: company.id, name: "Ask first", policyType: "require_approval", selectors: { toolName: askName } },
+        { companyId: company.id, name: "Off", policyType: "block", selectors: { toolName: offName } },
+      ]);
+      const gateway = createTestToolGatewayService(db);
+      const namedGateway = await gateway.createNamedGateway({
+        companyId: company.id,
+        body: { name: `Portable ${randomUUID()}`, profileId: profile.id, defaultProfileMode: "gateway_only" },
+      });
+      const token = await gateway.createNamedGatewayToken({
+        companyId: company.id,
+        gatewayId: namedGateway.id,
+        body: {
+          name: "Runtime token",
+          subjectType: "heartbeat_run",
+          subjectId: run.id,
+          clientLabel: "Heartbeat runtime",
+          ownerNote: "Portable name token",
+          allowedActions: ["tools/list", "tools/call"],
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+        actor: { agentId: agent.id },
+      });
+      const app = createGatewayRouteApp(db, gateway);
+      const send = (method: string, params: Record<string, unknown> = {}, maxLength: string | null = "41") => {
+        const call = request(app).post(namedGateway.endpointPath).set("authorization", `Bearer ${token.token}`);
+        if (maxLength !== null) call.set("x-corpforge-tool-name-max-length", maxLength);
+        return call.send({ jsonrpc: "2.0", id: 1, method, params });
+      };
+      const names = (response: { body: { result: { tools: Array<{ name: string }> } } }) =>
+        response.body.result.tools.map((tool) => tool.name);
+      const portable = (name: string) => portableMcpToolName(name, 41);
+      const args = { key: "a", value: "b" };
+
+      const complete = names(await send("tools/list", {}, null).expect(200));
+      expect(complete).toEqual(expect.arrayContaining([readName, askName]));
+      expect(complete).not.toContain(offName);
+
+      const listed = names(await send("tools/list").expect(200));
+      expect(listed.filter((name) => !/^[A-Za-z0-9_-]{1,41}$/.test(name))).toEqual([]);
+      expect(listed).toEqual(complete.map(portable));
+
+      const read = await send("tools/call", { name: portable(readName), arguments: args }).expect(200);
+      expect(read.body.result.content).toEqual([{ type: "text", text: "read ok" }]);
+      const upstreamCalls = remote.requests.length;
+
+      const asked = await send("tools/call", { name: portable(askName), arguments: args }).expect(409);
+      expect(asked.body.error.data.reasonCode).toBe("approval_required");
+      expect(await db.select().from(toolActionRequests)).toHaveLength(1);
+
+      await send("tools/call", { name: portable(offName), arguments: args }).expect(403);
+      const unknown = await send("tools/call", { name: "read-note-000000000000", arguments: args }).expect(404);
+      expect(unknown.body.error.data.reasonCode).toBe("tool_not_found");
+      await send("tools/call", { name: portable(readName), arguments: args }, null).expect(404);
+      expect(remote.requests).toHaveLength(upstreamCalls);
+
+      const invocations = await db.select().from(toolInvocations).where(eq(toolInvocations.runId, run.id));
+      expect(Object.fromEntries(invocations.map((row) => [row.toolName, row.status]))).toEqual({
+        [readName]: "succeeded",
+        [askName]: "awaiting_approval",
+        [offName]: "denied",
+      });
+      const events = await db.select().from(toolCallEvents).where(eq(toolCallEvents.companyId, company.id));
+      expect(new Set(events.map((event) => event.toolName))).toEqual(new Set([readName, askName, offName]));
+      const activity = JSON.stringify(await db.select().from(activityLog).where(eq(activityLog.companyId, company.id)));
+      for (const name of [readName, askName, offName]) {
+        expect(activity).toContain(name);
+        expect(activity).not.toContain(portable(name));
+      }
+    } finally {
+      await remote.close();
+    }
+  });
+
+  it.each(["23", "129", "41.5", "short"])("rejects the tool name limit %s", async (maxLength) => {
+    const listToolsForNamedGateway = vi.fn();
+    const app = createGatewayRouteApp(db, { listToolsForNamedGateway } as never);
+    const response = await request(app)
+      .post("/mcp/gateways/gw_test")
+      .set("authorization", "Bearer token")
+      .set("x-corpforge-tool-name-max-length", maxLength)
+      .send({ jsonrpc: "2.0", id: 1, method: "tools/list" })
+      .expect(400);
+    expect(response.body.error.data.reasonCode).toBe("invalid_tool_name_limit");
+    expect(listToolsForNamedGateway).not.toHaveBeenCalled();
   });
 
   it("rejects expired, revoked, and tampered durable sessions without auditing token values", async () => {

@@ -23,6 +23,7 @@ When a heartbeat fires, CorpForge:
 | [Gemini CLI](/adapters/gemini-local) | `gemini_local` | Runs Gemini CLI locally (experimental — adapter package exists, not yet in stable type enum) |
 | [Kimi Code CLI](/adapters/kimi-local) | `kimi_local` | Runs Kimi Code CLI locally through ACP, with explicitly selectable headless `-p` mode |
 | [Kiro CLI](/adapters/kiro-local) | `kiro_local` | Runs Kiro CLI locally in headless mode |
+| [Antigravity CLI](/adapters/antigravity-local) | `antigravity_local` | Runs Google's Antigravity CLI (`agy`) locally in headless mode |
 | OpenCode | `opencode_local` | Runs OpenCode CLI locally (multi-provider `provider/model`) |
 | Cursor | `cursor` | Runs Cursor in background mode |
 | Pi | `pi_local` | Runs an embedded Pi agent locally |

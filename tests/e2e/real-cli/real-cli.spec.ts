@@ -15,7 +15,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from "@playwri
 // a real account's quota, so they run only when the list names them.
 // A selected adapter fails, not skips, when its CLI or account is missing.
 
-type AdapterKey = "claude" | "codex" | "kiro" | "opencode";
+type AdapterKey = "claude" | "codex" | "kiro" | "antigravity" | "opencode";
 
 type AdapterSpec = {
   key: AdapterKey;
@@ -149,6 +149,24 @@ const ADAPTERS: AdapterSpec[] = [
       }
       const model = process.env.CORPFORGE_REAL_CLI_KIRO_MODEL?.trim();
       return { ...(model ? { model } : {}), env };
+    },
+  },
+  {
+    key: "antigravity",
+    adapterType: "antigravity_local",
+    command: "agy",
+    fallbackPaths: process.platform === "win32" && process.env.LOCALAPPDATA
+      ? [path.join(process.env.LOCALAPPDATA, "agy", "bin", "agy.exe")]
+      : [],
+    adapterConfig(binary) {
+      try {
+        execFileSync(binary, ["login", "--status"], {
+          timeout: 30_000, stdio: "ignore", env: { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: "true" },
+        });
+      } catch {
+        throw new Error("Antigravity needs an account: run `agy login`.");
+      }
+      return { model: process.env.CORPFORGE_REAL_CLI_ANTIGRAVITY_MODEL?.trim() || "gemini-4-hydrogen-low" };
     },
   },
   {

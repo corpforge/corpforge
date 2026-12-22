@@ -89,6 +89,9 @@ importers:
       '@clack/prompts':
         specifier: ^1.7.0
         version: 1.7.0
+      '@corpforge/adapter-antigravity-local':
+        specifier: workspace:*
+        version: link:../packages/adapters/antigravity-local
       '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local
@@ -184,6 +187,22 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/adapters/antigravity-local:
+    dependencies:
+      '@corpforge/adapter-utils':
+        specifier: workspace:*
+        version: link:../../adapter-utils
+      picocolors:
+        specifier: ^1.1.1
+        version: 1.1.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -966,6 +985,9 @@ importers:
       '@chat-adapter/telegram':
         specifier: 4.39.0
         version: 4.39.0(patch_hash=vogc665wak7hvmntpqrxkggugy)(ai@7.0.130(zod@4.6.7))(zod@4.6.7)
+      '@corpforge/adapter-antigravity-local':
+        specifier: workspace:*
+        version: link:../packages/adapters/antigravity-local
       '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local
@@ -1241,6 +1263,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.11
         version: 6.43.11
+      '@corpforge/adapter-antigravity-local':
+        specifier: workspace:*
+        version: link:../packages/adapters/antigravity-local
       '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local

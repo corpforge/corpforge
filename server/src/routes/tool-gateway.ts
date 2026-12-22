@@ -17,6 +17,12 @@ import { assertBoard, assertBoardOrAgent, assertCompanyAccess, getActorInfo } fr
 import { ToolGatewayHttpError, type ToolGatewayService } from "../services/tool-gateway.js";
 import { forbidden, HttpError } from "../errors.js";
 import { accessService } from "../services/index.js";
+import {
+  MAX_PORTABLE_TOOL_NAME_LENGTH,
+  MIN_PORTABLE_TOOL_NAME_LENGTH,
+  portableMcpToolName,
+  TOOL_NAME_MAX_LENGTH_HEADER,
+} from "../services/mcp-tool-names.js";
 import { listConnectionLifecycleEvents } from "../services/tool-connection-activity.js";
 
 const TOOL_ACTIVITY_EVENT_TYPES = [
@@ -45,6 +51,20 @@ function bearerToken(req: { header(name: string): string | undefined }) {
   const value = req.header("authorization")?.trim() ?? "";
   const match = value.match(/^Bearer\s+(.+)$/i);
   return match?.[1]?.trim() || null;
+}
+
+function toolNameMaxLength(req: { header(name: string): string | undefined }): number | undefined {
+  const value = req.header(TOOL_NAME_MAX_LENGTH_HEADER)?.trim();
+  if (value === undefined) return undefined;
+  const limit = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!(limit >= MIN_PORTABLE_TOOL_NAME_LENGTH && limit <= MAX_PORTABLE_TOOL_NAME_LENGTH)) {
+    throw new ToolGatewayHttpError(
+      400,
+      `${TOOL_NAME_MAX_LENGTH_HEADER} must be an integer from ${MIN_PORTABLE_TOOL_NAME_LENGTH} to ${MAX_PORTABLE_TOOL_NAME_LENGTH}`,
+      "invalid_tool_name_limit",
+    );
+  }
+  return limit;
 }
 
 function callerHeaders(req: { headers: Record<string, string | string[] | undefined> }): Record<string, string> {
@@ -84,6 +104,7 @@ async function handleMcpGatewayProtocol(
       return;
     }
     const headers = callerHeaders(req);
+    const nameLimit = toolNameMaxLength(req);
     const body = (req.body ?? {}) as { jsonrpc?: string; id?: unknown; method?: string; params?: Record<string, unknown> };
     const id = body.id ?? null;
     if (body.method === "initialize") {
@@ -124,7 +145,7 @@ async function handleMcpGatewayProtocol(
         result: {
           tools: [
             ...tools.map((tool) => ({
-            name: tool.name,
+            name: nameLimit === undefined ? tool.name : portableMcpToolName(tool.name, nameLimit),
             title: tool.displayName,
             description: tool.description,
             inputSchema: tool.parametersSchema ?? { type: "object", properties: {} },
@@ -187,6 +208,7 @@ async function handleMcpGatewayProtocol(
         gatewayId: locator.gatewayId ?? null,
         gatewayPublicId: locator.gatewayPublicId ?? null,
         tool: name,
+        toolNameMaxLength: nameLimit,
         parameters: params.arguments ?? {},
         callerHeaders: req.headers,
       }));

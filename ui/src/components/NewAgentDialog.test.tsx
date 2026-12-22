@@ -218,6 +218,16 @@ it("offers one Codex harness without a runner/provider tile", async () => {
   expect(document.querySelectorAll('input[value="codex_local"]')).toHaveLength(1);
   expect(document.querySelector("select")).toBeNull();
 });
+it("creates an agent on the local Antigravity CLI", async () => {
+  await act(async () => {
+    cache.setQueryData(queryKeys.adapters.availability("company-1", null), [...state.adapters, { type: "antigravity_local", loaded: true }]);
+  });
+  await name();
+  await act(async () => document.querySelector<HTMLInputElement>('input[value="antigravity_local"]')!.click());
+  await click("Configure agent");
+  const query = new URL(state.navigate.mock.calls[0][0], "http://local").searchParams;
+  expect(query.get("adapterType")).toBe("antigravity_local");
+});
 it("opens native Cursor Cloud from the ordinary hosted adapter picker", async () => {
   await act(async () => {
     cache.setQueryData(queryKeys.health, { status: "ok", cloud: { managed: true } });

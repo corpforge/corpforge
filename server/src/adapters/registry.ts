@@ -101,6 +101,18 @@ import {
   models as kimiModels,
 } from "@corpforge/adapter-kimi-local";
 import {
+  execute as antigravityExecute,
+  listAntigravityModels,
+  listAntigravitySkills,
+  syncAntigravitySkills,
+  testEnvironment as antigravityTestEnvironment,
+  sessionCodec as antigravitySessionCodec,
+} from "@corpforge/adapter-antigravity-local/server";
+import {
+  agentConfigurationDoc as antigravityAgentConfigurationDoc,
+  models as antigravityModels,
+} from "@corpforge/adapter-antigravity-local";
+import {
   execute as kiroExecute,
   listKiroModels,
   listKiroSkills,
@@ -959,6 +971,30 @@ const kimiLocalAdapter: ServerAdapterModule = {
   agentConfigurationDoc: kimiAgentConfigurationDoc,
 };
 
+const antigravityLocalAdapter: ServerAdapterModule = {
+  type: "antigravity_local",
+  runtimeToolDelivery: "environment",
+  execute: antigravityExecute,
+  testEnvironment: antigravityTestEnvironment,
+  listSkills: listAntigravitySkills,
+  syncSkills: syncAntigravitySkills,
+  sessionCodec: antigravitySessionCodec,
+  sessionManagement: getAdapterSessionManagement("antigravity_local") ?? undefined,
+  supportsToolRefreshOnResume: true,
+  models: antigravityModels,
+  listModels: listAntigravityModels,
+  supportsLocalAgentJwt: true,
+  supportsInstructionsBundle: true,
+  instructionsPathKey: "instructionsFilePath",
+  requiresMaterializedRuntimeSkills: true,
+  getRuntimeCommandSpec: (config) => ({
+    command: readConfiguredCommand(config, "agy"),
+    detectCommand: readConfiguredCommand(config, "agy"),
+    installCommand: null,
+  }),
+  agentConfigurationDoc: antigravityAgentConfigurationDoc,
+};
+
 const kiroLocalAdapter: ServerAdapterModule = {
   type: "kiro_local",
   runtimeToolDelivery: "environment",
@@ -1070,6 +1106,7 @@ function registerBuiltInAdapters() {
     geminiLocalAdapter,
     grokLocalAdapter,
     kimiLocalAdapter,
+    antigravityLocalAdapter,
     kiroLocalAdapter,
     hermesGatewayAdapter,
     hermesLocalAdapter,

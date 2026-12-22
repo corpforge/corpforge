@@ -14,6 +14,7 @@ import {
   Moon,
   Ghost,
   MousePointer2,
+  Orbit,
   Sparkles,
   Terminal,
   Cpu,
@@ -111,6 +112,11 @@ const adapterDisplayMap: Record<string, AdapterDisplayInfo> = {
     label: "Kiro",
     description: "Kiro CLI harness",
     icon: Ghost,
+  },
+  antigravity_local: {
+    label: "Antigravity CLI",
+    description: "Antigravity CLI harness (agy)",
+    icon: Orbit,
   },
   hermes_gateway: {
     label: "Hermes Gateway",

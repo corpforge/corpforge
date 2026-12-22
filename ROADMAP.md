@@ -19,10 +19,6 @@ The server, embedded database, local adapters, subscription sign-in, desktop app
 - Agent start-up with a real acpx 0.13 install ([#59](https://github.com/corpforge/corpforge/issues/59))
 - A desktop child process can open a second app instance ([#58](https://github.com/corpforge/corpforge/issues/58))
 
-### 🟡 Antigravity CLI
-
-Run agents on Google's Antigravity CLI (`agy`), chosen per agent like Claude Code, Kiro, or OpenCode. The CorpForge Runner can already provision the Antigravity ACP server on macOS and Linux, but that runtime is hidden from agent setup. Next: a visible harness for the local `agy` CLI, with Windows support.
-
 ### ⚪ Agent branches for parallel work
 
 Today each issue gets its own worktree branch from the project base, unaware of its parent or siblings, and `branchPolicy` / `pullRequestPolicy` have no effect. Agent branches let the person or agent who creates an issue choose its branch: a new feature branch, a sub-branch, the same branch as another issue, or none. Work always integrates through pull requests, so several agents can work in parallel inside one feature and across features.
@@ -107,7 +103,7 @@ Agents drive a local Chrome: a fresh browser per run, or a saved profile that a 
 
 ### ✅ Local CLI sign-in and harnesses
 
-Agents set up with local CLI credentials or subscription sign-in for Claude Code, Codex, and other supported CLIs. Built-in adapters cover Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Pi, Hermes, Grok, Kimi Code, Kiro, OpenClaw, and process or HTTP integrations, with models and harnesses chosen per agent.
+Agents set up with local CLI credentials or subscription sign-in for Claude Code, Codex, and other supported CLIs. Built-in adapters cover Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Pi, Hermes, Grok, Kimi Code, Kiro, Antigravity CLI, OpenClaw, and process or HTTP integrations, with models and harnesses chosen per agent.
 
 ### ✅ Control plane foundations
 

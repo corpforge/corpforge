@@ -145,6 +145,14 @@ and upstream tool identity; duplicate catalog entries also include their entry
 identity. Gateway metadata retains the original upstream name for dispatch,
 permissions, and audit. An alias never changes which connection executes a call.
 
+A client with a stricter limit can send `X-Corpforge-Tool-Name-Max-Length` (24 to
+128) on every request to a named gateway. `tools/list` then returns names of at
+most that length that use only letters, digits, `_` and `-`. A complete name that
+does not fit becomes its action name plus a hash of the complete name.
+`tools/call` with the same header resolves the short name to the complete one
+before policy, approval, and audit. An unknown name returns `tool_not_found` and
+an ambiguous one `tool_name_ambiguous`. Without the header, names do not change.
+
 V1 does not claim host-wide MCP enforcement. If an unmanaged external client, hand-edited adapter config, or process outside the Corpforge-controlled workspace calls an upstream MCP server directly, CorpForge can warn about known overlapping config entries but cannot prevent or audit that bypass. Treat managed MCP config as a control-plane containment feature for Corpforge-launched agents, not as an endpoint firewall for the operator's whole machine.
 
 ## Managed connections

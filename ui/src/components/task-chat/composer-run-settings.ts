@@ -3,6 +3,7 @@ import { claudeLocalReasoningEffortsForModel } from "@corpforge/adapter-claude-l
 import { resolveCorpforgeRunnerModel } from "@corpforge/adapter-utils";
 import { DEFAULT_GROK_LOCAL_MODEL, grokLocalReasoningEffortsForModel } from "@corpforge/adapter-grok-local";
 import { DEFAULT_KIMI_LOCAL_MODEL, modelSupportsEffort, KIMI_SUPPORTED_EFFORTS } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_ANTIGRAVITY_LOCAL_MODEL } from "@corpforge/adapter-antigravity-local";
 import { DEFAULT_KIRO_LOCAL_MODEL, KIRO_SUPPORTED_EFFORTS, resolveKiroEffort } from "@corpforge/adapter-kiro-local";
 import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema, agentHarnessType, type Agent, type IssueAssigneeAdapterOverrides } from "@corpforge/shared";
 
@@ -19,7 +20,7 @@ export const EFFORT_LABELS: Record<string, string> = {
 };
 
 const MODEL_ADAPTERS = new Set([
-  "claude_local", "codex_local", "opencode_local", "pi_local", "kimi_local", "kiro_local",
+  "claude_local", "codex_local", "opencode_local", "pi_local", "kimi_local", "kiro_local", "antigravity_local",
   "gemini_local", "cursor", "cursor_cloud", "grok_local", "hermes_local", "corpforge_runner",
 ]);
 
@@ -43,6 +44,7 @@ export function composerDefaultModel(agent: Agent | undefined): string {
   }
   if (agent.adapterType === "grok_local") return DEFAULT_GROK_LOCAL_MODEL;
   if (agent.adapterType === "kimi_local") return DEFAULT_KIMI_LOCAL_MODEL;
+  if (agent.adapterType === "antigravity_local") return DEFAULT_ANTIGRAVITY_LOCAL_MODEL;
   if (agent.adapterType === "kiro_local") return DEFAULT_KIRO_LOCAL_MODEL;
   if (agent.adapterType === "corpforge_runner") {
     const provider = composerCatalogProvider(agent);

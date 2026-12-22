@@ -53,6 +53,8 @@ export const SETUP_LOGIN_HINTS: Record<string, string> = {
     "Use a Kimi API key and model settings below, or run kimi login on the selected environment's host.",
   kiro_local:
     "Use a Kiro API key, or run kiro-cli login on the CorpForge host.",
+  antigravity_local:
+    "Antigravity CLI uses its own sign-in. Run agy login on the CorpForge host, then test the connection here.",
   grok_local:
     "Grok Build uses its CLI sign-in. Run grok login on the selected environment's host, then test the connection here.",
   hermes_local:

@@ -281,6 +281,7 @@ import type { AdapterAuthSessionOwnerResponse } from "@corpforge/shared";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_ANTIGRAVITY_LOCAL_MODEL } from "@corpforge/adapter-antigravity-local";
 import { DEFAULT_KIRO_LOCAL_MODEL } from "@corpforge/adapter-kiro-local";
 import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@corpforge/adapter-opencode-local";
 import { requireOpenCodeModelId } from "@corpforge/adapter-opencode-local/server";
@@ -572,6 +573,7 @@ export function agentRoutes(
     droid_local: "instructionsFilePath",
     gemini_local: "instructionsFilePath",
     kimi_local: "instructionsFilePath",
+    antigravity_local: "instructionsFilePath",
     kiro_local: "instructionsFilePath",
     opencode_local: "instructionsFilePath",
     cursor: "instructionsFilePath",
@@ -2407,6 +2409,10 @@ export function agentRoutes(
     }
     if (adapterType === "kimi_local" && !asNonEmptyString(next.model)) {
       next.model = DEFAULT_KIMI_LOCAL_MODEL;
+      return ensureGatewayDeviceKey(adapterType, next);
+    }
+    if (adapterType === "antigravity_local" && !asNonEmptyString(next.model)) {
+      next.model = DEFAULT_ANTIGRAVITY_LOCAL_MODEL;
       return ensureGatewayDeviceKey(adapterType, next);
     }
     if (adapterType === "kiro_local" && !asNonEmptyString(next.model)) {

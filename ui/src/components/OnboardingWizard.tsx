@@ -121,6 +121,7 @@ import { DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX } from "@corpforge/ada
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_ANTIGRAVITY_LOCAL_MODEL } from "@corpforge/adapter-antigravity-local";
 import { DEFAULT_KIRO_LOCAL_MODEL } from "@corpforge/adapter-kiro-local";
 import { DEFAULT_OPENCODE_LOCAL_MODEL, isValidOpenCodeModelId } from "@corpforge/adapter-opencode-local";
 import {
@@ -1225,6 +1226,7 @@ function OnboardingWizardInner({
     adapterType === "gemini_local" ||
     adapterType === "kimi_local" ||
     adapterType === "opencode_local" ||
+    adapterType === "antigravity_local" ||
     adapterType === "kiro_local" ||
     adapterType === "pi_local" ||
     adapterType === "cursor";
@@ -1761,6 +1763,7 @@ function OnboardingWizardInner({
     codex_local: "codex",
     gemini_local: "gemini",
     kimi_local: "kimi",
+    antigravity_local: "agy",
     kiro_local: "kiro-cli",
     pi_local: "pi",
     cursor: "agent",
@@ -2136,6 +2139,8 @@ function OnboardingWizardInner({
           ? model || DEFAULT_GEMINI_LOCAL_MODEL
           : adapterType === "kimi_local"
             ? model || DEFAULT_KIMI_LOCAL_MODEL
+          : adapterType === "antigravity_local"
+            ? model || DEFAULT_ANTIGRAVITY_LOCAL_MODEL
           : adapterType === "kiro_local"
             ? model || DEFAULT_KIRO_LOCAL_MODEL
           : adapterType === "cursor"
@@ -3513,6 +3518,8 @@ function OnboardingWizardInner({
                                 ? `${effectiveAdapterCommand} --output-format json "Respond with hello."`
                               : adapterType === "kimi_local"
                                 ? `${effectiveAdapterCommand} -p "Respond with hello." --output-format stream-json`
+                              : adapterType === "antigravity_local"
+                                ? `${effectiveAdapterCommand} -p "Respond with hello."`
                               : adapterType === "kiro_local"
                                 ? `${effectiveAdapterCommand} chat --no-interactive "Respond with hello."`
                               : adapterType === "opencode_local"

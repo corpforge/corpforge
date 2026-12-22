@@ -42,6 +42,7 @@
     "@lexical/link": "0.48.0",
     "@lezer/highlight": "^1.2.3",
     "@mdxeditor/editor": "^4.2.3",
+    "@corpforge/adapter-antigravity-local": "workspace:*",
     "@corpforge/adapter-claude-local": "workspace:*",
     "@corpforge/adapter-codex-local": "workspace:*",
     "@corpforge/adapter-cursor-cloud": "workspace:*",
