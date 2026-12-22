@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { agents, applyPendingMigrations, closeRegisteredClients, companies, createDb, environmentLeases, heartbeatRunEvents, heartbeatRuns, type Db } from "@corpforge/db";
+import { agents, applyPendingMigrations, closeRegisteredClients, companies, createDb, environmentLeases, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations, type Db } from "@corpforge/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
 import { resolveExternalTestDatabaseUrl } from "../../../__tests__/helpers/external-test-database.js";
@@ -138,6 +138,67 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     const agent = await hire();
     const run = await addRun(agent, neverDispatched("legacy_disposition_repair_suppressed"));
     await db.insert(environmentLeases).values({ companyId: run.companyId, heartbeatRunId: run.id, provider: "local", status: "active" });
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+  }, 30_000);
+
+  const cancelledPreparation = (state?: string): Partial<typeof heartbeatRuns.$inferInsert> => ({
+    ...neverDispatched("cancelled"), runtimeModeResolvedAt: null, runtimeModeReason: null,
+    resultJson: { ...(state ? { executionCancellation: { state } } : {}),
+      executionRecovery: { kind: "bootstrap", providerWorkStarted: false, preparationSettledAt: RECORDED_START.toISOString() } },
+  });
+
+  it.each(["cancelled", "issue_reassigned", "agent_paused", "a_future_code"].flatMap(errorCode =>
+    [undefined, "requested"].map(state => [errorCode, state] as const)))(
+    "finishes a pause after a settled preparation cancelled with %s and a %s stop", async (errorCode, state) => {
+      const agent = await hire();
+      await addRun(agent, { ...cancelledPreparation(state), errorCode });
+      expect(await pause(agent.id)).toBe("paused");
+    }, 30_000);
+
+  it.each([
+    { executionStage: "preparing" },
+    { finishedAt: null },
+    { processStartedAt: RECORDED_START },
+    { sessionIdAfter: "provider-session" },
+    { nativeSessionId: randomUUID() },
+    { controllerLeaseExpiresAt: RECORDED_START },
+    { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, remoteWorkspace: {} } },
+    { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, nativeWorkspaceSync: {} } },
+    { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, nativeExecutionInput: {} } },
+    { resultJson: { ...cancelledPreparation().resultJson, workspaceRestoreFailure: "restore_lock_timeout" } },
+    { resultJson: { executionRecovery: { kind: "bootstrap", providerWorkStarted: false } } },
+    { resultJson: { executionRecovery: { kind: "bootstrap", providerWorkStarted: false, preparationSettledAt: "unknown" } } },
+    { resultJson: { executionRecovery: { kind: "bootstrap", providerWorkStarted: true, preparationSettledAt: RECORDED_START.toISOString() } } },
+  ])("waits when a settled preparation has contradictory evidence: %j", async patch => {
+    const agent = await hire();
+    await addRun(agent, { ...cancelledPreparation("requested"), ...patch });
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+  }, 30_000);
+
+  it.each(["adapter.invoke", PROCESS_IDENTITY_RECORDED, "session.started"])("waits when a settled preparation recorded %s", async eventType => {
+    const agent = await hire();
+    const run = await addRun(agent, cancelledPreparation("requested"));
+    await db.insert(heartbeatRunEvents).values({ companyId: run.companyId, agentId: agent.id, runId: run.id, seq: 1, eventType });
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+  }, 30_000);
+
+  it.each([
+    { status: "active" },
+    { status: "released", cleanupStatus: "failed", releasedAt: RECORDED_START },
+    { status: "released", cleanupStatus: "success", releasedAt: RECORDED_START, metadata: { pendingCleanupInFlight: true } },
+  ])("waits for the lease of a settled preparation: %j", async lease => {
+    const agent = await hire();
+    const run = await addRun(agent, cancelledPreparation("requested"));
+    await db.insert(environmentLeases).values({ companyId: run.companyId, heartbeatRunId: run.id, provider: "local", ...lease });
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+  }, 30_000);
+
+  it("waits for the native coordinator of a settled preparation", async () => {
+    const agent = await hire();
+    const run = await addRun(agent, cancelledPreparation("requested"));
+    const [issue] = await db.insert(issues).values({ companyId: run.companyId, title: "Native ownership" }).returning();
+    await db.update(heartbeatRuns).set({ nativeIssueId: issue.id }).where(eq(heartbeatRuns.id, run.id));
+    await db.insert(nativeRunFinalizations).values({ companyId: run.companyId, runId: run.id, issueId: issue.id, phase: "observed" });
     expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
   }, 30_000);
 

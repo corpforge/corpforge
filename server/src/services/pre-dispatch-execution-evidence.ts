@@ -1,8 +1,9 @@
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { environmentLeases, heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
+import { hasWorkspaceRestoreFailure } from "@corpforge/shared";
 import { PROCESS_IDENTITY_RECORDED, PROCESS_START_REQUESTED } from "./native-local-process-stop.js";
 import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
-import { LEGACY_WORKSPACE_RECOVERY_SCHEMA } from "./workspace-restore-recovery-state.js";
+import { hasRequiredWorkspaceRecovery, LEGACY_WORKSPACE_RECOVERY_SCHEMA } from "./workspace-restore-recovery-state.js";
 
 export function isPreDispatchResourceWait(run: Pick<typeof heartbeatRuns.$inferSelect,
   "runtimeMode" | "status" | "errorCode" | "resultJson">): boolean {
@@ -19,12 +20,26 @@ export function executionStartedEventPredicate() {
       "session.resumed", "session.updated", "turn.started", "provider.event", "provider.rpc_result", "tool.execution.started"]));
 }
 
-export async function isSuppressedRepairBeforeDispatch(db: Db, run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
-  if (run.runtimeMode !== "legacy" || run.status !== "cancelled" || run.errorCode !== LEGACY_REPAIR_SUPPRESSED_CODE ||
-      run.executionStage !== "settled" || !run.finishedAt || run.controllerLeaseExpiresAt ||
+function hasSettledPreparationReceipt(run: Pick<typeof heartbeatRuns.$inferSelect, "resultJson">): boolean {
+  const receipt = run.resultJson?.executionRecovery as Record<string, unknown> | undefined;
+  return receipt?.kind === "bootstrap" && receipt.providerWorkStarted === false &&
+    typeof receipt.preparationSettledAt === "string" && Number.isFinite(Date.parse(receipt.preparationSettledAt));
+}
+
+export async function isLegacyCancellationBeforeDispatch(db: Db, run: typeof heartbeatRuns.$inferSelect, retained: {
+  coordinator: typeof nativeRunFinalizations.$inferSelect | undefined;
+  leases: Array<typeof environmentLeases.$inferSelect>;
+}): Promise<boolean> {
+  const suppressedRepair = run.errorCode === LEGACY_REPAIR_SUPPRESSED_CODE && run.resultJson?.executionCancellation == null;
+  if (!suppressedRepair && !hasSettledPreparationReceipt(run)) return false;
+  if (run.runtimeMode !== "legacy" || run.status !== "cancelled" || run.executionStage !== "settled" ||
+      !run.finishedAt || run.controllerLeaseExpiresAt || retained.coordinator ||
       run.processPid || run.processGroupId || run.processStartedAt || run.sessionIdAfter ||
-      run.nativeIssueId || run.nativeSessionId || run.resultJson?.executionCancellation != null ||
-      run.runnerProfileJson?.nativeExecutionInput != null || run.runnerProfileJson?.remoteWorkspace != null) return false;
+      run.nativeIssueId || run.nativeSessionId || run.runnerProfileJson?.nativeExecutionInput != null ||
+      run.runnerProfileJson?.nativeWorkspaceSync != null || run.runnerProfileJson?.remoteWorkspace != null ||
+      hasWorkspaceRestoreFailure(run.resultJson) || hasRequiredWorkspaceRecovery(run.resultJson) ||
+      retained.leases.some(lease => !lease.releasedAt || lease.status === "pending_cleanup" ||
+        lease.cleanupStatus === "failed" || lease.metadata?.pendingCleanupInFlight === true)) return false;
   const [started] = await db.select({ id: heartbeatRunEvents.id }).from(heartbeatRunEvents).where(and(
     eq(heartbeatRunEvents.companyId, run.companyId), eq(heartbeatRunEvents.runId, run.id),
     executionStartedEventPredicate(),

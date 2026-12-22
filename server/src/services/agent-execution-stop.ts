@@ -1,5 +1,5 @@
 import { createRecordedProcessStopProof } from "./recorded-process-stop.js";
-import { isSuppressedRepairBeforeDispatch } from "./pre-dispatch-execution-evidence.js";
+import { isLegacyCancellationBeforeDispatch } from "./pre-dispatch-execution-evidence.js";
 import { runUsedConversationAdapter } from "./conversation-continuation.js";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { environmentLeases, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
@@ -46,7 +46,8 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
     if (run.runtimeMode === "legacy" && !run.processPid && !run.processGroupId &&
         (run.resultJson?.executionCancellation as Record<string, unknown> | undefined)?.state !== "acknowledged" &&
         !(run.executionStage === "settled" && !await runUsedConversationAdapter(db, run)) &&
-        !(!coordinators.some(row => row.runId === run.id) && await isSuppressedRepairBeforeDispatch(db, run)) &&
+        !await isLegacyCancellationBeforeDispatch(db, run, {
+          coordinator: coordinators.find(row => row.runId === run.id), leases: runLeases }) &&
         !await isCancelledNativeStartup(db, run, coordinators.find(row => row.runId === run.id))) return false;
   }
   // Release an expired owner only after its cancelled execution has stop proof.
