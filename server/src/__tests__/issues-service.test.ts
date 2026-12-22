@@ -4811,11 +4811,16 @@ const dependencyTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ISSU
   );
 
   it.each<{ kind: string; ready: boolean; finalize?: "failed" | "running"; runStatus?: string;
-    providers?: string[]; remoteStorage?: boolean }>([
+    providers?: string[]; leaseStatus?: string; executorLeaseMs?: number; remoteStorage?: boolean }>([
     { kind: "failed finalize", finalize: "failed", ready: true },
     { kind: "run lost before finalize", ready: true },
     { kind: "finalize abandoned while running", finalize: "running", ready: true },
     { kind: "run still active", finalize: "failed", runStatus: "running", ready: false },
+    { kind: "interrupted run whose settlement still holds the environment", runStatus: "interrupted", leaseStatus: "active", ready: false },
+    { kind: "interrupted run whose settlement ended", runStatus: "interrupted", ready: true },
+    { kind: "interrupted run whose executor is still alive", runStatus: "interrupted", executorLeaseMs: 60_000, ready: false },
+    { kind: "interrupted run whose executor lease expired", runStatus: "interrupted", executorLeaseMs: -1_000, ready: true },
+    { kind: "environment cleanup not finished", finalize: "failed", leaseStatus: "pending_cleanup", ready: false },
     { kind: "remote environment", finalize: "failed", providers: ["daytona"], ready: false },
     { kind: "local and remote environments", finalize: "failed", providers: ["local", "daytona"], ready: false },
     { kind: "no environment record", finalize: "failed", providers: [], ready: false },
@@ -4824,9 +4829,11 @@ const dependencyTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ISSU
     const f = await seedSharedWorkspaceDependency();
     const heartbeatRunId = randomUUID();
     await db.insert(heartbeatRuns).values({ id: heartbeatRunId, companyId: f.companyId,
-      agentId: f.assigneeAgentId, status: scenario.runStatus ?? "failed" });
+      agentId: f.assigneeAgentId, status: scenario.runStatus ?? "failed",
+      controllerLeaseExpiresAt: scenario.executorLeaseMs === undefined ? null : new Date(Date.now() + scenario.executorLeaseMs) });
     for (const provider of scenario.providers ?? ["local"]) {
-      await db.insert(environmentLeases).values({ companyId: f.companyId, heartbeatRunId, provider, status: "released" });
+      await db.insert(environmentLeases).values({ companyId: f.companyId, heartbeatRunId, provider,
+        status: scenario.leaseStatus ?? "released" });
     }
     if (scenario.remoteStorage) {
       await db.update(executionWorkspaces).set({ metadata: { remoteWorkspace: { version: 1 } } })

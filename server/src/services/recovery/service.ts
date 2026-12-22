@@ -144,6 +144,7 @@ import {
   issueService,
   executeIssuePostCommitActions,
   type IssuePostCommitAction,
+  nextBlockerExecutorLeaseExpiry,
 } from "../issues.js";
 import {
   applyIssueMonitorPolicyTransition,
@@ -5999,6 +6000,10 @@ export function recoveryService(
           readiness.blockerIssueIds.length === 0 ||
           !resolvedBlockerIssueId
         ) {
+          if (opts?.onDeferredDeadline && readiness?.pendingFinalizeBlockerIssueIds.length) {
+            const expiresAt = await nextBlockerExecutorLeaseExpiry(db, companyId, readiness.pendingFinalizeBlockerIssueIds);
+            if (expiresAt) opts.onDeferredDeadline(expiresAt.getTime());
+          }
           result.notReadySkipped += 1;
           continue;
         }

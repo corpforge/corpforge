@@ -2620,25 +2620,29 @@ function pendingFinalizeBlockerCondition(companyId: string, issueId: SQL, worksp
             and recovery_finalize.started_at >= coalesce(latest_blocker_operation.finished_at, latest_blocker_operation.started_at)
         )
       )
-      and not (${endedLocalRunCondition(companyId, sql`latest_blocker_operation.heartbeat_run_id`, workspaceId)})
+      and not (${settledLocalRunCondition(companyId, sql`latest_blocker_operation.heartbeat_run_id`, workspaceId)})
   )`;
 }
 
-function endedLocalRunCondition(companyId: string, runId: SQL, workspaceId: SQL) {
+function settledLocalRunCondition(companyId: string, runId: SQL, workspaceId: SQL) {
   const terminalStatuses = sql.join([...TERMINAL_HEARTBEAT_RUN_STATUSES].map(status => sql`${status}`), sql`, `);
   return sql`exists (
       select 1 from heartbeat_runs ended_run
       where ended_run.id = ${runId}
         and ended_run.company_id = ${companyId}::uuid
         and ended_run.status in (${terminalStatuses})
+        and (ended_run.controller_lease_expires_at is null
+          or ended_run.controller_lease_expires_at <= clock_timestamp())
     )
     and exists (
       select 1 from environment_leases local_lease
       where local_lease.heartbeat_run_id = ${runId} and local_lease.provider = 'local'
     )
     and not exists (
-      select 1 from environment_leases other_lease
-      where other_lease.heartbeat_run_id = ${runId} and other_lease.provider is distinct from 'local'
+      select 1 from environment_leases unsettled_lease
+      where unsettled_lease.heartbeat_run_id = ${runId}
+        and (unsettled_lease.provider is distinct from 'local'
+          or unsettled_lease.status not in ('released', 'expired', 'failed'))
     )
     and not exists (
       select 1 from execution_workspaces remote_workspace
@@ -2646,6 +2650,28 @@ function endedLocalRunCondition(companyId: string, runId: SQL, workspaceId: SQL)
         and remote_workspace.metadata->'remoteWorkspace' is not null
         and remote_workspace.metadata->'remoteWorkspace' <> 'null'::jsonb
     )`;
+}
+
+export async function nextBlockerExecutorLeaseExpiry(
+  dbOrTx: Pick<Db, "select">,
+  companyId: string,
+  blockerIssueIds: string[],
+): Promise<Date | null> {
+  if (blockerIssueIds.length === 0) return null;
+  const [lease] = await dbOrTx
+    .select({ expiresAt: heartbeatRuns.controllerLeaseExpiresAt })
+    .from(workspaceOperations)
+    .innerJoin(heartbeatRuns, eq(heartbeatRuns.id, workspaceOperations.heartbeatRunId))
+    .where(and(
+      eq(workspaceOperations.companyId, companyId),
+      inArray(workspaceOperations.issueId, blockerIssueIds),
+      eq(heartbeatRuns.companyId, companyId),
+      inArray(heartbeatRuns.status, [...TERMINAL_HEARTBEAT_RUN_STATUSES]),
+      sql`${heartbeatRuns.controllerLeaseExpiresAt} > clock_timestamp()`,
+    ))
+    .orderBy(asc(heartbeatRuns.controllerLeaseExpiresAt))
+    .limit(1);
+  return lease?.expiresAt ?? null;
 }
 
 async function listPendingFinalizeBlockerIssueIds(
