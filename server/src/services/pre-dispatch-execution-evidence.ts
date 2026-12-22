@@ -5,6 +5,9 @@ import { PROCESS_IDENTITY_RECORDED, PROCESS_START_REQUESTED } from "./native-loc
 import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { hasRequiredWorkspaceRecovery, LEGACY_WORKSPACE_RECOVERY_SCHEMA } from "./workspace-restore-recovery-state.js";
 
+const RETAINED_EXECUTION_PROFILE_KEYS = ["nativeExecutionInput", "nativeWorkspaceSync", "remoteWorkspace",
+  "nativeWorkspaceFinalizationOwner", "sessionCheckpoint"] as const;
+
 export function isPreDispatchResourceWait(run: Pick<typeof heartbeatRuns.$inferSelect,
   "runtimeMode" | "status" | "errorCode" | "resultJson">): boolean {
   const evidence = run.resultJson?.executionRecovery as Record<string, unknown> | undefined;
@@ -35,8 +38,8 @@ export async function isLegacyCancellationBeforeDispatch(db: Db, run: typeof hea
   if (run.runtimeMode !== "legacy" || run.status !== "cancelled" || run.executionStage !== "settled" ||
       !run.finishedAt || run.controllerLeaseExpiresAt || retained.coordinator ||
       run.processPid || run.processGroupId || run.processStartedAt || run.sessionIdAfter ||
-      run.nativeIssueId || run.nativeSessionId || run.runnerProfileJson?.nativeExecutionInput != null ||
-      run.runnerProfileJson?.nativeWorkspaceSync != null || run.runnerProfileJson?.remoteWorkspace != null ||
+      run.nativeIssueId || run.nativeSessionId ||
+      RETAINED_EXECUTION_PROFILE_KEYS.some(key => run.runnerProfileJson?.[key] != null) ||
       hasWorkspaceRestoreFailure(run.resultJson) || hasRequiredWorkspaceRecovery(run.resultJson) ||
       retained.leases.some(lease => !lease.releasedAt || lease.status === "pending_cleanup" ||
         lease.cleanupStatus === "failed" || lease.metadata?.pendingCleanupInFlight === true)) return false;
@@ -57,8 +60,8 @@ export function noRetainedExecutionPredicate() {
     isNull(heartbeatRuns.controllerBootId), isNull(heartbeatRuns.controllerLeaseExpiresAt), isNull(heartbeatRuns.executionStage),
     sql`coalesce(${heartbeatRuns.resultJson}->>'workspaceRestoreFailure', '') <> 'restore_unsafe_archive'`,
     sql`coalesce(${heartbeatRuns.resultJson}->'workspaceRestoreRecovery'->>'schema', '') <> ${LEGACY_WORKSPACE_RECOVERY_SCHEMA}`,
-    sql`not (coalesce(${heartbeatRuns.runnerProfileJson}, '{}'::jsonb) ?| array[
-      'nativeExecutionInput', 'nativeWorkspaceSync', 'remoteWorkspace', 'nativeWorkspaceFinalizationOwner', 'sessionCheckpoint'])`,
+    sql`not (coalesce(${heartbeatRuns.runnerProfileJson}, '{}'::jsonb) ?| array[${
+      sql.join(RETAINED_EXECUTION_PROFILE_KEYS.map(key => sql`${key}`), sql`, `)}]::text[])`,
     sql`not exists (select 1 from ${nativeRunFinalizations}
       where ${nativeRunFinalizations.companyId} = ${heartbeatRuns.companyId} and ${nativeRunFinalizations.runId} = ${heartbeatRuns.id})`,
     sql`not exists (select 1 from ${environmentLeases}

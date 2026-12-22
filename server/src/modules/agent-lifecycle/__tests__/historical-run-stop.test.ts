@@ -165,6 +165,8 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, remoteWorkspace: {} } },
     { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, nativeWorkspaceSync: {} } },
     { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, nativeExecutionInput: {} } },
+    { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, nativeWorkspaceFinalizationOwner: {} } },
+    { runnerProfileJson: { adapterDispatch: { adapterType: "claude_local" }, sessionCheckpoint: {} } },
     { resultJson: { ...cancelledPreparation().resultJson, workspaceRestoreFailure: "restore_lock_timeout" } },
     { resultJson: { executionRecovery: { kind: "bootstrap", providerWorkStarted: false } } },
     { resultJson: { executionRecovery: { kind: "bootstrap", providerWorkStarted: false, preparationSettledAt: "unknown" } } },
