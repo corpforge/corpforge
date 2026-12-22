@@ -532,6 +532,14 @@ function didAutomaticRecoveryFail(
   );
 }
 
+function isUnstartedDependencyWaitRun(latestRun: LatestIssueRun) {
+  return (
+    latestRun?.status === "cancelled" &&
+    latestRun.errorCode === "issue_dependencies_blocked" &&
+    !latestRun.startedAt
+  );
+}
+
 function isTerminalIssueRun(latestRun: LatestIssueRun) {
   if (!latestRun) return false;
   return TERMINAL_HEARTBEAT_RUN_STATUSES.has(latestRun.status);
@@ -2116,6 +2124,68 @@ export function recoveryService(
     }
 
     return queued;
+  }
+
+  async function readDependencyWait(
+    issue: RecoveryIssue,
+    onDeferredDeadline?: (at: number) => void,
+  ) {
+    const readiness = (
+      await issuesSvc.listDependencyReadiness(issue.companyId, [issue.id])
+    ).get(issue.id);
+    if (!readiness || readiness.isDependencyReady) {
+      return { state: "ready" as const, blockerIssueIds: readiness?.blockerIssueIds ?? [] };
+    }
+    const resolvable = new Set([
+      ...(await existingUnresolvedBlockerIssueIds(issue.companyId, issue.id)),
+      ...readiness.pendingFinalizeBlockerIssueIds,
+    ]);
+    if (readiness.unresolvedBlockerIssueIds.some((id) => !resolvable.has(id))) {
+      return { state: "unresolvable" as const };
+    }
+    if (onDeferredDeadline && readiness.pendingFinalizeBlockerIssueIds.length > 0) {
+      const expiresAt = await nextBlockerExecutorLeaseExpiry(
+        db,
+        issue.companyId,
+        readiness.pendingFinalizeBlockerIssueIds,
+      );
+      if (expiresAt) onDeferredDeadline(expiresAt.getTime());
+    }
+    return { state: "waiting" as const };
+  }
+
+  async function enqueueDependencyWaitRelease(
+    issue: RecoveryIssue,
+    agentId: string,
+    blockerIssueIds: string[],
+  ) {
+    const resolvedBlockerIssueId = blockerIssueIds[0] ?? null;
+    return deps.enqueueWakeup(agentId, {
+      source: "automation",
+      triggerDetail: "system",
+      reason: ISSUE_BLOCKERS_RESOLVED_WAKE_REASON,
+      payload: {
+        issueId: issue.id,
+        resolvedBlockerIssueId,
+        blockerIssueIds,
+        mutation: "dependency_wait_released",
+      },
+      idempotencyKey: buildIssueBlockersResolvedWakeStateKey({
+        dependentIssueId: issue.id,
+        blockerIssueIds,
+        blockedTransitionAt: issue.blockedTransitionAt,
+      }),
+      requestedByActorType: "system",
+      requestedByActorId: null,
+      contextSnapshot: {
+        issueId: issue.id,
+        taskId: issue.id,
+        wakeReason: ISSUE_BLOCKERS_RESOLVED_WAKE_REASON,
+        source: "issue.dependency_wait_release",
+        resolvedBlockerIssueId,
+        blockerIssueIds,
+      },
+    });
   }
 
   async function enqueueInitialAssignedTodoDispatch(
@@ -4906,6 +4976,14 @@ export function recoveryService(
           continue;
         }
       }
+      const dependencyWait =
+        issue.status !== "in_review" && isUnstartedDependencyWaitRun(latestRun)
+          ? await readDependencyWait(issue, opts?.onDeferredDeadline)
+          : null;
+      if (dependencyWait?.state === "waiting") {
+        result.skipped += 1;
+        continue;
+      }
       const budgetBlock = await readInvocationBudgetBlock(issue, agentId);
       // A temporary hold (accounting still settling) only delays the task's
       // start or continuation; it is not a reason to escalate. Leave the task
@@ -4948,6 +5026,23 @@ export function recoveryService(
           } else {
             result.skipped += 1;
           }
+        }
+        continue;
+      }
+      if (dependencyWait?.state === "ready") {
+        const released =
+          !(await hasQueuedIssueWake(issue.companyId, issue.id)) &&
+          (await enqueueDependencyWaitRelease(
+            issue,
+            agentId,
+            dependencyWait.blockerIssueIds,
+          ));
+        if (released) {
+          if (issue.status === "todo") result.dispatchRequeued += 1;
+          else result.continuationRequeued += 1;
+          result.issueIds.push(issue.id);
+        } else {
+          result.skipped += 1;
         }
         continue;
       }
