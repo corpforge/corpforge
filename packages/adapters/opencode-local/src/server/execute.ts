@@ -70,9 +70,9 @@ import {
   createOpenCodeBackgroundWaitGuard,
   describeStoppedOpenCodeBackgroundJobs,
   resolveOpenCodeBackgroundWaitTimeoutSec,
-  stopLocalProcessTree,
   type OpenCodeBackgroundWaitEvidence,
 } from "./background-wait.js";
+import { stopLocalProcessTree } from "./process-tree.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 

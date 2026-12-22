@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import {
   asNumber,
   asString,
@@ -10,6 +9,7 @@ import {
 
 export const DEFAULT_OPENCODE_BACKGROUND_WAIT_TIMEOUT_SEC = 1800;
 const DECLARED_TIMEOUT_SLACK_MS = 60_000;
+const MAX_TIMER_MS = 2_147_483_647;
 const OUTPUT_FILE_PATTERN = /Output is streaming to:\s*(.+)/;
 
 type OpenCodeBackgroundShell = {
@@ -45,42 +45,6 @@ export function resolveOpenCodeBackgroundWaitTimeoutSec(config: Record<string, u
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-export function stopLocalProcessTree(pid: number, graceMs = 5_000): Promise<void> {
-  if (process.platform === "win32") {
-    return new Promise((resolve) => {
-      execFile("taskkill", ["/pid", String(pid), "/t", "/f"], { windowsHide: true }, () => resolve());
-    });
-  }
-  const signal = (sig: NodeJS.Signals) => {
-    try {
-      process.kill(-pid, sig);
-      return;
-    } catch {
-      try {
-        process.kill(pid, sig);
-      } catch {
-        return;
-      }
-    }
-  };
-  const alive = () => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  signal("SIGTERM");
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      if (alive()) signal("SIGKILL");
-      resolve();
-    }, graceMs);
-    timer.unref?.();
-  });
-}
-
 function readShell(event: Record<string, unknown>, nowMs: number): OpenCodeBackgroundShell | null {
   const part = parseObject(event.part);
   const state = parseObject(part.state);
@@ -108,7 +72,7 @@ function readShell(event: Record<string, unknown>, nowMs: number): OpenCodeBackg
 
 export function createOpenCodeBackgroundWaitGuard(opts: {
   waitTimeoutSec: number;
-  stopProcess: (pid: number) => Promise<void>;
+  stopProcess: (pid: number) => Promise<boolean>;
   onLog: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => TimerHandle;
@@ -121,57 +85,75 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
   const shells = new Map<string, OpenCodeBackgroundShell>();
   const stopped: StoppedOpenCodeBackgroundJob[] = [];
   const pendingStops: Promise<void>[] = [];
+  const stopping = new Set<string>();
   let buffer = "";
   let timer: TimerHandle | null = null;
+  let waitStartedAtMs: number | null = null;
 
   const disarm = () => {
     if (timer) clearTimer(timer);
     timer = null;
   };
 
-  const stopWaitingJobs = async (jobIds: string[], waitStartedAtMs: number) => {
-    const waitedSec = Math.round((now() - waitStartedAtMs) / 1000);
-    for (const id of jobIds) {
-      const shell = shells.get(id);
-      if (!shell?.pid) {
-        await opts.onLog(
-          "stdout",
-          `[corpforge] OpenCode is still waiting for background job ${id} after ${waitedSec}s, but CorpForge does not know its process and cannot stop it.\n`,
-        );
-        continue;
-      }
+  const stopWaitingJob = async (id: string, waitedSec: number) => {
+    const shell = shells.get(id);
+    if (!shell?.pid) {
       await opts.onLog(
         "stdout",
-        `[corpforge] OpenCode waited ${waitedSec}s for background job ${id} (${shell.command || "unknown command"}); stopping process ${shell.pid} so the run can finish.${shell.outputFile ? ` Its output is in ${shell.outputFile}.` : ""}\n`,
+        `[corpforge] OpenCode is still waiting for background job ${id} after ${waitedSec}s, but CorpForge does not know its process and cannot stop it.\n`,
       );
-      await opts.stopProcess(shell.pid);
-      stopped.push({ id, command: shell.command, pid: shell.pid, outputFile: shell.outputFile, waitedSec });
-      shells.delete(id);
+      return;
     }
+    await opts.onLog(
+      "stdout",
+      `[corpforge] OpenCode waited ${waitedSec}s for background job ${id} (${shell.command || "unknown command"}); stopping process ${shell.pid} so the run can finish.${shell.outputFile ? ` Its output is in ${shell.outputFile}.` : ""}\n`,
+    );
+    if (!await opts.stopProcess(shell.pid)) {
+      await opts.onLog(
+        "stdout",
+        `[corpforge] CorpForge could not confirm that background job ${id} (process ${shell.pid}) and everything it started have stopped.\n`,
+      );
+      return;
+    }
+    stopped.push({ id, command: shell.command, pid: shell.pid, outputFile: shell.outputFile, waitedSec });
+    shells.delete(id);
+  };
+
+  const jobDeadline = (id: string, waitStart: number) => {
+    const shell = shells.get(id);
+    return shell?.timeoutMs
+      ? shell.startedAtMs + shell.timeoutMs + DECLARED_TIMEOUT_SLACK_MS
+      : waitStart + waitTimeoutMs;
+  };
+
+  const schedule = (jobIds: string[], waitStart: number) => {
+    if (jobIds.length === 0) return;
+    const nextDeadline = Math.min(...jobIds.map((id) => jobDeadline(id, waitStart)));
+    timer = setTimer(() => {
+      timer = null;
+      const firedAt = now();
+      const due = jobIds.filter((id) => jobDeadline(id, waitStart) <= firedAt);
+      schedule(jobIds.filter((id) => !due.includes(id)), waitStart);
+      const waitedSec = Math.round((firedAt - waitStart) / 1000);
+      for (const id of due) {
+        stopping.add(id);
+        pendingStops.push(
+          stopWaitingJob(id, waitedSec).catch(() => undefined).finally(() => stopping.delete(id)),
+        );
+      }
+    }, Math.min(MAX_TIMER_MS, Math.max(0, nextDeadline - now())));
   };
 
   const arm = (event: Record<string, unknown>) => {
     disarm();
     if (waitTimeoutMs <= 0) return;
+    waitStartedAtMs ??= now();
     const jobs = Array.isArray(event.jobs) ? event.jobs.map(parseObject) : [];
     const shellIds = jobs
       .filter((job) => asString(job.kind, "") === "shell")
       .map((job) => asString(job.id, "").trim())
-      .filter(Boolean);
-    if (shellIds.length === 0) return;
-    const waitStartedAtMs = now();
-    let deadline = 0;
-    for (const id of shellIds) {
-      const shell = shells.get(id);
-      const jobDeadline = shell?.timeoutMs
-        ? shell.startedAtMs + shell.timeoutMs + DECLARED_TIMEOUT_SLACK_MS
-        : waitStartedAtMs + waitTimeoutMs;
-      deadline = Math.max(deadline, jobDeadline);
-    }
-    timer = setTimer(() => {
-      timer = null;
-      pendingStops.push(stopWaitingJobs(shellIds, waitStartedAtMs).catch(() => undefined));
-    }, Math.max(0, deadline - waitStartedAtMs));
+      .filter((id) => id && !stopping.has(id));
+    schedule(shellIds, waitStartedAtMs);
   };
 
   const consumeLine = (line: string) => {
@@ -183,6 +165,7 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
       return;
     }
     disarm();
+    waitStartedAtMs = null;
     if (type === "tool_use") {
       const shell = readShell(event, now());
       if (shell) shells.set(shell.id, shell);

@@ -36,7 +36,7 @@ describe("OpenCode background wait guard", () => {
   });
 
   const createGuard = (waitTimeoutSec = 60) => {
-    const stopProcess = vi.fn(async () => {});
+    const stopProcess = vi.fn(async (_pid: number) => true);
     const onLog = vi.fn(async () => {});
     const guard = createOpenCodeBackgroundWaitGuard({ waitTimeoutSec, stopProcess, onLog });
     return { guard, stopProcess, onLog };
@@ -86,6 +86,41 @@ describe("OpenCode background wait guard", () => {
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000 + 60_000);
     await guard.dispose();
     expect(stopProcess).toHaveBeenCalledWith(9);
+  });
+
+  it("stops each job at its own deadline when one wait mixes declared and undeclared timeouts", async () => {
+    const { guard, stopProcess } = createGuard(60);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n`);
+    guard.observe(`${shellStarted("sh_suite", 9, { command: "pnpm test:run", timeout: 3 * 60 * 60 * 1000 })}\n`);
+    guard.observe(`${backgroundWait("sh_server", "sh_suite")}\n`);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(stopProcess.mock.calls).toEqual([[4242]]);
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000 - 1_000);
+    expect(stopProcess.mock.calls).toEqual([[4242]]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+
+    expect(stopProcess.mock.calls).toEqual([[4242], [9]]);
+    expect(guard.evidence()?.jobs.map((job) => job.id)).toEqual(["sh_server", "sh_suite"]);
+  });
+
+  it("does not stop a job early when its declared timeout exceeds the longest timer", async () => {
+    const { guard, stopProcess } = createGuard(60);
+    guard.observe(`${shellStarted("sh_long", 9, { timeout: 40 * 24 * 60 * 60 * 1000 })}\n${backgroundWait("sh_long")}\n`);
+    await vi.advanceTimersByTimeAsync(30 * 24 * 60 * 60 * 1000);
+    await guard.dispose();
+    expect(stopProcess).not.toHaveBeenCalled();
+  });
+
+  it("does not record a job as stopped when the stop is not confirmed", async () => {
+    const { guard, stopProcess, onLog } = createGuard(1);
+    stopProcess.mockResolvedValue(false);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n${backgroundWait("sh_server")}\n`);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+    expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("could not confirm"));
+    expect(guard.evidence()).toBeNull();
   });
 
   it("reads records split across output chunks", async () => {
