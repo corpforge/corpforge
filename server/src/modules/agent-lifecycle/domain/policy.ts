@@ -18,6 +18,11 @@ export function isAgentAwaitingSetup(agent: { lifecycleState: string; lifecycleH
   return ["preparing", "verifying", "resuming"].includes(agent.lifecycleState) && agent.lifecycleHolds.length === 0;
 }
 
+export function isAgentPausedByPerson(agent: { lifecycleState: string; lifecycleHolds: readonly string[] }): boolean {
+  return agent.lifecycleHolds.includes("manual")
+    || (agent.lifecycleState === "pausing" && agent.lifecycleHolds.length === 0);
+}
+
 export function transition(state: AgentLifecycleState, command: LifecycleCommand,
   resumeState: "preparing" | "verifying" | "ready" = "ready"): AgentLifecycleState {
   if (command === "retry") {

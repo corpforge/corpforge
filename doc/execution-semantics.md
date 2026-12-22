@@ -4095,11 +4095,20 @@ Human escalation is required when the next safe action depends on board judgment
 
 Examples:
 
-- the original owner is paused, terminated, pending approval, or budget-blocked
+- the original owner is terminated, pending approval, budget-blocked, or paused by something other than a person
 - the issue is human-owned rather than agent-owned
 - the run is intentionally quiet but needs an operator decision before cancellation or continuation
 
 In these cases CorpForge should leave a visible issue/comment trail instead of silently retrying.
+
+A pause by a person does not make assigned work abandoned. While the `manual`
+hold lasts, `todo` and `in_progress` tasks of that agent keep their status and
+wait. The same is true when the person has already resumed the agent but the
+pause operation has not finished (`pausing` with no holds). A resolved
+dependency wake for a paused agent is not attempted and does not count as a
+failed delivery. The status change at the end of the resume signals the recovery
+sweeps, which then start the waiting work. A task in `in_review` whose current
+review participant is paused still escalates.
 
 ## 14. What This Does Not Mean
 
