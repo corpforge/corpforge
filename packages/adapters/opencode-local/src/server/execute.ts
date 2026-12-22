@@ -72,7 +72,7 @@ import {
   resolveOpenCodeBackgroundWaitTimeoutSec,
   type OpenCodeBackgroundWaitEvidence,
 } from "./background-wait.js";
-import { stopLocalProcessTree } from "./process-tree.js";
+import { readLocalProcessStartedAt, stopLocalProcessTree } from "./process-tree.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -705,7 +705,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         ? null
         : createOpenCodeBackgroundWaitGuard({
           waitTimeoutSec: backgroundWaitTimeoutSec,
-          stopProcess: (pid) => stopLocalProcessTree(pid, Math.max(1, graceSec) * 1000),
+          readProcessStartedAt: readLocalProcessStartedAt,
+          stopProcess: (target) => stopLocalProcessTree(target, Math.max(1, graceSec) * 1000),
           onLog,
         });
       const processLog = backgroundWait

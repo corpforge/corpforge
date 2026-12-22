@@ -6,6 +6,7 @@ import {
   UNMANAGED_BACKGROUND_TASK_LIVENESS_REASON,
   UNMANAGED_BACKGROUND_TASK_STOP_REASON,
 } from "@corpforge/adapter-utils/server-utils";
+import type { LocalProcessIdentity, StopProcessOutcome } from "./process-tree.js";
 
 export const DEFAULT_OPENCODE_BACKGROUND_WAIT_TIMEOUT_SEC = 1800;
 const DECLARED_TIMEOUT_SLACK_MS = 60_000;
@@ -19,6 +20,7 @@ type OpenCodeBackgroundShell = {
   outputFile: string | null;
   timeoutMs: number | null;
   startedAtMs: number;
+  processStartedAt: Promise<string | null>;
 };
 
 export type StoppedOpenCodeBackgroundJob = {
@@ -67,12 +69,14 @@ function readShell(event: Record<string, unknown>, nowMs: number): OpenCodeBackg
     outputFile: outputMatch?.[1]?.trim() || null,
     timeoutMs,
     startedAtMs: nowMs,
+    processStartedAt: Promise.resolve(null),
   };
 }
 
 export function createOpenCodeBackgroundWaitGuard(opts: {
   waitTimeoutSec: number;
-  stopProcess: (pid: number) => Promise<boolean>;
+  readProcessStartedAt: (pid: number) => Promise<string | null>;
+  stopProcess: (target: LocalProcessIdentity) => Promise<StopProcessOutcome>;
   onLog: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => TimerHandle;
@@ -95,6 +99,14 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
     timer = null;
   };
 
+  const identify = (shell: OpenCodeBackgroundShell) => {
+    const { pid } = shell;
+    if (!pid || waitTimeoutMs <= 0) return;
+    shell.processStartedAt = shell.processStartedAt
+      .then((startedAt) => startedAt ?? opts.readProcessStartedAt(pid))
+      .catch(() => null);
+  };
+
   const stopWaitingJob = async (id: string, waitedSec: number) => {
     const shell = shells.get(id);
     if (!shell?.pid) {
@@ -104,11 +116,27 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
       );
       return;
     }
+    const startedAt = await shell.processStartedAt;
+    if (!startedAt) {
+      await opts.onLog(
+        "stdout",
+        `[corpforge] OpenCode is still waiting for background job ${id} after ${waitedSec}s, but CorpForge could not identify process ${shell.pid} and did not stop it.\n`,
+      );
+      return;
+    }
     await opts.onLog(
       "stdout",
       `[corpforge] OpenCode waited ${waitedSec}s for background job ${id} (${shell.command || "unknown command"}); stopping process ${shell.pid} so the run can finish.${shell.outputFile ? ` Its output is in ${shell.outputFile}.` : ""}\n`,
     );
-    if (!await opts.stopProcess(shell.pid)) {
+    const outcome = await opts.stopProcess({ pid: shell.pid, startedAt });
+    if (outcome === "identity_changed") {
+      await opts.onLog(
+        "stdout",
+        `[corpforge] Process ${shell.pid} is no longer the one that background job ${id} started, so CorpForge did not stop it.\n`,
+      );
+      return;
+    }
+    if (outcome !== "stopped") {
       await opts.onLog(
         "stdout",
         `[corpforge] CorpForge could not confirm that background job ${id} (process ${shell.pid}) and everything it started have stopped.\n`,
@@ -153,6 +181,10 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
       .filter((job) => asString(job.kind, "") === "shell")
       .map((job) => asString(job.id, "").trim())
       .filter((id) => id && !stopping.has(id));
+    for (const id of shellIds) {
+      const shell = shells.get(id);
+      if (shell) identify(shell);
+    }
     schedule(shellIds, waitStartedAtMs);
   };
 
@@ -168,7 +200,10 @@ export function createOpenCodeBackgroundWaitGuard(opts: {
     waitStartedAtMs = null;
     if (type === "tool_use") {
       const shell = readShell(event, now());
-      if (shell) shells.set(shell.id, shell);
+      if (shell) {
+        shells.set(shell.id, shell);
+        identify(shell);
+      }
     }
   };
 

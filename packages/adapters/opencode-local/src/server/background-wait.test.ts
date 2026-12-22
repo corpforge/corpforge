@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOpenCodeBackgroundWaitGuard, resolveOpenCodeBackgroundWaitTimeoutSec } from "./background-wait.js";
+import type { LocalProcessIdentity, StopProcessOutcome } from "./process-tree.js";
 
 function shellStarted(id: string, pid: number, input: Record<string, unknown> = {}) {
   return JSON.stringify({
@@ -36,10 +37,11 @@ describe("OpenCode background wait guard", () => {
   });
 
   const createGuard = (waitTimeoutSec = 60) => {
-    const stopProcess = vi.fn(async (_pid: number) => true);
+    const readProcessStartedAt = vi.fn(async (pid: number): Promise<string | null> => `start-${pid}`);
+    const stopProcess = vi.fn(async (_target: LocalProcessIdentity): Promise<StopProcessOutcome> => "stopped");
     const onLog = vi.fn(async () => {});
-    const guard = createOpenCodeBackgroundWaitGuard({ waitTimeoutSec, stopProcess, onLog });
-    return { guard, stopProcess, onLog };
+    const guard = createOpenCodeBackgroundWaitGuard({ waitTimeoutSec, readProcessStartedAt, stopProcess, onLog });
+    return { guard, readProcessStartedAt, stopProcess, onLog };
   };
 
   it("stops a background command OpenCode keeps waiting for and records it", async () => {
@@ -52,7 +54,7 @@ describe("OpenCode background wait guard", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await guard.dispose();
 
-    expect(stopProcess).toHaveBeenCalledWith(4242);
+    expect(stopProcess).toHaveBeenCalledWith({ pid: 4242, startedAt: "start-4242" });
     expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("stopping process 4242"));
     expect(guard.evidence()).toEqual({
       kind: "opencode_background_wait_timeout",
@@ -85,7 +87,7 @@ describe("OpenCode background wait guard", () => {
     expect(stopProcess).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000 + 60_000);
     await guard.dispose();
-    expect(stopProcess).toHaveBeenCalledWith(9);
+    expect(stopProcess).toHaveBeenCalledWith({ pid: 9, startedAt: "start-9" });
   });
 
   it("stops each job at its own deadline when one wait mixes declared and undeclared timeouts", async () => {
@@ -95,13 +97,13 @@ describe("OpenCode background wait guard", () => {
     guard.observe(`${backgroundWait("sh_server", "sh_suite")}\n`);
 
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(stopProcess.mock.calls).toEqual([[4242]]);
+    expect(stopProcess.mock.calls).toEqual([[{ pid: 4242, startedAt: "start-4242" }]]);
     await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000 - 1_000);
-    expect(stopProcess.mock.calls).toEqual([[4242]]);
+    expect(stopProcess.mock.calls).toEqual([[{ pid: 4242, startedAt: "start-4242" }]]);
     await vi.advanceTimersByTimeAsync(1_000);
     await guard.dispose();
 
-    expect(stopProcess.mock.calls).toEqual([[4242], [9]]);
+    expect(stopProcess.mock.calls).toEqual([[{ pid: 4242, startedAt: "start-4242" }], [{ pid: 9, startedAt: "start-9" }]]);
     expect(guard.evidence()?.jobs.map((job) => job.id)).toEqual(["sh_server", "sh_suite"]);
   });
 
@@ -115,11 +117,46 @@ describe("OpenCode background wait guard", () => {
 
   it("does not record a job as stopped when the stop is not confirmed", async () => {
     const { guard, stopProcess, onLog } = createGuard(1);
-    stopProcess.mockResolvedValue(false);
+    stopProcess.mockResolvedValue("unconfirmed");
     guard.observe(`${shellStarted("sh_server", 4242)}\n${backgroundWait("sh_server")}\n`);
     await vi.advanceTimersByTimeAsync(1_000);
     await guard.dispose();
     expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("could not confirm"));
+    expect(guard.evidence()).toBeNull();
+  });
+
+  it("identifies the process when OpenCode reports it, not when the wait runs out", async () => {
+    const { guard, readProcessStartedAt, stopProcess, onLog } = createGuard(60);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n`);
+    await vi.advanceTimersByTimeAsync(0);
+    readProcessStartedAt.mockResolvedValue("reused");
+    stopProcess.mockResolvedValue("identity_changed");
+    guard.observe(`${backgroundWait("sh_server")}\n`);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await guard.dispose();
+
+    expect(stopProcess.mock.calls).toEqual([[{ pid: 4242, startedAt: "start-4242" }]]);
+    expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("no longer the one"));
+    expect(guard.evidence()).toBeNull();
+  });
+
+  it("tries to identify the process again while OpenCode still reports the job as running", async () => {
+    const { guard, readProcessStartedAt, stopProcess } = createGuard(1);
+    readProcessStartedAt.mockResolvedValueOnce(null);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n${backgroundWait("sh_server")}\n`);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+    expect(stopProcess).toHaveBeenCalledWith({ pid: 4242, startedAt: "start-4242" });
+  });
+
+  it("does not stop a process it could not identify", async () => {
+    const { guard, readProcessStartedAt, stopProcess, onLog } = createGuard(1);
+    readProcessStartedAt.mockResolvedValue(null);
+    guard.observe(`${shellStarted("sh_server", 4242)}\n${backgroundWait("sh_server")}\n`);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await guard.dispose();
+    expect(stopProcess).not.toHaveBeenCalled();
+    expect(onLog).toHaveBeenCalledWith("stdout", expect.stringContaining("could not identify"));
     expect(guard.evidence()).toBeNull();
   });
 
@@ -131,7 +168,7 @@ describe("OpenCode background wait guard", () => {
     guard.observe(record.slice(200));
     await vi.advanceTimersByTimeAsync(1_000);
     await guard.dispose();
-    expect(stopProcess).toHaveBeenCalledWith(11);
+    expect(stopProcess).toHaveBeenCalledWith({ pid: 11, startedAt: "start-11" });
   });
 
   it("waits without limit when the wait timeout is disabled", async () => {
