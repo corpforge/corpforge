@@ -10,6 +10,7 @@ import {
   createDb,
   documentRevisions,
   documents,
+  environmentLeases,
   environments,
   executionWorkspaces,
   goals,
@@ -4808,6 +4809,54 @@ const dependencyTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ISSU
       expect(listed?.blockerAttention?.pendingFinalizeBlockerIssueIds ?? []).toEqual(ready ? [] : [f.blockerId]);
     },
   );
+
+  it.each<{ kind: string; ready: boolean; finalize?: "failed" | "running"; runStatus?: string;
+    providers?: string[]; leaseStatus?: string; executorLeaseMs?: number; remoteStorage?: boolean }>([
+    { kind: "failed finalize", finalize: "failed", ready: true },
+    { kind: "run lost before finalize", ready: true },
+    { kind: "finalize abandoned while running", finalize: "running", ready: true },
+    { kind: "run still active", finalize: "failed", runStatus: "running", ready: false },
+    { kind: "interrupted run whose settlement still holds the environment", runStatus: "interrupted", leaseStatus: "active", ready: false },
+    { kind: "interrupted run whose settlement ended", runStatus: "interrupted", ready: true },
+    { kind: "interrupted run whose executor is still alive", runStatus: "interrupted", executorLeaseMs: 60_000, ready: false },
+    { kind: "interrupted run whose executor lease expired", runStatus: "interrupted", executorLeaseMs: -1_000, ready: true },
+    { kind: "environment cleanup not finished", finalize: "failed", leaseStatus: "pending_cleanup", ready: false },
+    { kind: "remote environment", finalize: "failed", providers: ["daytona"], ready: false },
+    { kind: "local and remote environments", finalize: "failed", providers: ["local", "daytona"], ready: false },
+    { kind: "no environment record", finalize: "failed", providers: [], ready: false },
+    { kind: "remote workspace storage", finalize: "failed", remoteStorage: true, ready: false },
+  ])("waits for a done blocker's ended run only while files can still be copied back: $kind", async scenario => {
+    const f = await seedSharedWorkspaceDependency();
+    const heartbeatRunId = randomUUID();
+    await db.insert(heartbeatRuns).values({ id: heartbeatRunId, companyId: f.companyId,
+      agentId: f.assigneeAgentId, status: scenario.runStatus ?? "failed",
+      controllerLeaseExpiresAt: scenario.executorLeaseMs === undefined ? null : new Date(Date.now() + scenario.executorLeaseMs) });
+    for (const provider of scenario.providers ?? ["local"]) {
+      await db.insert(environmentLeases).values({ companyId: f.companyId, heartbeatRunId, provider,
+        status: scenario.leaseStatus ?? "released" });
+    }
+    if (scenario.remoteStorage) {
+      await db.update(executionWorkspaces).set({ metadata: { remoteWorkspace: { version: 1 } } })
+        .where(eq(executionWorkspaces.id, f.executionWorkspaceId));
+    }
+    const operation = { companyId: f.companyId, executionWorkspaceId: f.executionWorkspaceId,
+      issueId: f.blockerId, heartbeatRunId };
+    await db.insert(workspaceOperations).values({ ...operation, phase: "worktree_prepare", status: "succeeded",
+      startedAt: new Date("2026-05-23T22:00:00.000Z"), finishedAt: new Date("2026-05-23T22:00:01.000Z") });
+    if (scenario.finalize) {
+      await db.insert(workspaceOperations).values({ ...operation, phase: "workspace_finalize", status: scenario.finalize,
+        startedAt: new Date("2026-05-23T22:05:00.000Z"),
+        finishedAt: scenario.finalize === "failed" ? new Date("2026-05-23T22:05:01.000Z") : null });
+    }
+
+    const pending = scenario.ready ? [] : [f.blockerId];
+    await expect(svc.getDependencyReadiness(f.dependentId)).resolves.toMatchObject({
+      isDependencyReady: scenario.ready, pendingFinalizeBlockerIssueIds: pending });
+    expect((await svc.listWakeableBlockedDependents(f.blockerId)).map(issue => issue.id))
+      .toEqual(scenario.ready ? [f.dependentId] : []);
+    const listed = (await svc.list(f.companyId, { status: "blocked" }) as IssueListRow[]).find(issue => issue.id === f.dependentId);
+    expect(listed?.blockerAttention?.pendingFinalizeBlockerIssueIds ?? []).toEqual(pending);
+  });
 
   it("reports dependency readiness for blocked issue chains", async () => {
     const companyId = randomUUID();

@@ -29,6 +29,7 @@ import {
   issueComments,
   issueDocuments,
   issuePlanDecompositions,
+  issueRelations,
   issues,
   projects,
   projectWorkspaces,
@@ -40,6 +41,7 @@ import {
 } from "./helpers/embedded-postgres.js";
 import { drainHeartbeatRunsToQuiescence } from "./helpers/drain-heartbeat-runs.js";
 import { heartbeatService } from "../services/heartbeat.ts";
+import { DELIVERY_QUEUES, subscribeDeliveryWork } from "../services/delivery-work-notifications.ts";
 import { instanceSettingsService } from "../services/instance-settings.ts";
 
 const execFileAsync = promisify(execFile);
@@ -303,6 +305,7 @@ describeEmbeddedPostgres("heartbeat workspace finalization branch guard", () => 
     await db.delete(workspaceOperations);
     await deleteHeartbeatRowsAfterActivityLogDrains(db);
     await db.delete(issueComments);
+    await db.delete(issueRelations);
     await db.delete(issues);
     await db.delete(executionWorkspaces);
     await db.delete(projectWorkspaces);
@@ -477,6 +480,114 @@ describeEmbeddedPostgres("heartbeat workspace finalization branch guard", () => 
     });
     expect(recordedBranch).not.toBe(publishBranch);
   }, 20_000);
+
+  async function seedDependentSharingWorktree(companyId: string, projectId: string, projectWorkspaceId: string,
+    agentId: string, blockerId: string) {
+    const [dependent] = await db.insert(issues).values({
+      companyId,
+      projectId,
+      projectWorkspaceId,
+      title: "Continue after the verification",
+      status: "blocked",
+      priority: "medium",
+      assigneeAgentId: agentId,
+      blockedTransitionAt: new Date(),
+      executionWorkspacePreference: "reuse_existing",
+      executionWorkspaceSettings: { mode: "isolated_workspace" },
+    }).returning();
+    await db.insert(issueRelations).values({ companyId, issueId: blockerId, relatedIssueId: dependent!.id, type: "blocks" });
+    return dependent!.id;
+  }
+
+  async function closeTaskOnDetachedCommit(input: unknown, blockerId: string, dependentId: string) {
+    const workspace = readAdapterWorkspace(input);
+    await runGit(workspace.cwd, ["checkout", "--detach"]);
+    await runGit(workspace.cwd, ["commit", "--amend", "-m", "Commit under verification"]);
+    await db.update(issues).set({ executionWorkspaceId: workspace.executionWorkspaceId }).where(eq(issues.id, dependentId));
+    await db.update(issues).set({ status: "done", completedAt: new Date(), updatedAt: new Date() })
+      .where(eq(issues.id, blockerId));
+    return {
+      exitCode: 0,
+      signal: null,
+      timedOut: false,
+      summary: "Verified a detached commit.",
+      provider: "test",
+      model: "test-model",
+    };
+  }
+
+  const dependencyWakes = (companyId: string) => db.select().from(agentWakeupRequests).where(and(
+    eq(agentWakeupRequests.companyId, companyId),
+    eq(agentWakeupRequests.reason, "issue_blockers_resolved"),
+  ));
+
+  it("wakes a dependent that shares the worktree of a failed run and stops it before the agent starts", async () => {
+    const repoRoot = await createGitRepo();
+    tempRoots.push(repoRoot);
+    const { companyId, projectId, projectWorkspaceId, agentId, issueId } = await seedRunTarget(db, repoRoot);
+    const dependentId = await seedDependentSharingWorktree(companyId, projectId, projectWorkspaceId, agentId, issueId);
+    adapterExecute.mockImplementationOnce((input) => closeTaskOnDetachedCommit(input, issueId, dependentId));
+
+    const heartbeat = heartbeatService(db);
+    const sweeps: Promise<unknown>[] = [];
+    const unsubscribe = subscribeDeliveryWork(db, DELIVERY_QUEUES.resolvedDependencies, () => {
+      sweeps.push(heartbeat.reconcileResolvedDependencyWakes({ companyId }));
+    });
+    try {
+      const run = await wakeIssue(heartbeat, agentId, issueId);
+      const finishedRun = await waitForRunToFinish(heartbeat, run!.id);
+      expect(finishedRun).toMatchObject({ status: "failed", errorCode: "workspace_validation_failed" });
+      expect((await listFinalizeOperations(db, run!.id)).map((operation) => operation.status))
+        .toEqual(["failed", "failed"]);
+      await vi.waitFor(async () => expect(await dependencyWakes(companyId)).toHaveLength(1), { timeout: 15_000, interval: 100 });
+    } finally {
+      unsubscribe();
+      await Promise.all(sweeps);
+    }
+    const [wake] = await dependencyWakes(companyId);
+    expect(wake?.payload).toMatchObject({ issueId: dependentId, blockerIssueIds: [issueId] });
+
+    const dependentRun = await waitForRunToFinish(heartbeat, wake!.runId!);
+    expect(dependentRun).toMatchObject({ status: "failed", errorCode: "workspace_validation_failed" });
+    expect(adapterExecute).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it("keeps a dependent waiting while an interrupted run still settles the shared worktree", async () => {
+    const repoRoot = await createGitRepo();
+    tempRoots.push(repoRoot);
+    const { companyId, projectId, projectWorkspaceId, agentId, issueId } = await seedRunTarget(db, repoRoot);
+    const dependentId = await seedDependentSharingWorktree(companyId, projectId, projectWorkspaceId, agentId, issueId);
+    let finishAdapter!: () => void;
+    const adapterGate = new Promise<void>((resolve) => { finishAdapter = resolve; });
+    let markClosed!: () => void;
+    const closed = new Promise<void>((resolve) => { markClosed = resolve; });
+    adapterExecute.mockImplementationOnce(async (input) => {
+      const result = await closeTaskOnDetachedCommit(input, issueId, dependentId);
+      markClosed();
+      await adapterGate;
+      return result;
+    });
+
+    const heartbeat = heartbeatService(db);
+    const run = await wakeIssue(heartbeat, agentId, issueId);
+    await closed;
+    const shutdown = heartbeat.drainRunningRunsForShutdown("SIGTERM", new Date(), [run!.id]);
+    try {
+      await vi.waitFor(async () => expect((await heartbeat.getRun(run!.id))?.status).toBe("interrupted"),
+        { timeout: 15_000, interval: 50 });
+      const onDeferredDeadline = vi.fn();
+      expect(await heartbeat.reconcileResolvedDependencyWakes({ companyId, onDeferredDeadline }))
+        .toMatchObject({ healed: 0, notReadySkipped: 1 });
+      const executor = await heartbeat.getRun(run!.id);
+      expect(onDeferredDeadline).toHaveBeenCalledWith(executor!.controllerLeaseExpiresAt!.getTime());
+      expect(await dependencyWakes(companyId)).toHaveLength(0);
+    } finally {
+      finishAdapter();
+      await shutdown;
+    }
+    await heartbeat.drainActiveRunExecutions();
+    expect(await heartbeat.reconcileResolvedDependencyWakes({ companyId })).toMatchObject({ healed: 1 });
+  }, 60_000);
 
   it("allows a successful adapter run when the branch transition is recorded before finalization", async () => {
     const repoRoot = await createGitRepo();

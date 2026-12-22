@@ -244,6 +244,17 @@ dependency pass. Recovery finalizes already saved by earlier releases count,
 with no migration. The recovery finalize never counts as a workspace-wide
 save: another task that started work on a shared workspace while the recovery
 waited for sandbox teardown still waits for its own save.
+A done blocker whose latest run has ended and used only the local environment
+has no files to copy back. Its dependents do not wait for a successful finalize,
+even when that run failed, was lost, or left its worktree on another commit. They
+wait until the run's environment lease is released and its controller lease ends,
+because a run can reach a terminal status, for example `interrupted`, while its
+executor still settles the worktree. Each of these releases starts the dependency
+sweep. If the server stops first, the sweep runs again when the controller lease
+expires. The next run that reuses that worktree still verifies its branch before
+it starts.
+A run that used a remote environment, or a workspace with remote storage, keeps
+the wait until its files are saved.
 
 Daytona file export can preserve an already captured workspace archive when the
 guarded download copy runs out of sandbox capacity. It removes partial copies,
