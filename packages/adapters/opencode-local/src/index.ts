@@ -105,6 +105,7 @@ Core fields:
 Operational fields:
 - timeoutSec (number, optional): run timeout in seconds
 - graceSec (number, optional): SIGTERM grace period in seconds
+- backgroundWaitTimeoutSec (number, optional): how long a local run lets OpenCode wait, after the agent's turn ends, for a background shell command that declared no timeout; defaults to 1800, and 0 waits without limit. A command that declared its own timeout gets that timeout. When the wait runs out, CorpForge stops the command's process tree, OpenCode resumes the agent, and the run records the stopped command in resultJson.unmanagedBackgroundTask
 
 Notes:
 - OpenCode supports multiple providers and models. Use \
