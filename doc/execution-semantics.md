@@ -2106,6 +2106,15 @@ An accepted interaction supersedes a continuation park recorded before that acce
 
 This keeps the post-decomposition umbrella (§7) on a real waiting path instead of relying on `parentId` rollup, which §6 does not treat as a dependency.
 
+#### A dependency wait is not a lost run
+
+A run that the dependency gate cancelled with `issue_dependencies_blocked` before it started is a wait, not a failure. This includes a scheduled retry that became due while the blockers were still open.
+
+- while each unresolved blocker can still resolve, stranded-work recovery leaves the `todo` or `in_progress` task as it is. It opens no recovery action, posts no notice, and spends no retry
+- when the last blocker resolves, the normal `issue_blockers_resolved` wake starts the assignee. If that wake was lost, or if the blockers were removed, the stranded-work sweep sends it with the same ready-state key. The spent retry budget of the cancelled run does not stop this new start
+- a cancelled blocker never resolves on its own. If one remains, the task still escalates to the board
+- a reached budget hard stop or an assignee that cannot be invoked keeps its own recovery rules
+
 ### 9.3 Recovery work classes
 
 Status-only operational recovery can update task liveness, clear bad status, record a disposition, or ask for human or manager intervention. Those wakes must carry guard context such as `allowDeliverableWork: false`, `allowDocumentUpdates: false`, and `resumeRequiresNormalModel: true`. The recovery work class does not select or change the agent model.
