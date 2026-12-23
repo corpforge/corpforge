@@ -597,6 +597,7 @@ export interface ServerAdapterModule {
    * rather than reading config.corpforgeRuntimeSkills.
    */
   requiresMaterializedRuntimeSkills?: boolean;
+  localProcessesObservable?: boolean;
   /**
    * Optional: describe how this adapter's runtime command should be launched
    * and provisioned in fresh remote environments such as sandboxes.

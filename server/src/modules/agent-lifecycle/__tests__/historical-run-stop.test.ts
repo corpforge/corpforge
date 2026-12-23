@@ -9,6 +9,7 @@ import { createLifecycleDriver } from "../../../services/agent-lifecycle-driver.
 import { agentExecutionsHaveStopped } from "../../../services/agent-execution-stop.js";
 import { readProcessStartedAt } from "../../../services/hot-restart.js";
 import { PROCESS_IDENTITY_RECORDED } from "../../../services/native-local-process-stop.js";
+import { remoteTerminationReceipt } from "../../../services/remote-execution-termination.js";
 
 const RECORDED_START = new Date("2026-01-01T00:00:00.000Z");
 const FOREIGN_PID = 1_999_999_996;
@@ -208,6 +209,80 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     const agent = await hire();
     await addRun(agent, { status: "cancelled", errorCode: "issue_reassigned", executionStage: "settled",
       resultJson: { executionCancellation: { state: "requested" } } });
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+  }, 30_000);
+
+  const recoveringWorkspace = (patch: Partial<typeof heartbeatRuns.$inferInsert> = {}): Partial<typeof heartbeatRuns.$inferInsert> => ({
+    status: "cancelled", errorCode: "cancelled", executionStage: "settled", controllerBootId: randomUUID(), ...patch,
+    resultJson: { workspaceRestoreFailure: "restore_unsafe_archive",
+      workspaceRestoreRecovery: { schema: "corpforge.workspace-restore-recovery.v1", leaseIds: [] }, ...patch.resultJson },
+  });
+
+  it("waits for a conversation run with a pending workspace recovery and no stop proof", async () => {
+    const agent = await hire();
+    await addRun(agent, recoveringWorkspace());
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+    expect(await pause(agent.id)).toBe("pausing");
+  }, 30_000);
+
+  it("waits for a conversation-continuation run with a pending workspace recovery and no adapter dispatch", async () => {
+    const agent = await hire();
+    await addRun(agent, recoveringWorkspace({
+      runnerProfileJson: {},
+      resultJson: { conversationContinuation: "continue_conversation_v1" },
+    }));
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+    expect(await pause(agent.id)).toBe("pausing");
+  }, 30_000);
+
+  it("finishes a pause when a pending workspace recovery has an acknowledged stop", async () => {
+    const agent = await hire();
+    await addRun(agent, recoveringWorkspace({ resultJson: { executionCancellation: { state: "acknowledged" } } }));
+    expect(await pause(agent.id)).toBe("paused");
+  }, 30_000);
+
+  it("finishes a pause when a pending workspace recovery has a remote termination receipt", async () => {
+    const agent = await hire();
+    const run = await addRun(agent, recoveringWorkspace());
+    const [lease] = await db.insert(environmentLeases).values({ companyId: run.companyId, heartbeatRunId: run.id, provider: "ssh",
+      providerLeaseId: "synthetic-remote", status: "released", releasedAt: RECORDED_START, cleanupStatus: "success" }).returning();
+    expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
+    await db.update(environmentLeases).set({ metadata: { remoteExecutionTermination:
+      remoteTerminationReceipt(lease, { providerLeaseId: lease.providerLeaseId, state: "stopped" }) } }).where(eq(environmentLeases.id, lease.id));
+    expect(await pause(agent.id)).toBe("paused");
+  }, 30_000);
+
+  it.each([
+    ["an unknown adapter", {}],
+    ["a process adapter", { adapterDispatch: { adapterType: "process" } }],
+  ])("finishes a pause after a settled run of %s", async (_label, runnerProfileJson) => {
+    const agent = await hire();
+    await addRun(agent, { ...recoveringWorkspace(), runnerProfileJson });
+    await addRun(agent, { status: "cancelled", errorCode: "cancelled", executionStage: "settled", runnerProfileJson });
+    expect(await pause(agent.id)).toBe("paused");
+  }, 30_000);
+
+  const savedStop = async (agent: typeof agents.$inferSelect, change: Record<string, unknown> = {}) => {
+    const controllerBootId = randomUUID();
+    const run = await addRun(agent, { status: "cancelled", errorCode: "cancelled", executionStage: "settled", controllerBootId });
+    await db.update(heartbeatRuns).set({ legacyProcessSettlement: { schema: "corpforge.legacy-cancelled-execution-stop.v1",
+      runId: run.id, companyId: run.companyId, agentId: run.agentId, runtimeMode: "legacy", targetKind: "local",
+      controllerBootId, status: "cancelled", processRemaining: false, ...change } }).where(eq(heartbeatRuns.id, run.id));
+    return run;
+  };
+
+  it("finishes a pause from a stop receipt saved before a restart", async () => {
+    const agent = await hire();
+    await savedStop(agent);
+    expect(await pause(agent.id)).toBe("paused");
+  }, 30_000);
+
+  it.each([
+    { runId: randomUUID() }, { controllerBootId: randomUUID() }, { agentId: randomUUID() }, { companyId: randomUUID() },
+    { processRemaining: true }, { schema: "corpforge.legacy-process-settlement.v1" },
+  ])("waits when a stop receipt does not match its run: %j", async change => {
+    const agent = await hire();
+    await savedStop(agent, change);
     expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(false);
   }, 30_000);
 });
