@@ -2,7 +2,6 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
@@ -29,6 +28,7 @@ import type {
   AcpxTerminalFailureClassification,
   AcpxTerminalSessionFailure,
 } from "@corpforge/adapter-utils/acpx-engine/execute";
+import { isGeminiTransientNetworkError } from "./parse.js";
 import {
   asNumber,
   asString,
@@ -247,7 +247,7 @@ async function prepareGeminiRemoteManagedHome(
 export function classifyGeminiTerminalSessionFailure(
   failure: AcpxTerminalSessionFailure,
 ): AcpxTerminalFailureClassification | null {
-  return isProviderNetworkFailure([failure.title, failure.details].filter(Boolean).join("\n"))
+  return isGeminiTransientNetworkError([failure.title, failure.details].filter(Boolean).join("\n"), "")
     ? { errorCode: "gemini_network_unavailable", errorFamily: "network_unavailable" }
     : null;
 }

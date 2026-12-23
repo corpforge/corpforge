@@ -262,6 +262,22 @@ describe("parsePiJsonl", () => {
   });
 });
 
+describe("Pi provider error source", () => {
+  const providerFailure = { type: "turn_end", message: { role: "assistant", stopReason: "error", errorMessage: "Connection error." } };
+  const parse = (...events: unknown[]) => parsePiJsonl(events.map((event) => JSON.stringify(event)).join("\n")).providerError;
+
+  it("keeps the model request failure that ended the run", () => {
+    expect(parse(providerFailure)).toBe("Connection error.");
+    expect(parse({ type: "auto_retry_end", success: false, finalError: "fetch failed" })).toBe("fetch failed");
+  });
+
+  it("drops it when the provider recovered or another error came last", () => {
+    expect(parse(providerFailure, { type: "auto_retry_end", success: true })).toBeNull();
+    expect(parse(providerFailure, { type: "turn_end", message: { role: "assistant", stopReason: "stop", content: [] } })).toBeNull();
+    expect(parse(providerFailure, { type: "error", message: "connect ECONNREFUSED 127.0.0.1:5432" })).toBeNull();
+  });
+});
+
 describe("isPiUnknownSessionError", () => {
   it("detects unknown session errors", () => {
     expect(isPiUnknownSessionError("session not found: s_123", "")).toBe(true);

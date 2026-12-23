@@ -2087,7 +2087,7 @@ The same bounded rule applies when the previous heartbeat reported waiting on a 
 
 #### Waiting for the AI provider connection
 
-A run that ends because the computer or the provider's network cannot be reached is not a failed attempt. The adapter reports `errorFamily: "network_unavailable"`. Each adapter owns the detection, and it reads only the errors of its own provider client. Text that the agent or a tool writes about a network error does not count.
+A run that ends because the computer or the provider's network cannot be reached is not a failed attempt. The adapter reports `errorFamily: "network_unavailable"`. Each adapter owns the detection, and it reads only the errors of its own provider client: a provider-specific error event, or an error line that names the provider's client or address. Text that the agent or a tool writes about a network error does not count. An error whose source is unclear is an ordinary failure.
 
 - the task keeps its status, and CorpForge schedules a `provider_connection_wait` retry. The rule is the same for `todo`, `in_progress`, and `in_review`, with or without a pending review participant
 - the delays are 30 seconds, then 1, 2, 5, 10, 15, and 30 minutes. The 30-minute delay repeats until the limit of 29 attempts, which is about 12 hours of waiting
@@ -2095,7 +2095,7 @@ A run that ends because the computer or the provider's network cannot be reached
 - pause, cancellation, budget stops, ownership changes, and approvals are checked when the retry is scheduled and again before it starts
 - the retry is a continuation turn with the existing replay protections. Adapters that need reconciliation before a replay stay held
 - the task says that a network failure cut off the run and when CorpForge tries again. The last progress note is not published as the final response
-- after the last attempt, CorpForge moves the task to `blocked` with a board-owned `provider_unreachable` recovery action. The action asks the board to check the connection and the configured provider address, then retry. A wrong address and an offline computer can return the same error, so both use this limit
+- after the last attempt, CorpForge moves the task to `blocked` with a board-owned `provider_unreachable` recovery action. The action asks the board to check the connection and the configured provider address, then retry. The task and the inbox show the cause and this action next to Retry. A wrong address and an offline computer can return the same error, so both use this limit
 
 #### Deliberate wait is not a lost run
 

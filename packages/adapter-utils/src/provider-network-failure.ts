@@ -6,9 +6,13 @@ const NETWORK_ERROR_TEXT_RE =
 
 const OTHER_SERVICE_RE = /mcp/i;
 
-export function isProviderNetworkFailure(providerError: string | null | undefined): boolean {
+export function isProviderNetworkFailure(
+  providerError: string | null | undefined,
+  providerSignature?: RegExp,
+): boolean {
   return (providerError ?? "")
     .split(/\r?\n/)
     .some((line) =>
-      !OTHER_SERVICE_RE.test(line) && (NETWORK_ERROR_CODE_RE.test(line) || NETWORK_ERROR_TEXT_RE.test(line)));
+      !OTHER_SERVICE_RE.test(line) && (!providerSignature || providerSignature.test(line)) &&
+      (NETWORK_ERROR_CODE_RE.test(line) || NETWORK_ERROR_TEXT_RE.test(line)));
 }

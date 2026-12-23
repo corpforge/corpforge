@@ -687,6 +687,7 @@ describe("gemini_local ACP lane", () => {
   it.each([
     ["request to https://cloudcode-pa.googleapis.com failed, reason: read ECONNRESET", "gemini_network_unavailable", "network_unavailable"],
     ["Invalid tool response", "acpx_turn_failed", undefined],
+    ["connect ECONNREFUSED 127.0.0.1:5432", "acpx_turn_failed", undefined],
   ])("classifies an untyped provider error: %s", async (message, errorCode, errorFamily) => {
     const root = await makeTempRoot("corpforge-gemini-acp-network-");
     const execute = createGeminiAcpExecutor({

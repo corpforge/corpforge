@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { asString, parseObject, parseJson } from "@corpforge/adapter-utils/server-utils";
 import { normalizeCursorStreamLine } from "../shared/stream.js";
 
@@ -195,6 +196,12 @@ export function createCursorJsonlParser() {
       errorMessage,
     };
   };
+}
+
+const CURSOR_PROVIDER_RE = /\bConnectError\b|\bcursor\.sh\b|\bapi\.cursor\.com\b/i;
+
+export function isCursorNetworkError(text: string): boolean {
+  return isProviderNetworkFailure(text, CURSOR_PROVIDER_RE);
 }
 
 export function isCursorUnknownSessionError(stdout: string, stderr: string): boolean {

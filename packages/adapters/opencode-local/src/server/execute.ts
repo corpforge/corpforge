@@ -1,4 +1,3 @@
-import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
 import { createUsageCheckpointLog } from "@corpforge/adapter-utils/usage-checkpoint";
 import fs from "node:fs/promises";
@@ -815,7 +814,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         stderrLine ||
         `OpenCode exited with code ${synthesizedExitCode ?? -1}`;
       const networkUnavailable = !attempt.proc.errorCode && (synthesizedExitCode ?? 0) !== 0 &&
-        isProviderNetworkFailure(fallbackErrorMessage);
+        attempt.parsed.providerNetworkError;
       const modelId = model || null;
 
       return {

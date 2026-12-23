@@ -25,6 +25,11 @@ export const PROVIDER_CONNECTION_WAIT_MESSAGE =
 export const PROVIDER_UNREACHABLE_NEXT_ACTION =
   "Check this computer's network, VPN, proxy and firewall, and the provider address configured for the agent. Then retry the task.";
 
+export const PROVIDER_UNREACHABLE_REASON = "provider_unreachable";
+
+export const PROVIDER_UNREACHABLE_MESSAGE =
+  `CorpForge could not reach the AI provider and has stopped retrying after about 12 hours of attempts. ${PROVIDER_UNREACHABLE_NEXT_ACTION}`;
+
 type ConnectionFailureRun = {
   status?: string | null;
   scheduledRetryReason?: string | null;

@@ -1,4 +1,3 @@
-import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
 import { withWorkspaceRestore } from "@corpforge/adapter-utils/workspace-restore-result";
 import { cancellableSandboxStartup } from "@corpforge/adapter-utils/acpx-engine/startup-cancellation";
@@ -50,7 +49,7 @@ import {
 import { DEFAULT_GROK_LOCAL_MODEL } from "../index.js";
 import { copyBackGrokAuth } from "./grok-auth-copyback.js";
 import { grokHomeHasSession, grokHomeHasUsableAuth, resolveManagedGrokHomeDir, stageGrokHomeForSync } from "./grok-home.js";
-import { isGrokUnknownSessionError, parseGrokJsonl } from "./parse.js";
+import { isGrokNetworkError, isGrokUnknownSessionError, parseGrokJsonl } from "./parse.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -660,7 +659,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         parsedError ||
         stderrLine ||
         `Grok exited with code ${attempt.proc.exitCode ?? -1}`;
-      const networkUnavailable = failed && !attempt.proc.timedOut && isProviderNetworkFailure(fallbackErrorMessage);
+      const networkUnavailable = failed && !attempt.proc.timedOut &&
+        isGrokNetworkError(parsedError || attempt.proc.stderr);
 
       const canFallbackToRuntimeSession = !isRetry && !missingManagedSession;
       const resolvedSessionId = attempt.parsed.sessionId

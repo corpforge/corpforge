@@ -218,6 +218,11 @@ describeEmbeddedPostgres("provider connection wait", () => {
     expect(await f.comments()).toEqual([expect.objectContaining({
       authorType: "system", body: expect.stringContaining("could not reach the AI provider"),
     })]);
+    expect(await taskInterruptionPresentation(db, await f.issue())).toMatchObject({
+      responsibility: "system", state: "failed", canRetry: true, nextRetryAt: null,
+      retryWait: { reason: "provider_unreachable",
+        message: expect.stringMatching(/could not reach the AI provider.*network.*provider address.*retry/i) },
+    });
     await f.sweep();
     expect(mockAdapterExecute).toHaveBeenCalledTimes(1);
   }, 90_000);

@@ -544,3 +544,25 @@ describe("native cleanup quarantine presentation", () => {
       paused: false, approval: false })).toMatchObject({ state: "failed", canRetry: true });
   });
 });
+
+describe("exhausted provider connection wait presentation", () => {
+  const cutOff = { ...run, errorCode: "claude_network_unavailable", resultJson: null };
+  const exhausted = { run: cutOff, agent, paused: false, approval: false, providerUnreachable: true };
+
+  it("names the cause and the board's next step and keeps Retry", () => {
+    expect(projectTaskInterruption(issue, exhausted)).toMatchObject({
+      responsibility: "system", state: "failed", canRetry: true, userAction: null,
+      retryWait: { reason: "provider_unreachable",
+        message: expect.stringMatching(/could not reach the AI provider.*network.*provider address.*retry/i) },
+    });
+  });
+
+  it("keeps the generic failure for other causes and lets gates and new work win", () => {
+    expect(projectTaskInterruption(issue, { ...exhausted, providerUnreachable: false })?.retryWait).toBeUndefined();
+    expect(projectTaskInterruption(issue, { ...exhausted, approval: true }))
+      .toMatchObject({ state: "waiting_for_user", userAction: "approval" });
+    expect(projectTaskInterruption(issue, { ...exhausted, run: { ...cutOff, status: "running" } }))
+      .toMatchObject({ state: "working" });
+    expect(projectTaskInterruption({ ...issue, status: "done" }, exhausted)).toMatchObject({ state: "resolved" });
+  });
+});

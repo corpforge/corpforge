@@ -70,6 +70,12 @@ describe("ordinary task interruption", () => {
     expect(container.textContent).toContain("The last run was cut off by a network failure. Trying again in 10m…");
     expect(container.querySelector("button")?.textContent).toBe("Retry");
   });
+  it("says what the board must do after the provider connection wait ends", async () => {
+    const message = "CorpForge could not reach the AI provider. Check the network, then retry the task.";
+    await render({ ...failed, retryWait: { reason: "provider_unreachable", message } });
+    expect(container.textContent).toContain(message);
+    expect(container.querySelector("button")?.textContent).toBe("Retry");
+  });
   it.each(["working", "resolved"] as const)("does not duplicate the thread indicator for %s", async state => {
     await render({ ...failed, state }); expect(container.textContent).toBe("");
   });

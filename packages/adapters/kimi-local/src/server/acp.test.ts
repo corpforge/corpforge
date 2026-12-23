@@ -69,6 +69,7 @@ describe("classifyKimiTerminalSessionFailure", () => {
 
   it("leaves other failures unclassified", () => {
     expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "Invalid request" })).toBeNull();
+    expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "connect ECONNREFUSED 127.0.0.1:5432" })).toBeNull();
     expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "MCP server github: connect ECONNREFUSED 127.0.0.1:3100" })).toBeNull();
   });
 });

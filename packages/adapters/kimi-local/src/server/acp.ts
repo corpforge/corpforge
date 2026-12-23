@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
@@ -25,6 +24,7 @@ import type {
   AcpxTerminalFailureClassification,
   AcpxTerminalSessionFailure,
 } from "@corpforge/adapter-utils/acpx-engine/execute";
+import { isKimiTransientNetworkError } from "./parse.js";
 import {
   asNumber,
   asString,
@@ -140,7 +140,7 @@ export function buildKimiAcpConfig(config: Record<string, unknown>): Record<stri
 export function classifyKimiTerminalSessionFailure(
   failure: AcpxTerminalSessionFailure,
 ): AcpxTerminalFailureClassification | null {
-  return isProviderNetworkFailure([failure.title, failure.details].filter(Boolean).join("\n"))
+  return isKimiTransientNetworkError([failure.title, failure.details].filter(Boolean).join("\n"), "")
     ? { errorCode: "kimi_network_unavailable", errorFamily: "network_unavailable" }
     : null;
 }

@@ -480,7 +480,8 @@ export function FailedRunInboxRow({
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               {!interruption && <StatusBadge status={run.status} />}
               {linkedAgentName && issue ? <span>{linkedAgentName}</span> : null}
-              <span className="truncate max-w-(--sz-300px)">{displayError}</span>
+              <span className={interruption?.state === "failed" && interruption.retryWait
+                ? "min-w-0 break-words" : "truncate max-w-(--sz-300px)"}>{displayError}</span>
               <span>{timeAgo(run.createdAt)}</span>
             </span>
           </span>

@@ -841,7 +841,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const effectiveExitCode = (rawExitCode ?? 0) === 0 && parsedError ? 1 : rawExitCode;
       const fallbackErrorMessage = parsedError || stderrLine || `Pi exited with code ${rawExitCode ?? -1}`;
       const networkUnavailable = !attempt.proc.errorCode && (effectiveExitCode ?? 0) !== 0 &&
-        isProviderNetworkFailure(fallbackErrorMessage);
+        isProviderNetworkFailure(attempt.parsed.providerError);
 
       return {
         exitCode: effectiveExitCode,

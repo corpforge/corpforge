@@ -431,9 +431,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? proc.errorCode
       : failed && isKiroAuthRequiredError(failureText)
         ? "kiro_auth_required"
-        : failed && !proc.timedOut && isKiroNetworkError(
-            parsed.errorMessage ? `${parsed.errorType ?? ""}\n${parsed.errorMessage}` : proc.stderr,
-          )
+        : failed && !proc.timedOut && isKiroNetworkError(parsed.errorMessage ?? proc.stderr, parsed.errorType)
           ? "kiro_network_unavailable"
           : null;
     // A retry starts fresh: never fall back to the session that could not load.
