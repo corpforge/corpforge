@@ -706,6 +706,20 @@ describe.skipIf(!support.supported && !process.env.CORPFORGE_TEST_DATABASE_URL)(
     expect(f.deps.finalizeAgentStatus).not.toHaveBeenCalled();
   });
 
+  it("keeps the stopped background command and its session when a shutdown interrupted the run", async () => {
+    const f = await fixture();
+    const stopped = { kind: "acp_background_command_stopped", stopped: true, jobs: [{ id: "a", command: "pnpm test", outputTail: "progress 1" }] };
+    await db.update(heartbeatRuns).set({ status: "interrupted", errorCode: "server_shutdown_interrupted", resultJson: { stopReason: "interrupted" } })
+      .where(eq(heartbeatRuns.id, f.run.id));
+    f.controller.abort(new Error("Interrupted by graceful server shutdown (SIGTERM)"));
+    await f.completion.completeRun({ ...f.input, adapterResult: { ...f.input.adapterResult, exitCode: 1,
+      summary: "The background command was stopped.", resultJson: { status: "cancelled", unmanagedBackgroundTask: stopped } } });
+    expect(await read(f.run.id)).toMatchObject({ status: "interrupted", errorCode: "server_shutdown_interrupted",
+      resultJson: { stopReason: "interrupted", unmanagedBackgroundTask: stopped, summary: "The background command was stopped." } });
+    expect((await f.deps.getTaskSession(f.agent.companyId, f.agent.id, f.agent.adapterType, "completion-task"))?.sessionDisplayId).toBe("provider-session");
+    expect(f.deps.releaseIssueExecutionAndPromote).not.toHaveBeenCalled();
+  });
+
   it("retains native completion metadata when reconciliation already committed the same terminal status", async () => {
     const finishedAt = new Date("2026-10-09T12:00:00Z");
     const f = await fixture({ runtimeMode: "native", status: "succeeded", finishedAt, resultJson: { durable: "accepted" }, usageJson: { durableReceipt: "native" } });
