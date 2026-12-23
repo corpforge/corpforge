@@ -10,7 +10,6 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
 import { createPluginWorkerManager, type PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { createPluginJobScheduler } from "../services/plugin-job-scheduler.js";
@@ -23,7 +22,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql, inArray } from "drizzle-orm";
 import { agents, companies, heartbeatRuns, plugins, pluginJobs, pluginJobRuns, pluginState, providerTraceRecords, issues, issueWatchdogs, issueThreadInteractions, toolApplications, toolConnections, connectionGrants, companySecrets, companySecretVersions, routines, routineTriggers,
   applyPendingMigrations, createDb, type Db } from "@corpforge/db";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { readIdleDeadlineProof } from "../services/idle-deadline-proof.js";
@@ -37,21 +36,96 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
 (support.supported ? describe : describe.skip)("durable domain deadline snapshot with PostgreSQL", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: Db;
+  let dbClosed = false;
   let directory: string;
+  type ActiveTest = {
+    controller: AbortController;
+    settled: boolean;
+    pending: Promise<void>;
+  };
+  let activeTest: ActiveTest | undefined;
+  const createTestDb = (maxConnections = 4) =>
+    createDb(external ?? temporary!.connectionString, { maxConnections, idleTimeoutSeconds: 0, maxLifetimeSeconds: 0 });
+  const openDb = () => {
+    db = createTestDb();
+    dbClosed = false;
+    return db;
+  };
+  const closeDb = async () => {
+    if (!db || dbClosed) return;
+    dbClosed = true;
+    await db.$client.end({ timeout: 1 });
+  };
+  const settleActiveTest = async () => {
+    const current = activeTest;
+    activeTest = undefined;
+    if (!current) return;
+    current.controller.abort();
+    if (current.settled) return;
+    const admin = createTestDb(1);
+    try {
+      const deadline = Date.now() + 10_000;
+      while (!current.settled && Date.now() < deadline) {
+        await admin.execute(sql`
+          SELECT pg_cancel_backend(pid)
+          FROM pg_stat_activity
+          WHERE datname = current_database()
+            AND usename = current_user
+            AND pid <> pg_backend_pid()
+            AND state <> 'idle'
+        `);
+        await Promise.race([current.pending, delay(50)]);
+      }
+    } finally {
+      await admin.$client.end({ timeout: 1 });
+    }
+  };
+  const resetDatabase = async () => {
+    if (dbClosed || !db) openDb();
+    const rows = await db.execute<{ dirty: boolean }>(
+      sql`SELECT EXISTS (SELECT 1 FROM companies) OR EXISTS (SELECT 1 FROM plugins) AS dirty`,
+    );
+    if (!rows[0]?.dirty) return;
+    await db.transaction(async tx => {
+      await tx.execute(sql`SET LOCAL client_min_messages = warning`);
+      await tx.execute(sql`TRUNCATE TABLE companies, plugins CASCADE`);
+    });
+  };
+  const runIsolated = <T>(body: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+    const controller = new AbortController();
+    const state: ActiveTest = { controller, settled: false, pending: Promise.resolve() };
+    const run = (async () => {
+      try {
+        return await body(controller.signal);
+      } finally {
+        state.settled = true;
+      }
+    })();
+    state.pending = run.then(() => undefined, () => undefined);
+    activeTest = state;
+    return run;
+  };
   beforeAll(async () => {
     if (external) await applyPendingMigrations(external);
     else temporary = await startEmbeddedPostgresTestDatabase("idle-domain-deadlines-");
-    db = createDb(external ?? temporary!.connectionString, { maxConnections: 4, idleTimeoutSeconds: 0, maxLifetimeSeconds: 0 });
+    openDb();
     directory = await fs.mkdtemp(path.join(os.tmpdir(), "idle-deadline-producers-"));
     vi.stubEnv("CORPFORGE_CONFIG", path.join(directory, "config.json"));
     vi.stubEnv("PROVIDER_TRACE_BASE_PATH", path.join(directory, "traces"));
     vi.stubEnv("CORPFORGE_STORAGE_PROVIDER", "local_disk");
     vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "d".repeat(64));
   }, 60_000);
-  afterAll(async () => { vi.useRealTimers(); vi.unstubAllEnvs(); await db?.$client.end({ timeout: 1 }); await temporary?.cleanup();
+  afterEach(async () => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    stopTaskDrain();
+    await settleActiveTest();
+    await resetDatabase();
+  }, 30_000);
+  afterAll(async () => { vi.useRealTimers(); vi.unstubAllEnvs(); await closeDb(); await temporary?.cleanup();
     if (directory) await fs.rm(directory, { recursive: true, force: true }); });
 
-  it.each(["routines", "issues"] as const)("marks overflowed %s incomplete under the negotiated deadline catalog", async family => {
+  it.each(["routines", "issues"] as const)("marks overflowed %s incomplete under the negotiated deadline catalog", family => runIsolated(async signal => {
     const now = Date.now(), companyId = randomUUID(), agentId = randomUUID(), ownerId = randomUUID();
     const capability = { deadlineCatalog: "domain_deadlines_v1" } as VerifiedIdleCapabilities;
     const read = () => readIdleSleepSafety(db, () => ({ ownerId, draining: true,
@@ -59,66 +133,119 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       () => now, ownerId, async () => "none", undefined, undefined, true, true,
       { deadlineCapability: capability, collectDiagnostics: true });
     const reason = `${family}.schedule`;
-    const ids = Array.from({ length: 10_001 }, () => randomUUID());
-    const insert = async (batch: string[]) => {
-      if (family === "routines") {
-        await db.insert(routines).values(batch.map(id => ({ id, companyId, title: "Future routine",
-          status: "active", assigneeAgentId: agentId })));
-        await db.insert(routineTriggers).values(batch.map(id => ({ id, routineId: id, companyId,
-          kind: "schedule", cronExpression: "*/15 * * * *", timezone: "UTC", nextRunAt: new Date(now + 600_000),
-          enabled: true, archived: false, setupPending: false })));
-      } else {
-        await db.insert(issues).values(batch.map(id => ({ id, companyId, title: "Passive backlog", status: "backlog" })));
-      }
-    };
+    const firstId = randomUUID(), overflowId = randomUUID();
+    const nextRunAt = new Date(now + 600_000);
     await db.insert(companies).values({ id: companyId, name: "Deadline overflow", issuePrefix: `O${companyId.slice(0, 6)}` });
-    try {
-      await db.insert(agents).values({ id: agentId, companyId, name: "On-demand worker", role: "engineer",
-        status: "idle", adapterType: "process" });
-      for (let offset = 0; offset < 10_000; offset += 500) await insert(ids.slice(offset, Math.min(offset + 500, 10_000)));
-      const atLimit = await read();
-      expect(atLimit).toMatchObject({ version: 3, backgroundWork: "none", diagnostics: { complete: true },
-        deadlineProof: { catalog: "domain_deadlines_v1" } });
-      expect(atLimit.diagnostics?.checks).toContainEqual({ reason, state: "none" });
-      if (family === "routines") expect(atLimit.scheduledWake?.nextWakeAt).toBe(new Date(now + 600_000).toISOString());
-      else expect(atLimit.scheduledWake).toBeUndefined();
-
-      await insert([ids[10_000]!]);
-      const [rowCount] = await db.select({ count: sql<number>`count(*)::integer` })
-        .from(family === "routines" ? routines : issues).where(eq(family === "routines" ? routines.companyId : issues.companyId, companyId));
-      expect(rowCount?.count).toBe(10_001);
-      if (family === "routines") {
-        const [triggers] = await db.select({ count: sql<number>`count(*)::integer` }).from(routineTriggers)
-          .where(eq(routineTriggers.companyId, companyId));
-        expect(triggers?.count).toBe(10_001);
-      }
-      const overflowed = await read();
-      expect(overflowed.backgroundWork).not.toBe("none");
-      expect(overflowed.diagnostics?.complete).toBe(false);
-      expect(overflowed.diagnostics?.checks).toContainEqual({ reason, state: "unknown" });
-      expect(overflowed.deadlineProof).toBeUndefined();
-      expect(overflowed.scheduledWake).toBeUndefined();
-
-      if (family === "routines") {
-        await db.delete(routines).where(eq(routines.id, ids[10_000]!));
-        await db.update(routineTriggers).set({ nextRunAt: new Date(now - 1) }).where(eq(routineTriggers.id, ids[0]!));
-      } else {
-        await db.delete(issues).where(eq(issues.id, ids[10_000]!));
-        await db.update(issues).set({ status: "in_progress", assigneeAgentId: agentId }).where(eq(issues.id, ids[0]!));
-      }
-      const blocked = await read();
-      expect(blocked.backgroundWork).not.toBe("none");
-      expect(blocked.diagnostics?.complete).toBe(true);
-      expect(blocked.diagnostics?.checks).toContainEqual({ reason, state: "present" });
-      expect(blocked.deadlineProof).toBeUndefined();
-      expect(blocked.scheduledWake).toBeUndefined();
-    } finally {
-      await db.delete(routines).where(eq(routines.companyId, companyId));
-      await db.delete(issues).where(eq(issues.companyId, companyId));
-      await db.delete(agents).where(eq(agents.companyId, companyId));
-      await db.delete(companies).where(eq(companies.id, companyId));
+    if (signal.aborted) return;
+    await db.insert(agents).values({ id: agentId, companyId, name: "On-demand worker", role: "engineer",
+      status: "idle", adapterType: "process" });
+    if (signal.aborted) return;
+    if (family === "routines") {
+      await db.execute(sql`
+        WITH inserted AS (
+          INSERT INTO routines (id, company_id, title, status, assignee_agent_id)
+          SELECT CASE WHEN n = 1 THEN ${firstId}::uuid ELSE gen_random_uuid() END,
+            ${companyId}::uuid, 'Future routine', 'active', ${agentId}::uuid
+          FROM generate_series(1, 10000) AS n
+          RETURNING id
+        )
+        INSERT INTO routine_triggers (id, routine_id, company_id, kind, cron_expression, timezone, next_run_at, enabled, archived, setup_pending)
+        SELECT id, id, ${companyId}::uuid, 'schedule', '*/15 * * * *', 'UTC', ${nextRunAt.toISOString()}::timestamptz, true, false, false
+        FROM inserted
+      `);
+    } else {
+      await db.execute(sql`
+        INSERT INTO issues (id, company_id, title, status)
+        SELECT CASE WHEN n = 1 THEN ${firstId}::uuid ELSE gen_random_uuid() END,
+          ${companyId}::uuid, 'Passive backlog', 'backlog'
+        FROM generate_series(1, 10000) AS n
+      `);
     }
-  }, 30_000);
+    if (signal.aborted) return;
+    const atLimit = await read();
+    if (signal.aborted) return;
+    expect(atLimit).toMatchObject({ version: 3, backgroundWork: "none", diagnostics: { complete: true },
+      deadlineProof: { catalog: "domain_deadlines_v1" } });
+    expect(atLimit.diagnostics?.checks).toContainEqual({ reason, state: "none" });
+    if (family === "routines") expect(atLimit.scheduledWake?.nextWakeAt).toBe(nextRunAt.toISOString());
+    else expect(atLimit.scheduledWake).toBeUndefined();
+
+    if (family === "routines") {
+      await db.insert(routines).values({ id: overflowId, companyId, title: "Future routine", status: "active", assigneeAgentId: agentId });
+      await db.insert(routineTriggers).values({ id: overflowId, routineId: overflowId, companyId,
+        kind: "schedule", cronExpression: "*/15 * * * *", timezone: "UTC", nextRunAt,
+        enabled: true, archived: false, setupPending: false });
+    } else {
+      await db.insert(issues).values({ id: overflowId, companyId, title: "Passive backlog", status: "backlog" });
+    }
+    if (signal.aborted) return;
+    const [rowCount] = await db.select({ count: sql<number>`count(*)::integer` })
+      .from(family === "routines" ? routines : issues).where(eq(family === "routines" ? routines.companyId : issues.companyId, companyId));
+    expect(rowCount?.count).toBe(10_001);
+    if (family === "routines") {
+      const [triggers] = await db.select({ count: sql<number>`count(*)::integer` }).from(routineTriggers)
+        .where(eq(routineTriggers.companyId, companyId));
+      expect(triggers?.count).toBe(10_001);
+    }
+    const overflowed = await read();
+    if (signal.aborted) return;
+    expect(overflowed.backgroundWork).not.toBe("none");
+    expect(overflowed.diagnostics?.complete).toBe(false);
+    expect(overflowed.diagnostics?.checks).toContainEqual({ reason, state: "unknown" });
+    expect(overflowed.deadlineProof).toBeUndefined();
+    expect(overflowed.scheduledWake).toBeUndefined();
+
+    if (family === "routines") {
+      await db.delete(routines).where(eq(routines.id, overflowId));
+      await db.update(routineTriggers).set({ nextRunAt: new Date(now - 1) }).where(eq(routineTriggers.id, firstId));
+    } else {
+      await db.delete(issues).where(eq(issues.id, overflowId));
+      await db.update(issues).set({ status: "in_progress", assigneeAgentId: agentId }).where(eq(issues.id, firstId));
+    }
+    if (signal.aborted) return;
+    const blocked = await read();
+    if (signal.aborted) return;
+    expect(blocked.backgroundWork).not.toBe("none");
+    expect(blocked.diagnostics?.complete).toBe(true);
+    expect(blocked.diagnostics?.checks).toContainEqual({ reason, state: "present" });
+    expect(blocked.deadlineProof).toBeUndefined();
+    expect(blocked.scheduledWake).toBeUndefined();
+  }), 30_000);
+
+  it("isolates subsequent deadline snapshots when an earlier test aborts mid-query", async () => {
+    const now = Date.now(), companyId = randomUUID(), agentId = randomUUID(), ownerId = randomUUID();
+    const capability = { deadlineCatalog: "domain_deadlines_v1" } as VerifiedIdleCapabilities;
+    let ranAfterAbort = false;
+    let queryStarted!: () => void;
+    const started = new Promise<void>(resolve => { queryStarted = resolve; });
+    const interrupted = runIsolated(async signal => {
+      await db.insert(companies).values({ id: companyId, name: "Aborted fixture", issuePrefix: `A${companyId.slice(0, 6)}` });
+      await db.insert(agents).values({ id: agentId, companyId, name: "Aborted worker", role: "engineer", status: "idle", adapterType: "process" });
+      await db.insert(issues).values({ id: randomUUID(), companyId, title: "Leftover work", status: "in_progress", assigneeAgentId: agentId });
+      queryStarted();
+      try {
+        await db.execute(sql`SELECT pg_sleep(30)`);
+      } catch (error) {
+        if (!signal.aborted) throw error;
+      }
+      if (signal.aborted) return;
+      ranAfterAbort = true;
+      await db.insert(companies).values({ id: randomUUID(), name: "Should not run", issuePrefix: "SN1234" });
+    });
+    await started;
+    await delay(50);
+    const cancelStarted = Date.now();
+    await settleActiveTest();
+    expect(Date.now() - cancelStarted).toBeLessThan(5_000);
+    await interrupted;
+    await resetDatabase();
+    expect(ranAfterAbort).toBe(false);
+    const report = await readIdleSleepSafety(db, () => ({ ownerId, draining: true,
+      startedAt: new Date(now - 1000), expiresAt: new Date(now + 300_000), activeRuns: 0, pendingWakes: 0 }),
+      () => now, ownerId, async () => "none", undefined, undefined, true, true,
+      { deadlineCapability: capability });
+    expect(report).toMatchObject({ version: 3, backgroundWork: "none", deadlineProof: { catalog: "domain_deadlines_v1" } });
+  }, 15_000);
 
   it.each([
     ["2099-01-01T12:00:00.000Z", "2099-01-02T00:00:00.000Z"],
@@ -172,8 +299,8 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     expect(initial.blocked).toBe(false);
     expect(initial.scheduledWake?.nextWakeAt).toBe(new Date(now + 600_000).toISOString());
     expect((await db.select().from(agents).where(eq(agents.id, agentId)))[0].lastHeartbeatAt?.getTime()).toBe(now);
-    await db.$client.end({ timeout: 1 });
-    db = createDb(external ?? temporary!.connectionString, { maxConnections: 4, idleTimeoutSeconds: 0, maxLifetimeSeconds: 0 });
+    await closeDb();
+    openDb();
     expect((await read()).scheduledWake).toEqual(initial.scheduledWake);
     await db.update(agents).set({ runtimeConfig: { heartbeat: { enabled: true, intervalSec: 450 } } }).where(eq(agents.id, agentId));
     const earlier = await read();
@@ -252,7 +379,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     try {
       await manager.startWorker(pluginId, { manifest, apiVersion: 1, config: {}, instanceInfo: { instanceId: "fixture", hostVersion: "1.0.0" },
         entrypointPath: fileURLToPath(new URL("./fixtures/plugin-worker-deadline.cjs", import.meta.url)),
-        execArgv: ["--import", createRequire(import.meta.url).resolve("tsx")],
+        execArgv: ["--import", import.meta.resolve("tsx")],
         hostHandlers: { "state.set": async input => {
           if (input.scopeKind !== "instance") throw new Error("Fixture job must publish instance-scoped state");
           await state.set(pluginId, { ...input, scopeKind: "instance" });
