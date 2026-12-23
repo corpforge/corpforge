@@ -44,4 +44,20 @@ describe("run-event JSONB payload codec", () => {
       expect(decodeRunEventPayload(encodeRunEventPayload(payload))).toEqual(payload);
     }
   });
+
+  it("round-trips lone surrogates in values and keys without sending invalid escapes to PostgreSQL", () => {
+    const loneHigh = "🚀".slice(0, 1);
+    const loneLow = "🚀".slice(1);
+    const payload = {
+      output: `half:${loneHigh}:${loneLow}:full:🚀`,
+      [`${loneHigh}key`]: "a",
+      literal: "\\ud83d",
+    };
+    const encoded = encodeRunEventPayload(payload);
+    expect(encoded).not.toMatch(/(?<!\\)\\u[dD][89a-fA-F][0-9a-fA-F]{2}/);
+    const stored = JSON.parse(encoded);
+    expect(stored.output).toBe("half:\\ud83d:\\ude80:full:🚀");
+    expect(decodeRunEventPayload(encoded)).toEqual(payload);
+    expect(decodeRunEventPayload(stored)).toEqual(payload);
+  });
 });

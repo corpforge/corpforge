@@ -35,6 +35,7 @@ import {
 import { CONFIGURATION_INCOMPLETE_FAILURE_CODE } from "./run-preparation.js";
 import { WORKSPACE_VALIDATION_FAILURE_CODE } from "./workspaces.js";
 import { boundHeartbeatRunEventPayloadForStorage } from "./run-log.js";
+import { sanitizePostgresText } from "./run-output-sanitization.js";
 import { preserveWorkspaceRestoreRecoveryMetadata } from "../workspace-restore-recovery-state.js";
 import { pendingNativeWorkspaceFinalizationCondition } from "../native-runtime/native-workspace-finalization-state.js";
 import { activeIssueInteractionCondition } from "../issue-question-context.js";
@@ -2217,9 +2218,12 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
   ) {
     const eventAt = new Date();
     const currentUserRedactionOptions = await getCurrentUserRedactionOptions();
+    const sanitizedEventType = sanitizePostgresText(event.eventType);
     const sanitizedMessage = event.message
-      ? redactSensitiveText(
-          redactCurrentUserText(event.message, currentUserRedactionOptions),
+      ? sanitizePostgresText(
+          redactSensitiveText(
+            redactCurrentUserText(event.message, currentUserRedactionOptions),
+          ),
         )
       : event.message;
     const boundedPayload = event.payload
@@ -2236,7 +2240,7 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
       : secretSanitizedPayload;
     const issueId = readRuntimeStatusIssueIdCandidate(run) ?? null;
     const progress = buildRunEventRuntimeProgress({
-      eventType: event.eventType,
+      eventType: sanitizedEventType,
       message: sanitizedMessage ?? null,
       payload: sanitizedPayload ?? null,
       at: eventAt,
@@ -2245,7 +2249,7 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
       companyId: run.companyId,
       runId: run.id,
       agentId: run.agentId,
-      eventType: event.eventType,
+      eventType: sanitizedEventType,
       stream: event.stream,
       level: event.level,
       color: event.color,
@@ -2264,7 +2268,7 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
         agentId: run.agentId,
         issueId,
         seq,
-        eventType: event.eventType,
+        eventType: sanitizedEventType,
         stream: event.stream ?? null,
         level: event.level ?? null,
         color: event.color ?? null,
