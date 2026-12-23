@@ -11,11 +11,11 @@ afterEach(cleanupBackgroundCommandRuns, 30_000);
 it("keeps the run open until a background command ends and gives the agent its result", async () => {
   const harness = await setup((request, index) =>
     index === 0 ? background(harness.command(4))
-      : request.lastMessage.includes("completed (exit code 0)") ? { text: "The checks passed." }
+      : request.newInput.includes("completed (exit code 0)") ? { text: "The checks passed." }
         : { text: "I will wait for the checks." });
   const result = await harness.run();
   expect(result, harness.logs.join("")).toMatchObject({ exitCode: 0, summary: "The checks passed." });
-  expect(harness.api.requests.at(-1)?.lastMessage).toContain("completed (exit code 0)");
+  expect(harness.api.requests.at(-1)?.newInput).toContain("completed (exit code 0)");
   expect(result.resultJson?.unmanagedBackgroundTask).toBeUndefined();
   expect(result.usage).toMatchObject({ inputTokens: 30, outputTokens: 15 });
   expect(harness.logs.join("")).toMatch(/Waiting for background command .*beat\.cjs.* until \d{4}-\d\d-\d\dT/);
@@ -25,7 +25,7 @@ it("accepts a declared timeout of more than two hours", async () => {
   const declaredMs = 3 * 60 * 60_000;
   const harness = await setup((request, index) =>
     index === 0 ? background(harness.command(1), { timeout: declaredMs })
-      : request.lastMessage.includes("completed (exit code 0)") ? { text: "The checks passed." }
+      : request.newInput.includes("completed (exit code 0)") ? { text: "The checks passed." }
         : { text: "I will wait for the checks." });
   const startedAt = Date.now();
   const result = await harness.run();
@@ -48,7 +48,7 @@ it("records a command that reached its time limit and tells the next turn", asyn
     runId: "next-run",
     runtime: { sessionParams: sessionCodec.serialize(result.sessionParams ?? null) } as never,
   });
-  const nextPrompt = harness.api.requests.at(-1)?.lastMessage;
+  const nextPrompt = harness.api.requests.at(-1)?.newInput;
   expect(nextPrompt).toContain("was stopped after");
   expect(nextPrompt).toContain("beat.cjs");
   expect(nextPrompt).toContain("progress 1");

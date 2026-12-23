@@ -7,7 +7,7 @@ export type FakeModelStep =
   | { error: string };
 
 export interface FakeModelRequest {
-  lastMessage: string;
+  newInput: string;
   body: string;
   tools: Array<{ name: string }>;
 }
@@ -27,14 +27,16 @@ export async function startFakeAnthropicApi(
       }
       const parsed = JSON.parse(body) as {
         model: string;
-        messages: Array<{ content: unknown }>;
+        messages: Array<{ role: string; content: unknown }>;
         tools?: Array<{ name: string }>;
       };
       const tools = parsed.tools ?? [];
       let step: FakeModelStep = { text: "ok" };
       let index = 0;
       if (tools.some((tool) => tool.name === "Bash")) {
-        const request = { lastMessage: JSON.stringify(parsed.messages.at(-1)?.content), body, tools };
+        const lastAssistant = parsed.messages.findLastIndex((message) => message.role === "assistant");
+        const newInput = parsed.messages.slice(lastAssistant + 1).map((message) => message.content);
+        const request = { newInput: JSON.stringify(newInput), body, tools };
         index = requests.push(request);
         step = respond(request, index - 1);
       }
