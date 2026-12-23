@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -14,7 +14,10 @@ import { agentExecutionsHaveStopped } from "../services/agent-execution-stop.js"
 import { createLifecycleDriver } from "../services/agent-lifecycle-driver.js";
 import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent-lifecycle.js";
 import { heartbeatService } from "../services/heartbeat.js";
+import * as processSnapshot from "../services/windows-process-snapshot.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
+
+vi.mock("../services/windows-process-snapshot.js", { spy: true });
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
 if (!recoveryPostgresSupport.supported) console.warn(`Skipping adapter entry cancellation tests: ${recoveryPostgresSupport.reason}`);
@@ -35,6 +38,7 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
   let entered: (runId: string) => void = () => undefined;
   let release: () => void = () => undefined;
   let finish: Execute;
+  let backgroundCommand: string;
 
   function register(localProcessesObservable: boolean) {
     registerServerAdapter({
@@ -54,6 +58,18 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
     db = createDb(temporary.connectionString);
     home = await mkdtemp(path.join(tmpdir(), "corpforge-adapter-entry-"));
     process.env.CORPFORGE_HOME = home;
+    backgroundCommand = path.join(home, "background-command.cjs");
+    await writeFile(backgroundCommand, `
+      const { spawn } = require("node:child_process");
+      const { existsSync, writeFileSync } = require("node:fs");
+      const [output, depth] = process.argv.slice(2);
+      if (depth === "0") {
+        setTimeout(() => undefined, 120000);
+        writeFileSync(output, String(process.pid));
+      } else {
+        spawn(process.execPath, [__filename, output, String(depth - 1)], { stdio: "ignore", detached: process.platform === "win32" }).unref();
+        const poll = setInterval(() => { if (existsSync(output)) clearInterval(poll); }, 20);
+      }`);
     heartbeat = heartbeatService(db);
     work = configureAgentLifecycle(db, { requiredPluginIds: async () => [], runPlugin: async () => "complete",
       runHost: createLifecycleDriver(db, {} as never).runHost }, () => lifecycleEnabled);
@@ -132,6 +148,7 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
     }, { timeout: 15_000, interval: 250 });
   }
 
+  const keepAlive = ["-e", "setTimeout(() => undefined, 120000)"];
   const failBeforeLaunch: Execute = async () => { throw new Error("command is not executable"); };
   const failAfterFinishedProbe: Execute = async () => {
     await promisify(execFile)(process.execPath, ["-e", ""]);
@@ -143,10 +160,34 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
   };
   const declareNoProviderWork: Execute = async () => ({ exitCode: 1, signal: null, timedOut: false,
     errorMessage: "engine unavailable", executionRecovery: { kind: "bootstrap", providerWorkStarted: false } });
+  const failAfterTimedOutProbe: Execute = async () => {
+    await promisify(execFile)(process.execPath, keepAlive, { timeout: 200 });
+    throw new Error("unreachable");
+  };
+  const failAfterTimedOutOwnGroupProbe: Execute = async input => {
+    const result = await runChildProcess(`${input.runId}-probe`, process.execPath, keepAlive, { cwd: home, env: {}, timeoutSec: 0.2,
+      graceSec: 1, onLog: async () => undefined });
+    expect(result.timedOut).toBe(true);
+    throw new Error("the version probe timed out");
+  };
+  const probeInOwnGroup = (runId: string, args: string[]) => runChildProcess(`${runId}-probe`, process.execPath, args, {
+    cwd: home, env: {}, timeoutSec: 0, graceSec: 1, onLog: async () => undefined });
+  const failAfterOwnGroupProbe: Execute = async input => {
+    await probeInOwnGroup(input.runId, ["-e", ""]);
+    throw new Error("the version probe rejected this command");
+  };
+  let survivorPid = 0;
+  const leaveBackgroundProcess = (depth: number): Execute => async input => {
+    const output = path.join(home, `background-${randomUUID()}`);
+    const { exitCode } = await probeInOwnGroup(input.runId, [backgroundCommand, output, String(depth)]);
+    expect(exitCode).toBe(0);
+    survivorPid = Number(await readFile(output, "utf8"));
+    childPids.add(survivorPid);
+    throw new Error("the probe left a background process");
+  };
   const acknowledgeLate: Execute = async () => ({ exitCode: null, signal: null, timedOut: false, errorCode: "late_code",
     errorMessage: "late message", resultJson: { lateOutput: true,
       executionCancellation: { state: "acknowledged", acknowledgedAt: "2026-01-01T00:00:00.000Z", forced: false } } });
-  const keepAlive = ["-e", "setTimeout(() => undefined, 120000)"];
   const failWithLiveUnreportedProcess: Execute = async () => {
     children.add(spawn(process.execPath, keepAlive, { stdio: "ignore" }));
     throw new Error("failed after an unreported launch");
@@ -171,7 +212,8 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
 
   it.each([
     ["the adapter fails before it launches a process", failBeforeLaunch, true],
-    ["the adapter fails after its probe finished", failAfterFinishedProbe, true],
+    ["the adapter fails after its probe finished", failAfterOwnGroupProbe, true],
+    ["the adapter fails after its probe timed out", failAfterTimedOutOwnGroupProbe, true],
     ["the operating system rejects the launch", failBecauseCommandIsMissing, true],
     ["the adapter declares that no provider work started", declareNoProviderWork, false],
     ["the adapter acknowledges the stop late", acknowledgeLate, false],
@@ -184,6 +226,90 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
     await reaches(hired.agentId, "paused");
     await createAgentLifecycle(db).resumeAgent(hired.agentId);
     await reaches(hired.agentId, "ready");
+  }, 60_000);
+
+  it.each([
+    ["finished", failAfterFinishedProbe],
+    ["timed-out", failAfterTimedOutProbe],
+  ] as const)("accepts a %s probe without its own process group only on Windows", async (_label, execute) => {
+    const hired = await hire();
+    await cancelThenFinish(hired, execute);
+    if (process.platform === "win32") {
+      await requestPause(hired.agentId);
+      await reaches(hired.agentId, "paused");
+    } else expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+  }, 60_000);
+
+  it.each([
+    ["a child", 1],
+    ["a grandchild whose parent also exited", 2],
+  ] as const)("waits for %s of a finished probe and then pauses", async (_label, depth) => {
+    const hired = await hire();
+    await cancelThenFinish(hired, leaveBackgroundProcess(depth));
+    expect(() => process.kill(survivorPid, 0)).not.toThrow();
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+    await requestPause(hired.agentId);
+    await work.process(hired.agentId);
+    expect(await agentState(hired.agentId)).toBe("pausing");
+    process.kill(survivorPid, "SIGKILL");
+    await reaches(hired.agentId, "paused");
+  }, 60_000);
+
+  it.runIf(process.platform === "win32")("keeps waiting when the process list cannot be read", async () => {
+    const hired = await hire();
+    vi.mocked(processSnapshot.readWindowsProcessTable).mockRejectedValueOnce(new Error("timed out"));
+    await cancelThenFinish(hired, failAfterFinishedProbe);
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+  }, 60_000);
+
+  const launchAfterReturn = (launch: (input: AdapterExecutionContext) => Promise<void>) => {
+    let start!: () => void;
+    let launched!: Promise<void>;
+    const execute: Execute = async input => {
+      launched = new Promise<void>(resolve => { start = resolve; }).then(() => launch(input));
+      throw new Error("failed before a delayed launch");
+    };
+    return { execute, launch: async () => { start(); await launched; } };
+  };
+  const launchUnreported = async () => { children.add(spawn(process.execPath, keepAlive, { stdio: "ignore" })); };
+
+  it.each([
+    ["without onSpawn", launchUnreported],
+    ["whose PID was not saved", async (input: AdapterExecutionContext) => {
+      await launchUnreported();
+      await expect(input.onSpawn!({ pid: 2 ** 40, processGroupId: null, startedAt: new Date().toISOString() })).rejects.toThrow();
+    }],
+    ["that only reports onSpawn", async (input: AdapterExecutionContext) => {
+      await expect(input.onSpawn!({ pid: 2 ** 40, processGroupId: null, startedAt: new Date().toISOString() })).rejects.toThrow();
+    }],
+  ] as const)("retires the receipt after a late launch %s", async (_label, launch) => {
+    const hired = await hire();
+    const late = launchAfterReturn(launch);
+    const { settled } = await cancelThenFinish(hired, late.execute);
+    expect(settled.legacyProcessSettlement).not.toBeNull();
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(true);
+    await late.launch();
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+    await vi.waitFor(async () => expect((await readRun(settled.id)).legacyProcessSettlement).toBeNull());
+    for (const child of children) child.kill("SIGKILL");
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+  }, 60_000);
+
+  it("follows the saved PID after a late launch", async () => {
+    const hired = await hire();
+    const late = launchAfterReturn(async input => {
+      const child = spawn(process.execPath, keepAlive, { stdio: "ignore", detached: process.platform !== "win32" });
+      children.add(child);
+      await input.onSpawn!({ pid: child.pid!, processGroupId: process.platform === "win32" ? null : child.pid!,
+        startedAt: new Date().toISOString() });
+    });
+    const { settled } = await cancelThenFinish(hired, late.execute);
+    await late.launch();
+    expect(await readRun(settled.id)).toMatchObject({ legacyProcessSettlement: null, processPid: [...children][0]!.pid });
+    expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+    for (const child of children) child.kill("SIGKILL");
+    await requestPause(hired.agentId);
+    await reaches(hired.agentId, "paused");
   }, 60_000);
 
   it("finishes a pause that itself cancels the entered run", async () => {

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it, vi } from "vitest";
+import { createLocalProcessLedger } from "../local-process-ledger.js";
 import { createAcpxEngineExecutor } from "./execute.js";
 
 const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
@@ -38,8 +39,11 @@ it("spawns a real Node ACP agent with per-session env on this platform", async (
   const stateDir = path.join(root, "state");
   const logs: string[] = [];
   const execute = createAcpxEngineExecutor();
+  const ledger = createLocalProcessLedger();
+  let agentPid = 0;
 
-  const result = await execute({
+  const result = await ledger.observe(() => execute({
+    onSpawn: async (meta: { pid: number }) => { agentPid = meta.pid; },
     runId: "spawn-smoke",
     agent: { id: "spawn-agent", companyId: "spawn-company" },
     runtime: {},
@@ -54,9 +58,13 @@ it("spawns a real Node ACP agent with per-session env on this platform", async (
     context: {},
     onLog: async (_stream: string, text: string) => logs.push(text),
     onMeta: async () => {},
-  } as never);
+  } as never));
+  ledger.finish();
 
   expect(result.exitCode, JSON.stringify({ result, logs }, null, 2)).toBe(0);
+  expect(agentPid).toBeGreaterThan(0);
+  await vi.waitFor(() => expect(ledger.endedProcesses()?.processes).toContainEqual(
+    expect.objectContaining({ pid: agentPid, ownsGroup: false })));
   expect(logs.join(""), logs.join("\n")).toContain("spawn-ok");
   await expect(fs.access(path.join(stateDir, "wrappers"))).rejects.toThrow();
   const stderr = await fs.readFile(

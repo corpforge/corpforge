@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ProcessProbe } from "./owner-proof.js";
 import { createRecordedProcessStopProof } from "./recorded-process-stop.js";
-import { readWindowsProcessSnapshot } from "./windows-process-snapshot.js";
+import { readWindowsProcessSnapshot, readWindowsProcessTable } from "./windows-process-snapshot.js";
 
 const STARTED = new Date("2026-11-07T10:00:00.000Z");
 const after = (ms: number) => new Date(STARTED.getTime() + ms);
@@ -70,16 +70,16 @@ describe("recorded process stop on POSIX", () => {
 });
 
 describe("Windows process snapshot", () => {
-  const own = { pid: process.pid, startedAt: "2026-11-07T10:00:00.1234567Z" };
+  const own = { pid: process.pid, parentPid: 1, startedAt: "2026-11-07T10:00:00.1234567Z" };
 
   it("parses start times and keeps unreadable ones apart from missing processes", async () => {
-    const snapshot = await readWindowsProcessSnapshot(async () => JSON.stringify([own, { pid: 4, startedAt: null }]));
+    const snapshot = await readWindowsProcessSnapshot(async () => JSON.stringify([own, { pid: 4, parentPid: 0, startedAt: null }]));
     expect(snapshot.get(process.pid)).toEqual(new Date("2026-11-07T10:00:00.123Z"));
     expect(snapshot.get(4)).toBeNull();
     expect(snapshot.has(5)).toBe(false);
   });
 
-  it.each(["", "[]", "{}", "[{}]", '[{"pid":4,"startedAt":null}]', JSON.stringify([own]).slice(0, -4)])(
+  it.each(["", "[]", "{}", "[{}]", '[{"pid":4,"parentPid":0,"startedAt":null}]', JSON.stringify([{ pid: process.pid, startedAt: null }]), JSON.stringify([own]).slice(0, -4)])(
     "rejects incomplete output: %s", async stdout => {
       await expect(readWindowsProcessSnapshot(async () => stdout)).rejects.toThrow();
     });
@@ -95,6 +95,10 @@ describe("Windows process snapshot", () => {
     await expect(readWindowsProcessSnapshot(failing)).rejects.toThrow("timed out");
     expect(failing).toHaveBeenCalledTimes(1);
   });
+
+  it.runIf(process.platform === "win32")("reads the parent of a real process", async () => {
+    expect((await readWindowsProcessTable()).get(process.pid)?.parentPid).toBe(process.ppid);
+  }, 30_000);
 
   it.runIf(process.platform === "win32")("reads this process and a protected process from the real system", async () => {
     const snapshot = await readWindowsProcessSnapshot();

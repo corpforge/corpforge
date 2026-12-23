@@ -47,7 +47,7 @@ import {
   type NativeWorkspaceFinalizationOwnership,
 } from "../native-runtime/native-workspace-finalization-ownership.js";
 import { createRunUsageRecorder, readAcceptedRunUsageCheckpoint } from "../usage-receipts.js";
-import { createLocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
+import { createLocalProcessLedger, type LocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
 import { applyWorkspaceRestoreFailure } from "@corpforge/adapter-utils/workspace-restore-result";
 import { hasWorkspaceRestoreFailure } from "@corpforge/shared";
 import { isConversation } from "../agent-conversations.js";
@@ -205,7 +205,7 @@ export interface HeartbeatRuntimeExecutionInput {
     onUsageCaptureReady: (persistFailure: () => Promise<void>) => void;
     onNativeDispatchStarted: () => void;
     onLegacyAdapterEntered: () => void;
-    onLegacyAdapterFinished: (noProcessRemains: () => boolean) => void;
+    onLegacyAdapterFinished: (processes: LocalProcessLedger) => void;
     onWorkspaceRestoreFailure: (evidence: Record<string, unknown>) => void;
     onProviderResourceDisposition: (disposition: ProviderResourceDisposition) => void;
     onNativeWorkspaceFinalizeScheduled: () => void;
@@ -860,7 +860,6 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         adapterContext.corpforgeManagedMcp = managedMcpConfig;
       }
       const localProcesses = createLocalProcessLedger();
-      let providerProcessReported = false;
       const guardedDispatch =
         await dispatchWithTiming(
           (markDispatchStarted) => {
@@ -932,7 +931,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 }
               },
               onSpawn: async (meta) => {
-                providerProcessReported = true;
+                localProcesses.invalidate();
                 markDispatchStarted();
                 await persistRunProcessMetadata(run.id, {
                   pid: meta.pid,
@@ -951,8 +950,10 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           },
         );
       if (!guardedDispatch.dispatched) return { dispatched: false };
-      const reportFinished = (processesAccountedFor: boolean) => input.effects.onLegacyAdapterFinished(() =>
-        processesAccountedFor && !providerProcessReported && executionTarget?.kind !== "remote" && localProcesses.noProcessRemains());
+      const reportFinished = (processesAccountedFor: boolean) => {
+        localProcesses.finish();
+        if (processesAccountedFor && executionTarget?.kind !== "remote") input.effects.onLegacyAdapterFinished(localProcesses);
+      };
       try {
         adapterResult = await guardedDispatch.resultPromise;
       } catch (error) {

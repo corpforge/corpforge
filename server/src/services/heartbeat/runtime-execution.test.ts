@@ -429,15 +429,15 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     expectCleanup(input);
   });
 
-  it.each([["local", null, true], ["remote", { kind: "remote", transport: "sandbox", remoteCwd: "/workspace" }, false]] as const)(
-    "reports whether a failed %s adapter left no process", async (_label, executionTarget, expected) => {
+  it.each([["local", null, []], ["remote", { kind: "remote", transport: "sandbox", remoteCwd: "/workspace" }, undefined]] as const)(
+    "reports the processes of a failed %s adapter", async (_label, executionTarget, expected) => {
       const { input, adapter } = await fixture();
       input.workspace.executionTarget = executionTarget as typeof input.workspace.executionTarget;
       input.runtime.adapter = { ...input.runtime.adapter, localProcessesObservable: true };
       adapter.execute.mockRejectedValueOnce(new Error("failed before launch"));
       await expect(executeHeartbeatRuntime(db, input)).rejects.toThrow("failed before launch");
-      expect(input.effects.onLegacyAdapterFinished).toHaveBeenCalledOnce();
-      expect(vi.mocked(input.effects.onLegacyAdapterFinished).mock.calls[0]![0]()).toBe(expected);
+      const ledger = vi.mocked(input.effects.onLegacyAdapterFinished).mock.calls[0]?.[0];
+      expect(ledger?.endedProcesses()?.processes).toEqual(expected);
     });
 
   it("captures usage and live instruction saves before finalizing a legacy workspace", async () => {
