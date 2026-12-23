@@ -372,7 +372,7 @@ export function classifyClaudeTerminalSessionFailure(
   // a provider signal, including its generic fallback, not a tool permission
   // error inferred from text. Keep it on the existing sign-in recovery path.
   if (failure.category === "access") return { errorCode: "acpx_auth_required" };
-  if (failure.category === "service") {
+  if (failure.category === "service" || failure.category === "connection") {
     return isClaudeNetworkError([failure.title, failure.details].filter(Boolean).join("\n"))
       ? { errorCode: "claude_network_unavailable", errorFamily: "network_unavailable" }
       : null;

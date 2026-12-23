@@ -74,6 +74,7 @@ import type {
 } from "../domain/policy.js";
 import {
   MAX_TURN_CONTINUATION_RETRY_REASON,
+  PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   allowsIssueInteractionWake,
   deriveCommentId,
@@ -431,7 +432,11 @@ export function createPostgresRunDispatchAdapter(
     facts.issueAssigneeAgentId = issue.assigneeAgentId;
     facts.issueExecutionRunId = issue.executionRunId;
     facts.issueCheckoutRunId = issue.checkoutRunId;
-    if (input.conversationContinuation || retryReason === "interrupted_preparation") {
+    if (
+      input.conversationContinuation ||
+      retryReason === "interrupted_preparation" ||
+      retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+    ) {
       facts.pendingResponse = await connectionContinuationPendingResponse(dbOrTx as unknown as Db,
         issue, input.responsibleUserId, input.runId);
     }
@@ -687,7 +692,12 @@ export function createPostgresRunDispatchAdapter(
         unresolvedBlockerIssueIds: readiness.unresolvedBlockerIssueIds,
         unresolvedBlockerCount: readiness.unresolvedBlockerCount,
       } : null,
-      pendingResponse: issue && (input.conversationContinuation || retryReason === "interrupted_preparation" || context.connectionIntentResolution === "existing_connection")
+      pendingResponse: issue && (
+        input.conversationContinuation ||
+        retryReason === "interrupted_preparation" ||
+        retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+        context.connectionIntentResolution === "existing_connection"
+      )
         ? await connectionContinuationPendingResponse(dbOrTx as unknown as Db, issue, input.responsibleUserId, input.runId)
         : null,
       issueFound: issue !== null,

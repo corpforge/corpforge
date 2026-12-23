@@ -4,12 +4,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import {
   agents,
   agentWakeupRequests,
+  approvals,
   authUsers,
   companies,
   companyMemberships,
   createDb,
   EMBEDDED_POSTGRES_TEST_TIMEOUT_MS,
   heartbeatRuns,
+  issueApprovals,
   issueComments,
   issueRecoveryActions,
   issues,
@@ -261,6 +263,11 @@ describeEmbeddedPostgres("provider connection wait", () => {
     ["the budget pauses the company", async (f: { issueId: string; companyId: string }) => {
       await db.update(companies).set({ status: "paused", pauseReason: "budget" }).where(eq(companies.id, f.companyId));
     }],
+    ["a pending approval is linked to the task", async (f: { issueId: string; companyId: string }) => {
+      const approvalId = randomUUID();
+      await db.insert(approvals).values({ id: approvalId, companyId: f.companyId, type: "hire_agent", status: "pending", payload: {} });
+      await db.insert(issueApprovals).values({ companyId: f.companyId, issueId: f.issueId, approvalId });
+    }],
   ])("does not resume after %s", async (_label, stop) => {
     const f = await seed("in_progress");
     mockAdapterExecute.mockResolvedValueOnce(cutOff()).mockResolvedValue(succeeded);
@@ -271,7 +278,9 @@ describeEmbeddedPostgres("provider connection wait", () => {
     await heartbeat.promoteDueScheduledRetries(new Date(wait!.scheduledRetryAt!.getTime() + 1));
     await heartbeat.resumeQueuedRuns();
     await heartbeat.drainActiveRunExecutions();
+    await f.sweep();
     expect((await heartbeat.getRun(wait!.id))?.status).toBe("cancelled");
+    expect(await f.waiting()).toEqual([]);
     expect(mockAdapterExecute).toHaveBeenCalledTimes(1);
   }, 90_000);
 

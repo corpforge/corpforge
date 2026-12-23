@@ -4614,12 +4614,30 @@ export function recoveryService(
     );
   }
 
+  async function hasPendingApproval(companyId: string, issueId: string) {
+    return db
+      .select({ id: approvals.id })
+      .from(issueApprovals)
+      .innerJoin(approvals, eq(approvals.id, issueApprovals.approvalId))
+      .where(
+        and(
+          eq(issueApprovals.companyId, companyId),
+          eq(issueApprovals.issueId, issueId),
+          eq(approvals.companyId, companyId),
+          inArray(approvals.status, ["pending", "revision_requested"]),
+        ),
+      )
+      .limit(1)
+      .then((rows) => Boolean(rows[0]));
+  }
+
   async function reconcileProviderConnectionWait(
     issue: RecoveryIssue,
     agentId: string,
     run: NonNullable<LatestIssueRun>,
   ): Promise<"requeued" | "escalated" | "operator_cancelled" | "skipped"> {
     if (isOperatorCancelledRun(run, agentId)) return "operator_cancelled";
+    if (await hasPendingApproval(issue.companyId, issue.id)) return "skipped";
     if (await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) return "skipped";
     const outcome: { retryExhausted?: boolean } = {};
     const queued = await enqueueStrandedIssueRecovery({
