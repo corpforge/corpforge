@@ -122,3 +122,52 @@ export async function recordLegacyPreparationSettlement(db: Db, observed: Legacy
     return updated.length === 1;
   });
 }
+
+type CancelledExecution = Pick<typeof heartbeatRuns.$inferSelect, "id" | "companyId" | "agentId" | "runtimeMode" | "status" |
+  "controllerBootId" | "processPid" | "processGroupId" | "processStartedAt">;
+
+function cancelledExecutionIdentityIsComplete(run: CancelledExecution) {
+  return run.runtimeMode === "legacy" && run.status === "cancelled" && Boolean(run.controllerBootId) &&
+    run.processPid === null && run.processGroupId === null && run.processStartedAt === null;
+}
+
+function cancelledExecutionReceipt(run: CancelledExecution) {
+  return { schema: "corpforge.legacy-cancelled-execution-stop.v1", runId: run.id, companyId: run.companyId, agentId: run.agentId,
+    runtimeMode: "legacy", targetKind: "local", controllerBootId: run.controllerBootId, status: "cancelled", processRemaining: false };
+}
+
+export function cancelledLegacyExecutionStopped(run: CancelledExecution &
+  Pick<typeof heartbeatRuns.$inferSelect, "executionStage" | "legacyProcessSettlement">): boolean {
+  return run.executionStage === "settled" && cancelledExecutionIdentityIsComplete(run) &&
+    matchesReceipt(run.legacyProcessSettlement, cancelledExecutionReceipt(run));
+}
+
+export async function recordCancelledLegacyExecutionStop(db: Db, observed: CancelledExecution,
+  noProcessRemains: () => boolean): Promise<boolean> {
+  if (observed.controllerBootId !== legacyControllerBootId || !cancelledExecutionIdentityIsComplete(observed) || !noProcessRemains()) return false;
+  const updated = await db.update(heartbeatRuns).set({ legacyProcessSettlement: cancelledExecutionReceipt(observed) }).where(and(
+    eq(heartbeatRuns.id, observed.id), eq(heartbeatRuns.companyId, observed.companyId), eq(heartbeatRuns.agentId, observed.agentId),
+    eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "cancelled"),
+    eq(heartbeatRuns.controllerBootId, legacyControllerBootId),
+    isNull(heartbeatRuns.processPid), isNull(heartbeatRuns.processGroupId), isNull(heartbeatRuns.processStartedAt),
+  )).returning({ id: heartbeatRuns.id });
+  return updated.length === 1;
+}
+
+export async function preserveLateStopAcknowledgement(db: Db, run: Pick<CancelledExecution, "id" | "companyId">,
+  adapterResultJson: Record<string, unknown> | null | undefined): Promise<void> {
+  const value = adapterResultJson?.executionCancellation;
+  if (!value || typeof value !== "object" || (value as Record<string, unknown>).state !== "acknowledged") return;
+  const { acknowledgedAt, forced } = value as Record<string, unknown>;
+  const acknowledgement = { state: "acknowledged",
+    acknowledgedAt: typeof acknowledgedAt === "string" ? acknowledgedAt : new Date().toISOString(),
+    ...(typeof forced === "boolean" ? { forced } : {}) };
+  await db.update(heartbeatRuns).set({
+    resultJson: sql`coalesce(${heartbeatRuns.resultJson}, '{}'::jsonb) || jsonb_build_object('executionCancellation',
+      case when jsonb_typeof(${heartbeatRuns.resultJson}->'executionCancellation') = 'object'
+        then ${heartbeatRuns.resultJson}->'executionCancellation' else '{}'::jsonb end || ${JSON.stringify(acknowledgement)}::jsonb)`,
+  }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId),
+    eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "cancelled"),
+    eq(heartbeatRuns.controllerBootId, legacyControllerBootId),
+    sql`${heartbeatRuns.resultJson}#>>'{executionCancellation,state}' is distinct from 'acknowledged'`));
+}

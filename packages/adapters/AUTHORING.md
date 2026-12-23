@@ -68,3 +68,25 @@ above) so the opt-in shows up in code review.
 
 For the architecture-level write-up of cross-run persistence, see
 [`docs/guides/board-operator/execution-workspaces-and-runtime-services.md`](../../docs/guides/board-operator/execution-workspaces-and-runtime-services.md#cross-run-persistence-no-remote-git-contract).
+
+## Local process evidence (`localProcessesObservable`)
+
+A pause ends only when CorpForge can prove that no process remains. A run can
+be cancelled after `execute()` starts and before a PID is saved. Then the
+adapter must supply the proof:
+
+- Set `localProcessesObservable: true` on the adapter module only when
+  `execute()` starts every local process with `node:child_process`, in its own
+  asynchronous context. This includes probes that do not use `onSpawn`. Do not
+  set it when the adapter can start a daemon, use a native addon or delegate the
+  launch to another process.
+- Call `recordReusedLocalProcess` from
+  [`local-process-ledger`](../adapter-utils/src/local-process-ledger.ts) when
+  `execute()` attaches to a process that an earlier run started.
+- Without the flag, an exception from `execute()` is not proof, and the pause
+  continues to wait. Return
+  `executionRecovery: { kind: "bootstrap", providerWorkStarted: false }` when no
+  provider work started, or `executionCancellation.state: "acknowledged"` when
+  the adapter verified the stop.
+- A reported provider process (`onSpawn`) always needs its saved PID or an
+  acknowledged stop.
