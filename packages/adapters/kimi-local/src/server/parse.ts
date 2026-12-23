@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
 export interface ParsedKimiToolCall {
@@ -199,10 +200,8 @@ export function isKimiSessionUnrecoverableError(stdout: string, stderr: string):
   );
 }
 
-export function isKimiTransientNetworkError(stdout: string, stderr: string): boolean {
-  return /ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|fetch\s+failed|socket\s+hang\s+up/i.test(
-    normalizedHaystack(stdout, stderr),
-  );
+export function isKimiTransientNetworkError(providerError: string, stderr: string): boolean {
+  return isProviderNetworkFailure(providerError.trim() || stderr);
 }
 
 export function describeKimiFailure(input: {

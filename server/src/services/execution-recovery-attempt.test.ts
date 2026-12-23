@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { accountingForScheduledRetry, executionFailureRetryCount, executionRetryAttemptCount, INTERRUPTED_PREPARATION_RETRY_MAX_ATTEMPTS, INTERRUPTED_PREPARATION_RETRY_REASON } from "./execution-recovery-attempt.js";
 import { RUNNER_REVISION_WAIT_RETRY_REASON } from "./runner-revision-mismatch.js";
+import { PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "./provider-connection-wait.js";
+import { PROVIDER_CONNECTION_WAIT_RETRY_REASON as DISPATCH_PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "../modules/run-dispatch/index.js";
 import { RUNNER_REVISION_WAIT_RETRY_REASON as DISPATCH_RUNNER_REVISION_WAIT_RETRY_REASON } from "../modules/run-dispatch/index.js";
 
 describe("failure attempts across resource waits", () => {
@@ -29,7 +31,7 @@ describe("failure attempts across resource waits", () => {
 });
 
 describe("persisted independent accounting", () => {
-  it.each(["max_turns_continuation", "issue_disposition_repair", "workspace_busy", "ai_connection_busy", "ai_connection_pool_wait", "runner_revision_wait", "storage_unavailable_wait"])("%s cannot erase prior infrastructure debits or spend more", scheduledRetryReason => {
+  it.each(["max_turns_continuation", "issue_disposition_repair", "workspace_busy", "ai_connection_busy", "ai_connection_pool_wait", "runner_revision_wait", "storage_unavailable_wait", "provider_connection_wait"])("%s cannot erase prior infrastructure debits or spend more", scheduledRetryReason => {
     expect(executionFailureRetryCount({ scheduledRetryReason, scheduledRetryAttempt: 20,
       contextSnapshot: { executionRetryAccounting: { version: 1, failureRetries: 2, maxTurnContinuations: 1 } },
     })).toBe(2);
@@ -119,5 +121,21 @@ describe("storage outage waits", () => {
     expect(executionRetryAttemptCount(afterWorkspaceWait, "storage_unavailable_wait")).toBe(7);
     expect(accountingForScheduledRetry(afterWorkspaceWait, "storage_unavailable_wait", 8)).toMatchObject({ storageWaits: 8, failureRetries: 1 });
     expect(executionFailureRetryCount(afterWorkspaceWait)).toBe(1);
+  });
+});
+
+describe("provider connection waits", () => {
+  it("keeps the wait count of the chain across other waits and failures", () => {
+    const waited = { scheduledRetryReason: "provider_connection_wait", scheduledRetryAttempt: 7,
+      contextSnapshot: { executionRetryAccounting: { version: 1, failureRetries: 1, maxTurnContinuations: 0 } } };
+    expect(executionRetryAttemptCount(waited, PROVIDER_CONNECTION_WAIT_RETRY_REASON)).toBe(7);
+    for (const reason of ["workspace_busy", "transient_failure"]) {
+      const next = { scheduledRetryReason: reason, scheduledRetryAttempt: 2,
+        contextSnapshot: { executionRetryAccounting: accountingForScheduledRetry(waited, reason, 2) } };
+      expect(executionRetryAttemptCount(next, PROVIDER_CONNECTION_WAIT_RETRY_REASON)).toBe(7);
+    }
+  });
+  it("uses one retry reason in the scheduler and the dispatcher", () => {
+    expect(DISPATCH_PROVIDER_CONNECTION_WAIT_RETRY_REASON).toBe(PROVIDER_CONNECTION_WAIT_RETRY_REASON);
   });
 });

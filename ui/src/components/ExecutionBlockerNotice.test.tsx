@@ -63,6 +63,13 @@ describe("ordinary task interruption", () => {
     expect(container.textContent).toContain("Trying again in 25s");
     expect(container.querySelector("button")?.textContent).toBe("Retry");
   });
+  it("says a network failure cut the run off and when it is tried again", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-20T00:00:00Z"));
+    await render({ ...failed, state: "retry_scheduled", nextRetryAt: "2026-10-20T00:10:00Z",
+      retryWait: { reason: "provider_connection_wait", message: "The last run was cut off by a network failure." } });
+    expect(container.textContent).toContain("The last run was cut off by a network failure. Trying again in 10m…");
+    expect(container.querySelector("button")?.textContent).toBe("Retry");
+  });
   it.each(["working", "resolved"] as const)("does not duplicate the thread indicator for %s", async state => {
     await render({ ...failed, state }); expect(container.textContent).toBe("");
   });

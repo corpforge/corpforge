@@ -6,6 +6,7 @@ export type {
   AdapterUsageCheckpoint,
   AdapterBillingType,
   AdapterRuntimeServiceReport,
+  AdapterExecutionErrorFamily,
   AdapterExecutionResult,
   AdapterInvocationMeta,
   AdapterRuntimeEvent,

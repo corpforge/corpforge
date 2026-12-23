@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type { UsageSummary } from "@corpforge/adapter-utils";
 import { asNumber, asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
@@ -148,5 +149,5 @@ export function isAntigravityAuthRequiredError(text: string): boolean {
 }
 
 export function isAntigravityNetworkError(text: string): boolean {
-  return /ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|no\s+such\s+host|connection\s+(?:refused|reset)|i\/o\s+timeout/i.test(text);
+  return isProviderNetworkFailure(text);
 }

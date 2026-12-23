@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
 export interface ParsedKiroToolCall {
@@ -163,7 +164,5 @@ export function isKiroAuthRequiredError(text: string): boolean {
 }
 
 export function isKiroNetworkError(text: string): boolean {
-  return /ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|fetch\s+failed|socket\s+hang\s+up|dispatch\s+failure/i.test(
-    text,
-  );
+  return /\bClientNetworkError\b/.test(text) || isProviderNetworkFailure(text);
 }

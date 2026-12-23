@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
 import { createUsageCheckpointLog } from "@corpforge/adapter-utils/usage-checkpoint";
 import fs from "node:fs/promises";
@@ -753,6 +754,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       parsedError ||
       stderrLine ||
       `Cursor exited with code ${attempt.proc.exitCode ?? -1}`;
+    const networkUnavailable = !attempt.proc.errorCode && (attempt.proc.exitCode ?? 0) !== 0 &&
+      isProviderNetworkFailure(fallbackErrorMessage);
 
     return {
       exitCode: attempt.proc.exitCode,
@@ -767,7 +770,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       // Forward the transport-level error code from the run-disposition seam. A
       // lost duplex control channel surfaces the typed `duplex_channel_lost`
       // code; every other result carries no code here.
-      errorCode: attempt.proc.errorCode ?? null,
+      errorCode: attempt.proc.errorCode ?? (networkUnavailable ? "cursor_network_unavailable" : null),
+      errorFamily: networkUnavailable ? "network_unavailable" : null,
       usage: attempt.parsed.usageReported ? attempt.parsed.usage : undefined,
       sessionId: resolvedSessionId,
       sessionParams: resolvedSessionParams,

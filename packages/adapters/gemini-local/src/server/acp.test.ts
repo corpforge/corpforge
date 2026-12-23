@@ -70,7 +70,7 @@ type FakeRuntimeHandle = {
   backendSessionId: string;
   agentSessionId: string;
 };
-type FakeRuntimeTurnResult = { status: "completed" | "failed" | "cancelled"; stopReason?: string };
+type FakeRuntimeTurnResult = { status: "completed" | "failed" | "cancelled"; stopReason?: string; error?: { message: string } };
 type FakeRuntimeTurn = {
   requestId: string;
   events: AsyncIterable<FakeRuntimeEvent>;
@@ -682,6 +682,25 @@ describe("gemini_local ACP lane", () => {
         failurePrefix: "[corpforge] Gemini ACP teardown workspace restore failed",
       }),
     );
+  });
+
+  it.each([
+    ["request to https://cloudcode-pa.googleapis.com failed, reason: read ECONNRESET", "gemini_network_unavailable", "network_unavailable"],
+    ["Invalid tool response", "acpx_turn_failed", undefined],
+  ])("classifies an untyped provider error: %s", async (message, errorCode, errorFamily) => {
+    const root = await makeTempRoot("corpforge-gemini-acp-network-");
+    const execute = createGeminiAcpExecutor({
+      createRuntime: (options) => new FakeRuntime(
+        options,
+        [{ type: "text_delta", text: "The test logs ECONNREFUSED", stream: "output", tag: "agent_message_chunk" }],
+        { status: "failed", error: { message } },
+      ) as never,
+    });
+    const result = await execute(buildContext(root, {
+      config: { engine: "acp", cwd: root, agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state") },
+    }));
+    expect(result).toMatchObject({ exitCode: 1, errorCode });
+    expect(result.errorFamily).toBe(errorFamily);
   });
 
   // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81

@@ -1,4 +1,5 @@
 import { STORAGE_UNAVAILABLE_WAIT_RETRY_REASON } from "../storage/storage-unavailable.js";
+import { PROVIDER_CONNECTION_WAIT_MESSAGE, PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "./provider-connection-wait.js";
 import { boundSetupCommandFailure, readSetupCommandFailure } from "./workspace-setup-command-failure.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { unidentifiedLocalLaunchRefusals } from "./native-local-process-stop.js";
@@ -294,6 +295,13 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
   }
   if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system)
     return { ...base, state: "working" };
+  if (run.status === "scheduled_retry" && run.scheduledRetryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON && !system) {
+    const dueAt = run.scheduledRetryAt?.getTime() ?? 0;
+    const retryWait = { reason: PROVIDER_CONNECTION_WAIT_RETRY_REASON, message: PROVIDER_CONNECTION_WAIT_MESSAGE };
+    return dueAt > now
+      ? { ...base, state: "retry_scheduled", nextRetryAt: new Date(dueAt).toISOString(), canRetry: !preparationPending, retryWait }
+      : { ...base, state: "working", retryWait };
+  }
   // The native coordinator resumes this same run by itself. A manual Retry
   // would race it, so show the resume until it is due and briefly while its
   // dispatch runs. A resume that never ran falls through to one Retry.

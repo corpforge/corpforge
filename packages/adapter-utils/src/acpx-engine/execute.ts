@@ -5461,7 +5461,12 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               : formatTerminalSessionFailure(resultErrorMessage(terminal), failureDiagnostic);
         const terminalStopReason = terminal.status === "failed" ? terminal.error.message : terminal.stopReason;
         const classifiedFailure = !timedOut && !channelLost && !toolStalled && terminal.status === "failed"
-          ? terminalFailureClassification
+          ? terminalSessionFailure
+            ? terminalFailureClassification
+            : deps.classifyTerminalSessionFailure?.(
+                { category: "unknown", title: terminal.error.message },
+                new Date(now()),
+              ) ?? null
           : null;
         await emitAcpxLog(ctx, {
           type: turnSucceeded ? "acpx.result" : "acpx.error",

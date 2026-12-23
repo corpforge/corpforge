@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
 import { withWorkspaceRestore } from "@corpforge/adapter-utils/workspace-restore-result";
 import { cancellableSandboxStartup } from "@corpforge/adapter-utils/acpx-engine/startup-cancellation";
@@ -659,6 +660,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         parsedError ||
         stderrLine ||
         `Grok exited with code ${attempt.proc.exitCode ?? -1}`;
+      const networkUnavailable = failed && !attempt.proc.timedOut && isProviderNetworkFailure(fallbackErrorMessage);
 
       const canFallbackToRuntimeSession = !isRetry && !missingManagedSession;
       const resolvedSessionId = attempt.parsed.sessionId
@@ -683,6 +685,9 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         signal: attempt.proc.signal,
         timedOut: attempt.proc.timedOut,
         errorMessage: attempt.proc.timedOut ? `Timed out after ${timeoutSec}s` : failed ? fallbackErrorMessage : null,
+        ...(networkUnavailable
+          ? { errorCode: "grok_network_unavailable", errorFamily: "network_unavailable" as const }
+          : {}),
         usage: {
           inputTokens: attempt.parsed.inputTokens,
           outputTokens: attempt.parsed.outputTokens,

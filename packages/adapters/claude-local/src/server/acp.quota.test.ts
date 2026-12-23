@@ -212,3 +212,26 @@ it.each([
 ])("does not treat a tool or workspace request failure as a login rejection: %s", (title) => {
   expect(classifyClaudeTerminalSessionFailure({ category: "request", title }, now)).toBeNull();
 });
+
+it.each([
+  "API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)",
+  "API Error: Unable to connect to API (ECONNRESET)",
+  "API Error: getaddrinfo ENOTFOUND api.anthropic.com",
+])("reports a provider connection failure in the shared network family: %s", async (title) => {
+  const { result } = await executeFailure(title, "service");
+  expect(result).toMatchObject({
+    exitCode: 1,
+    errorCode: "claude_network_unavailable",
+    errorFamily: "network_unavailable",
+    resultJson: { errorFamily: "network_unavailable", terminalSessionFailure: { category: "service", title } },
+  });
+});
+
+it.each([
+  ["The integration test logs ECONNREFUSED 127.0.0.1:5432", "service"],
+  ["API Error: 502 upstream connect error: connection refused", "service"],
+  ["API Error: 529 overloaded_error", "service"],
+  ["API Error: Unable to connect to API (ECONNRESET)", "request"],
+])("keeps the ordinary failure path for %s (%s)", (title, category) => {
+  expect(classifyClaudeTerminalSessionFailure({ title, category }, now)).toBeNull();
+});

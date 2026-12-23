@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
@@ -25,6 +26,8 @@ import type {
   AcpxEngineExecutorOptions,
   AcpxRemoteManagedHomeContext,
   AcpxRemoteManagedHomeResult,
+  AcpxTerminalFailureClassification,
+  AcpxTerminalSessionFailure,
 } from "@corpforge/adapter-utils/acpx-engine/execute";
 import {
   asNumber,
@@ -241,9 +244,18 @@ async function prepareGeminiRemoteManagedHome(
   return { stagedRuntime, teardown: registerWorkspaceSyncBack(stagedRuntime) };
 }
 
+export function classifyGeminiTerminalSessionFailure(
+  failure: AcpxTerminalSessionFailure,
+): AcpxTerminalFailureClassification | null {
+  return isProviderNetworkFailure([failure.title, failure.details].filter(Boolean).join("\n"))
+    ? { errorCode: "gemini_network_unavailable", errorFamily: "network_unavailable" }
+    : null;
+}
+
 function withGeminiAcpDefaults(options: GeminiAcpExecutorOptions): AcpxEngineExecutorOptions {
   return {
     prepareRemoteManagedHome: prepareGeminiRemoteManagedHome,
+    classifyTerminalSessionFailure: classifyGeminiTerminalSessionFailure,
     ...options,
     adapterType: "gemini_local",
     moduleDir,

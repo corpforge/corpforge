@@ -689,7 +689,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       stdout: attempt.proc.stdout,
       stderr: attempt.proc.stderr,
     });
-    const networkUnavailable = isGeminiTransientNetworkError(attempt.proc.stdout, attempt.proc.stderr);
+    const networkUnavailable = isGeminiTransientNetworkError(
+      attempt.parsed.errorMessage ||
+        (attempt.parsed.resultEvent ? describeGeminiFailure(attempt.parsed.resultEvent) : null) ||
+        "",
+      attempt.proc.stderr,
+    );
 
     if (attempt.proc.timedOut) {
       return {
@@ -774,6 +779,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         ? "max_turns_exhausted"
         : failed && networkUnavailable
         ? "gemini_network_unavailable"
+        : null,
+      errorFamily: !attempt.proc.errorCode && failed && !authMeta.requiresAuth && !clearSessionForTurnLimit && networkUnavailable
+        ? "network_unavailable"
         : null,
       usage: attempt.parsed.usage,
       sessionId: resolvedSessionId,

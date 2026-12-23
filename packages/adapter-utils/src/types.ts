@@ -93,6 +93,7 @@ export interface AdapterRuntimeServiceReport {
 export type AdapterExecutionErrorFamily =
   | "configuration"
   | "transient_upstream"
+  | "network_unavailable"
   | "provider_quota"
   | "model_refusal"
   | "refresh_token_reused"

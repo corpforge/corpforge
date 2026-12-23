@@ -405,7 +405,10 @@ export function FailedRunInboxRow({
   useSecondTick(interruption?.state === "retry_scheduled");
   const retrySeconds = Math.max(0, Math.ceil((Date.parse(interruption?.nextRetryAt ?? "") - Date.now()) / 1000));
   const displayError = isRetrying ? "Thinking"
-    : interruption?.retryWait ? interruption.retryWait.message
+    : interruption?.retryWait
+      ? interruption.state === "retry_scheduled"
+        ? `${interruption.retryWait.message} Trying again in ${retrySeconds > 60 ? `${Math.ceil(retrySeconds / 60)}m` : `${retrySeconds}s`}…`
+        : interruption.retryWait.message
     : interruption?.state === "working" ? "Thinking"
     : interruption?.state === "retry_scheduled" ? `Trying again in ${retrySeconds}s…`
       : interruption?.state === "failed" ? "Couldn’t finish this attempt. Your message is saved."
