@@ -35,7 +35,7 @@ import {
 import { CONFIGURATION_INCOMPLETE_FAILURE_CODE } from "./run-preparation.js";
 import { WORKSPACE_VALIDATION_FAILURE_CODE } from "./workspaces.js";
 import { boundHeartbeatRunEventPayloadForStorage } from "./run-log.js";
-import { sanitizePostgresText } from "./run-output-sanitization.js";
+import { redactPostgresText, sanitizePostgresText } from "./run-output-sanitization.js";
 import { preserveWorkspaceRestoreRecoveryMetadata } from "../workspace-restore-recovery-state.js";
 import { pendingNativeWorkspaceFinalizationCondition } from "../native-runtime/native-workspace-finalization-state.js";
 import { activeIssueInteractionCondition } from "../issue-question-context.js";
@@ -2220,9 +2220,9 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
     const currentUserRedactionOptions = await getCurrentUserRedactionOptions();
     const sanitizedEventType = sanitizePostgresText(event.eventType);
     const sanitizedMessage = event.message
-      ? sanitizePostgresText(
+      ? redactPostgresText(event.message, (clean) =>
           redactSensitiveText(
-            redactCurrentUserText(event.message, currentUserRedactionOptions),
+            redactCurrentUserText(clean, currentUserRedactionOptions),
           ),
         )
       : event.message;

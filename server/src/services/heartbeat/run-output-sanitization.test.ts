@@ -72,4 +72,23 @@ describe("sanitizePostgresValue", () => {
     ).toBe("xy");
     expect(({} as { polluted?: unknown }).polluted).toBeUndefined();
   });
+
+  it("keeps every value when cleaned keys collide, whatever order the keys arrive in", () => {
+    expect(sanitizePostgresValue({ name: "first", "\u0000name": "second" })).toEqual({
+      name: "first",
+      duplicate_2_name: "second",
+    });
+    expect(sanitizePostgresValue({ "\u0000name": "second", name: "first" })).toEqual({
+      name: "first",
+      duplicate_2_name: "second",
+    });
+    expect(
+      sanitizePostgresValue({
+        "\u0000id": "b",
+        "i\u0000d": "c",
+        "\u0000duplicate_2_id": "e",
+        duplicate_2_id: "d",
+      }),
+    ).toEqual({ id: "b", duplicate_2_id: "d", duplicate_3_id: "c", duplicate_2_duplicate_2_id: "e" });
+  });
 });

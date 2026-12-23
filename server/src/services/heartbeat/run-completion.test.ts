@@ -812,6 +812,26 @@ describe.skipIf(!support.supported && !process.env.CORPFORGE_TEST_DATABASE_URL)(
     expect(f.deps.finalizeAgentStatus).toHaveBeenCalledOnce();
   });
 
+  it.each([["execution", "\u0000"], ["execution", "🚀".slice(0, 1)], ["setup", "\u0000"], ["setup", "🚀".slice(0, 1)]] as const)(
+    "redacts secrets split by invalid characters in a %s failure (%j)", async (phase, separator) => {
+    const f = await fixture();
+    const secret = "private-identity-material";
+    const split = `private-identity${separator}-material`;
+    const error = Object.assign(new Error(`${split} crashed`), {
+      step: "workspace_provision", command: `provision ${split}`, exitCode: 1, output: `${split} printed`,
+      runnerCommandResult: { result: { code: "command_execution_failed", providerFailure: { schema: "corpforge.provider-failure.v1",
+        provider: "anthropic", phase: "startup", category: "rate_limit", message: `limit ${split} reached`, httpStatus: 429, retryability: "unknown" } } },
+    });
+    if (phase === "setup") await f.completion.failRunSetup({ ...f.setup(error), identityRedactor: createAgentIdentityRedactor(secret), readFailureReportSecrets: () => [secret] });
+    else await f.completion.failRun(f.failure(error));
+    const run = await read(f.run.id);
+    expect(run.status).toBe("failed");
+    expect(run.error).toContain("crashed");
+    expect(run.resultJson).toMatchObject({ providerFailure: { message: expect.stringContaining("reached") } });
+    if (phase === "setup") expect(run.resultJson).toMatchObject({ setupCommandFailure: { output: expect.stringContaining("printed") } });
+    expect(JSON.stringify([run.error, run.resultJson])).not.toContain(secret);
+  });
+
   it.each(["execution", "setup"] as const)("retains a provider startup cause at the outer %s settlement boundary", async phase => {
     const f = await fixture();
     const providerFailure = { schema: "corpforge.provider-failure.v1", provider: "anthropic", phase: "startup",

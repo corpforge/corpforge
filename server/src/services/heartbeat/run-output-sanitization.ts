@@ -24,9 +24,42 @@ export function sanitizePostgresText(text: string): string {
   return result + text.slice(lastIndex);
 }
 
+export function redactPostgresText(text: string, redact: (clean: string) => string): string {
+  return sanitizePostgresText(redact(sanitizePostgresText(text)));
+}
+
+export function createPostgresTextStream() {
+  const heldSurrogates = new Map<string, string>();
+  return (stream: string, chunk: string): string => {
+    const text = (heldSurrogates.get(stream) ?? "") + chunk;
+    const last = text.charCodeAt(text.length - 1);
+    const held = last >= 0xd800 && last <= 0xdbff ? text.slice(-1) : "";
+    heldSurrogates.set(stream, held);
+    return sanitizePostgresText(held ? text.slice(0, -1) : text);
+  };
+}
+
 function isPlainObject(value: object): value is Record<string, unknown> {
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+}
+
+function createKeySanitizer(keys: string[]) {
+  const used = new Set(keys.filter((key) => sanitizePostgresText(key) === key));
+  const nextIndexes = new Map<string, number>();
+  return (key: string): string => {
+    const cleanKey = sanitizePostgresText(key);
+    if (cleanKey === key) return key;
+    let uniqueKey = cleanKey;
+    let index = nextIndexes.get(cleanKey) ?? 2;
+    while (used.has(uniqueKey)) {
+      uniqueKey = `duplicate_${index}_${cleanKey}`;
+      index += 1;
+    }
+    nextIndexes.set(cleanKey, index);
+    used.add(uniqueKey);
+    return uniqueKey;
+  };
 }
 
 function sanitizePostgresValueInner(
@@ -56,8 +89,9 @@ function sanitizePostgresValueInner(
   const out: Record<string, unknown> = {};
   seen.set(value, out);
   let changed = false;
+  const sanitizeKey = createKeySanitizer(Object.keys(value));
   for (const [key, entry] of Object.entries(value)) {
-    const cleanKey = sanitizePostgresText(key);
+    const cleanKey = sanitizeKey(key);
     const cleanEntry = sanitizePostgresValueInner(entry, seen);
     if (cleanKey !== key || cleanEntry !== entry) changed = true;
     Object.defineProperty(out, cleanKey, {

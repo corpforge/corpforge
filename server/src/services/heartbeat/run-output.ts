@@ -9,6 +9,7 @@ import { touchHeartbeatRunRuntimeStatus } from "../heartbeat-run-runtime-status.
 import { publishLiveEvent } from "../live-events.js";
 import { isRunLogStoreType, type RunLogHandle, type RunLogStore } from "../run-log-store.js";
 import { appendExcerpt, canonicalNativeRunLogRedactionForms, compactRunLogChunk, redactCanonicalNativeRunLogChunk } from "./run-log.js";
+import { createPostgresTextStream, sanitizePostgresValue } from "./run-output-sanitization.js";
 import { createNativeRunLogExporter, nativeRunLogPrefixCursor } from "../native-runtime/native-run-log-export.js";
 import { createRunSecretRedactionRegistry } from "../run-secret-redaction.js";
 import {
@@ -253,11 +254,12 @@ export function createHeartbeatRunOutput(db: Db, input: HeartbeatRunOutputInput)
       if (waitForCommit) await recorded;
       else void recorded.catch(reportRecordingFailure);
     };
+    const cleanChunk = createPostgresTextStream();
     const onLog = (stream: "stdout" | "stderr", chunk: string) => {
       const external = handle?.store === "s3_segments";
       const recorded = appendIdentityRedactedLog(
         stream,
-        identityRedactor.chunk(stream, chunk),
+        identityRedactor.chunk(stream, cleanChunk(stream, chunk)),
         !external,
       );
       return external ? recorded.catch(reportRecordingFailure) : recorded;
@@ -318,7 +320,8 @@ export function createHeartbeatRunOutput(db: Db, input: HeartbeatRunOutputInput)
     };
 
     const onAdapterEvent = async (event: AdapterRuntimeEvent) => {
-      event = identityRedactor.redact(event);
+      const { payload, ...eventText } = event;
+      event = identityRedactor.redact({ ...sanitizePostgresValue(eventText), payload });
       const eventType = event.eventType.trim();
       // This namespace attests host-owned handoff cleanup. Legacy adapters do
       // not carry nativeSource identities, so they must never author it.
