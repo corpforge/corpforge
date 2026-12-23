@@ -419,6 +419,42 @@ export function parseIssueExecutionState(input: unknown): IssueExecutionState | 
   return parsed.data;
 }
 
+type ExecutionStageWakeContext = {
+  wakeRole: "reviewer" | "approver" | "executor";
+  stageId: string | null;
+  stageType: IssueExecutionState["currentStageType"];
+  currentParticipant: IssueExecutionState["currentParticipant"];
+  returnAssignee: IssueExecutionState["returnAssignee"];
+  reviewRequest: IssueExecutionState["reviewRequest"];
+  lastDecisionOutcome: IssueExecutionState["lastDecisionOutcome"];
+  allowedActions: string[];
+};
+
+export function buildExecutionStageWakeContext(input: {
+  state: IssueExecutionState;
+  wakeRole: ExecutionStageWakeContext["wakeRole"];
+  allowedActions: string[];
+}): ExecutionStageWakeContext {
+  return {
+    wakeRole: input.wakeRole,
+    stageId: input.state.currentStageId,
+    stageType: input.state.currentStageType,
+    currentParticipant: input.state.currentParticipant,
+    returnAssignee: input.state.returnAssignee,
+    reviewRequest: input.state.reviewRequest ?? null,
+    lastDecisionOutcome: input.state.lastDecisionOutcome,
+    allowedActions: input.allowedActions,
+  };
+}
+
+export function buildReviewStageWakeContext(state: IssueExecutionState): ExecutionStageWakeContext {
+  return buildExecutionStageWakeContext({
+    state,
+    wakeRole: state.currentStageType === "approval" ? "approver" : "reviewer",
+    allowedActions: ["approve", "request_changes"],
+  });
+}
+
 export function assigneePrincipal(input: AssigneeLike): IssueExecutionStagePrincipal | null {
   if (input.assigneeAgentId) {
     return { type: "agent", agentId: input.assigneeAgentId, userId: null };
