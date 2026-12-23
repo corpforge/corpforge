@@ -38,7 +38,8 @@ import { promptInjectionPreventionService } from "./prompt-injection-prevention.
 import { createHeartbeatAgentStatus } from "./heartbeat/agent-status.js";
 import { heartbeatExternalProvider, nativeRuntimeHasInstructionFilesystem } from "./heartbeat/external-provider.js";
 import { pendingCaseHandoffForRun, recordCaseHandoffExecutionReleased, recordLegacyCaseHandoffCleanupIntent, recordLegacyCaseHandoffCleanupVerified } from "./heartbeat/case-handoff-lifecycle.js";
-import { recordLegacyPreparationSettlement, recordLegacyProcessSettlement } from "./heartbeat/legacy-process-settlement.js";
+import { recordCancelledLegacyExecutionStop, recordLegacyPreparationSettlement, recordLegacyProcessSettlement } from "./heartbeat/legacy-process-settlement.js";
+import type { LocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
 import { hasStoppedLocalProcessTree, legacyAdapterNeedsLocalProcessSettlement } from "./heartbeat/process-settlement.js";
 import { dotRunnerBroker } from "./dot-runner-broker.js";
 import { withRunExecutionTiming, measureRunPhase, measureWorkspaceSyncPhase, isWorkspaceSyncDetailPhase } from "./execution-preparation-timing.js";
@@ -1926,6 +1927,7 @@ export function heartbeatService(
     }
 
     let legacyAdapterEntered = false;
+    let legacyAdapterProcesses: LocalProcessLedger | undefined;
     let legacyLocalAdapterEntered = false;
     let legacyPreparationFailedBeforeDispatch = false;
     let persistUsageCaptureFailure: (() => Promise<void>) | undefined;
@@ -3664,6 +3666,7 @@ export function heartbeatService(
                 adapterType: adapter.type, executionTargetKind: executionTarget?.kind,
               });
             },
+            onLegacyAdapterFinished: (processes) => { legacyAdapterProcesses = processes; },
             onNativeWorkspaceFinalizeScheduled: () => { nativeWorkspaceFinalizeScheduled = true; },
             onNativeSessionResumeScheduled: () => { nativeSessionResumeScheduled = true; },
             onNativeOwnershipHeld: () => { nativeOwnershipHeld = true; },
@@ -4179,6 +4182,8 @@ export function heartbeatService(
             logger.warn({ err: error, runId: run.id }, "failed to acknowledge Stop after native process settlement");
           });
         }
+        if (latestRun && legacyAdapterProcesses) await recordCancelledLegacyExecutionStop(db, latestRun, legacyAdapterProcesses)
+          .catch(error => logger.warn({ runId: run.id, error }, "Could not record the processes that a cancelled adapter left"));
         await db.transaction(async tx => {
           await notifyDeliveryWork(tx, DELIVERY_QUEUES.resolvedDependencies, JSON.stringify({ companyId: run.companyId }));
           await tx.update(heartbeatRuns).set({

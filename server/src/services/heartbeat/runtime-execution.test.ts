@@ -121,7 +121,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
         envOrchestrator: { releaseForRun: vi.fn() }, cancelRunInternal: vi.fn(), enqueueWakeup: vi.fn(),
         persistRunProcessMetadata: vi.fn(), recordCurrentHeartbeatRunRuntimeProgress: vi.fn(), dispatchPendingNativeStatusWakeups: vi.fn(),
       },
-      effects: { onUsageCaptureReady: vi.fn(), onNativeDispatchStarted: vi.fn(), onLegacyAdapterEntered: vi.fn(), onWorkspaceRestoreFailure: vi.fn(), onProviderResourceDisposition: vi.fn(), onNativeWorkspaceFinalizeScheduled: vi.fn(), onNativeSessionResumeScheduled: vi.fn(), onNativeOwnershipHeld: vi.fn() },
+      effects: { onUsageCaptureReady: vi.fn(), onNativeDispatchStarted: vi.fn(), onLegacyAdapterEntered: vi.fn(), onLegacyAdapterFinished: vi.fn(), onWorkspaceRestoreFailure: vi.fn(), onProviderResourceDisposition: vi.fn(), onNativeWorkspaceFinalizeScheduled: vi.fn(), onNativeSessionResumeScheduled: vi.fn(), onNativeOwnershipHeld: vi.fn() },
     };
     return { input, adapter, run };
   }
@@ -428,6 +428,17 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     expect(await finalizations()).toHaveLength(0);
     expectCleanup(input);
   });
+
+  it.each([["local", null, []], ["remote", { kind: "remote", transport: "sandbox", remoteCwd: "/workspace" }, undefined]] as const)(
+    "reports the processes of a failed %s adapter", async (_label, executionTarget, expected) => {
+      const { input, adapter } = await fixture();
+      input.workspace.executionTarget = executionTarget as typeof input.workspace.executionTarget;
+      input.runtime.adapter = { ...input.runtime.adapter, localProcessesObservable: true };
+      adapter.execute.mockRejectedValueOnce(new Error("failed before launch"));
+      await expect(executeHeartbeatRuntime(db, input)).rejects.toThrow("failed before launch");
+      const ledger = vi.mocked(input.effects.onLegacyAdapterFinished).mock.calls[0]?.[0];
+      expect(ledger?.endedProcesses()?.processes).toEqual(expected);
+    });
 
   it("captures usage and live instruction saves before finalizing a legacy workspace", async () => {
     const { input, adapter, run } = await fixture();

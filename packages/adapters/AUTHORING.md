@@ -68,3 +68,45 @@ above) so the opt-in shows up in code review.
 
 For the architecture-level write-up of cross-run persistence, see
 [`docs/guides/board-operator/execution-workspaces-and-runtime-services.md`](../../docs/guides/board-operator/execution-workspaces-and-runtime-services.md#cross-run-persistence-no-remote-git-contract).
+
+## Local process evidence (`localProcessesObservable`)
+
+A pause ends only when CorpForge can prove that no process remains. A run can
+be cancelled after `execute()` starts and before a PID is saved. Then the
+adapter must supply the proof:
+
+- Set `localProcessesObservable: true` on the adapter module only when
+  `execute()` starts every local process with `node:child_process`, in its own
+  asynchronous context. This includes probes that do not use `onSpawn`. Do not
+  set it when the adapter can start a daemon, use a native addon or delegate the
+  launch to another process.
+- Launch a probe that does not call `onSpawn` in its own process group on POSIX.
+  Use `runLocalCommandProbe` from
+  [`local-command-probe`](../adapter-utils/src/local-command-probe.ts) or
+  `runAdapterExecutionTargetProcess`. `execFile` ignores `detached`, so its
+  processes have no group of their own and the pause continues to wait.
+- Call `recordReusedLocalProcess` from
+  [`local-process-ledger`](../adapter-utils/src/local-process-ledger.ts) when
+  `execute()` attaches to a process that an earlier run started.
+- Do not launch a process after `execute()` returns. A late launch permanently
+  invalidates the proof, even if the process does not call `onSpawn`.
+- Without the flag, an exception from `execute()` is not proof, and the pause
+  continues to wait. Return
+  `executionRecovery: { kind: "bootstrap", providerWorkStarted: false }` when no
+  provider work started, or `executionCancellation.state: "acknowledged"` when
+  the adapter verified the stop.
+- A reported provider process (`onSpawn`) always needs its saved PID or an
+  acknowledged stop.
+
+CorpForge accepts the proof only after every observed process ended, normally or
+by a signal:
+
+- No launch, or a launch that the operating system rejected, is proof on every
+  platform.
+- On POSIX, each process must have created its own group. The pause waits while
+  a group still exists.
+- On Windows, CorpForge reads the process list. The pause waits for each process
+  that started after `execute()` was entered and lost its parent, and for its
+  descendants. This finds a grandchild whose parent also exited. It can include
+  an unrelated program, and then the pause waits until that program closes. If
+  the list cannot be read, there is no proof.
