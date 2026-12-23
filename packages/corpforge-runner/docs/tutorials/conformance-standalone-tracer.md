@@ -26,8 +26,8 @@ You will start the Rust mock core. The tracer validates one fixture and prints a
 pnpm install --filter @corpforge/corpforge-runner --lockfile=false --offline --ignore-scripts --dev
 ```
 
-`--lockfile=false` follows this repository's policy that automation owns the
-root lockfile. `--offline` proves Conformance needs no newly downloaded package.
+`--lockfile=false` keeps this filtered install from reading or writing the root
+lockfile. `--offline` proves Conformance needs no newly downloaded package.
 `--dev` makes the package tooling explicit even when the calling shell has
 `NODE_ENV=production`.
 

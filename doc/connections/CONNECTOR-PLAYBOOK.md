@@ -1567,7 +1567,9 @@ unrelated worktree change, or temporary evidence file is staged.
    absent or disabled. Separate substantial platform capabilities into reviewable
    slices with explicit dependencies when appropriate. Keep tests and docs with
    their behavior and generated output with its source.
-2. Do not commit `pnpm-lock.yaml`; GitHub Actions owns it in this repository.
+2. If the change adds or updates a dependency, commit the updated
+   `pnpm-lock.yaml` with it. See
+   [Dependency Lockfile Policy](../DEVELOPING.md#dependency-lockfile-policy).
 3. Read `.github/PULL_REQUEST_TEMPLATE.md` immediately before writing the PR
    body.
 4. Fill every required section:
