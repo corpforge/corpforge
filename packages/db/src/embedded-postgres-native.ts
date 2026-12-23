@@ -3,24 +3,39 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
+const EXECUTABLE_BIN_PERMISSIONS = 0o555;
+const EXECUTABLE_BIN_NAMES = ["initdb", "postgres"] as const;
 
 function resolveNativePackageName(): string | null {
-  if (process.platform !== "linux") return null;
-
-  switch (process.arch) {
-    case "arm64":
-      return "linux-arm64";
-    case "arm":
-      return "linux-arm";
-    case "ia32":
-      return "linux-ia32";
-    case "ppc64":
-      return "linux-ppc64";
-    case "x64":
-      return "linux-x64";
-    default:
-      return null;
+  if (process.platform === "linux") {
+    switch (process.arch) {
+      case "arm64":
+        return "linux-arm64";
+      case "arm":
+        return "linux-arm";
+      case "ia32":
+        return "linux-ia32";
+      case "ppc64":
+        return "linux-ppc64";
+      case "x64":
+        return "linux-x64";
+      default:
+        return null;
+    }
   }
+
+  if (process.platform === "darwin") {
+    switch (process.arch) {
+      case "arm64":
+        return "darwin-arm64";
+      case "x64":
+        return "darwin-x64";
+      default:
+        return null;
+    }
+  }
+
+  return null;
 }
 
 async function pathExists(value: string): Promise<boolean> {
@@ -32,9 +47,17 @@ async function pathExists(value: string): Promise<boolean> {
   }
 }
 
-function resolveEmbeddedPostgresPackageRoot(): string | null {
+async function resolveEmbeddedPostgresPackageRoot(root?: string): Promise<string | null> {
   try {
-    const entry = require.resolve("embedded-postgres");
+    const entry = root
+      ? require.resolve("embedded-postgres", { paths: [path.join(root, "packages", "db"), root] })
+      : require.resolve("embedded-postgres");
+    if (root) {
+      const realRoot = await fs.realpath(root);
+      const realEntry = await fs.realpath(entry);
+      const relative = path.relative(realRoot, realEntry);
+      if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
+    }
     return path.dirname(path.dirname(entry));
   } catch {
     return null;
@@ -71,15 +94,47 @@ export async function ensureLinuxSharedLibraryAliases(libDir: string): Promise<s
   return created;
 }
 
-export async function prepareEmbeddedPostgresNativeRuntime(): Promise<void> {
+async function ensureExecutableBinaryPermissions(binDir: string): Promise<void> {
+  for (const name of EXECUTABLE_BIN_NAMES) {
+    const binaryPath = path.join(binDir, name);
+    try {
+      const stat = await fs.stat(binaryPath);
+      if (!stat.isFile()) continue;
+      if ((stat.mode & EXECUTABLE_BIN_PERMISSIONS) !== EXECUTABLE_BIN_PERMISSIONS) {
+        await fs.chmod(binaryPath, stat.mode | EXECUTABLE_BIN_PERMISSIONS);
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw error;
+    }
+  }
+}
+
+async function resolveNativePackageRoot(root?: string): Promise<string | null> {
   const nativePackageName = resolveNativePackageName();
-  const packageRoot = resolveEmbeddedPostgresPackageRoot();
-  if (!nativePackageName || !packageRoot) return;
+  const packageRoot = await resolveEmbeddedPostgresPackageRoot(root);
+  if (!nativePackageName || !packageRoot) return null;
 
   const nativeRoot = path.resolve(packageRoot, "..", "@embedded-postgres", nativePackageName);
-  const libDir = path.join(nativeRoot, "native", "lib");
-  if (!(await pathExists(libDir))) return;
+  return (await pathExists(nativeRoot)) ? nativeRoot : null;
+}
 
-  prependPathEnv("LD_LIBRARY_PATH", libDir);
+export async function prepareEmbeddedPostgresInstallation(root?: string): Promise<string | null> {
+  const nativeRoot = await resolveNativePackageRoot(root);
+  if (!nativeRoot) return null;
+
+  await ensureExecutableBinaryPermissions(path.join(nativeRoot, "native", "bin"));
+
+  if (process.platform !== "linux") return null;
+
+  const libDir = path.join(nativeRoot, "native", "lib");
+  if (!(await pathExists(libDir))) return null;
+
   await ensureLinuxSharedLibraryAliases(libDir);
+  return libDir;
+}
+
+export async function prepareEmbeddedPostgresNativeRuntime(): Promise<void> {
+  const libDir = await prepareEmbeddedPostgresInstallation();
+  if (libDir) prependPathEnv("LD_LIBRARY_PATH", libDir);
 }

@@ -1375,6 +1375,9 @@ out-of-checkout source symlinks disable reuse. Cache state lives under the ignor
 `.turbo/local-verify/` directory and is not shared across worktrees or machines.
 Installed package content digests are memoized against file identity, size, mode,
 and nanosecond modification/change times; every check rescans the installation.
+On POSIX platforms, the command ensures embedded PostgreSQL binary permissions (and,
+on Linux, its shared library links) before it takes the first fingerprint, so the
+first database start does not change the installation.
 Generated Vite/cache directories are excluded. The first run after installation
 reads package contents; unchanged repeats avoid reading those bytes again.
 `last-run.json` retains the latest completed execution's status and scope. Failed/interrupted
