@@ -20,7 +20,7 @@ import { RUNNER_REVISION_MISMATCH_CODE } from "../runner-revision-mismatch.js";
 import { recoveryRunContextColumn, recoveryRunVersionColumn } from "./run-context-read.js";
 import { recoveryRunResultColumn } from "./run-result-read.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
-import { isAgentAwaitingSetup } from "../../modules/agent-lifecycle/index.js";
+import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
 import { onboardingFirstTaskAwaitingUserSql } from "./onboarding-first-task-wait.js";
 import { isAiAuthenticationBlocked } from "../ai-auth-failure.js";
 import { RESTRICTED_WORKSPACE_SOURCE_REASON } from "../workspace-source-restriction.js";
@@ -4834,9 +4834,8 @@ export function recoveryService(
       if (
         agent?.status === "paused" &&
         agent.companyId === issue.companyId &&
-        agent.lifecycleHolds.includes("manual") &&
-        issue.status === "todo" &&
-        !latestRun
+        issue.status !== "in_review" &&
+        isAgentPausedByPerson(agent)
       ) {
         result.skipped += 1;
         continue;
@@ -6155,6 +6154,12 @@ export function recoveryService(
           )
         ) {
           result.pauseHoldSkipped += 1;
+          continue;
+        }
+
+        const agent = await getAgent(agentId);
+        if (agent?.status === "paused" && !isAgentAwaitingSetup(agent)) {
+          result.deferredOrFailed += 1;
           continue;
         }
 
