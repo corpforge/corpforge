@@ -8,6 +8,7 @@ import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRu
 import type { ActivityOutsideHoursMode, CompanyActivitySchedule } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
+import { agentExecutionsHaveStopped } from "../services/agent-execution-stop.js";
 import { executionProjectionsForRuns } from "../services/execution-projection.js";
 import { queueIssueAssignmentWakeup } from "../services/issue-assignment-wakeup.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
@@ -213,5 +214,6 @@ describePostgres("heartbeat activity hours wait", () => {
     expect(runs.filter(run => run.status === "scheduled_retry")).toHaveLength(0);
     const [agent] = await db.select().from(agents).where(eq(agents.id, f.agentId));
     expect(agent.status).toBe("idle");
+    expect(await agentExecutionsHaveStopped(db, [f.agentId])).toBe(true);
   }, 60_000);
 });

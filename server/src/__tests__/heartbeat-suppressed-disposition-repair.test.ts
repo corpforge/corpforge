@@ -16,6 +16,7 @@ import {
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { drainHeartbeatRunsToQuiescence } from "./helpers/drain-heartbeat-runs.js";
 import { heartbeatService } from "../services/heartbeat.ts";
+import { agentExecutionsHaveStopped } from "../services/agent-execution-stop.js";
 import { recoveryService } from "../services/recovery/service.ts";
 import { settleUnrecoverableExecutions } from "../services/execution-recovery-resolution.ts";
 import type { AdapterExecutionContext, AdapterExecutionResult } from "../adapters/index.ts";
@@ -151,6 +152,7 @@ describeEmbeddedPostgres("suppressed disposition repair", () => {
       error: "Disposition repair suppressed: durable_wait",
     });
     expect(repair.contextSnapshot).toMatchObject(context);
+    expect(await agentExecutionsHaveStopped(db, [f.agentId])).toBe(true);
     await f.sweep();
     await f.sweep();
     expect(mockAdapterExecute).not.toHaveBeenCalled();
