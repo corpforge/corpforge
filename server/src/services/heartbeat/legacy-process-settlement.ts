@@ -4,8 +4,6 @@ import { heartbeatRuns, type Db } from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import { hasPendingRunCleanup } from "../execution-blocker.js";
 import { legacyControllerBootId } from "../legacy-controller-lease.js";
-import type { RecordedProcess } from "../recorded-process-stop.js";
-import { findRemainingLocalProcesses } from "../remaining-local-processes.js";
 
 const schema = "corpforge.legacy-process-settlement.v1";
 const statuses = ["failed", "timed_out", "interrupted"];
@@ -143,25 +141,10 @@ function cancelledExecutionReceipt(run: CancelledExecution) {
     runtimeMode: "legacy", targetKind: "local", controllerBootId: run.controllerBootId, status: "cancelled" };
 }
 
-function savedProcesses(value: unknown): RecordedProcess[] | null {
-  if (!Array.isArray(value)) return null;
-  const processes: RecordedProcess[] = [];
-  for (const entry of value as Array<Record<string, unknown> | null>) {
-    const { pid, startedAt, processGroupId } = entry ?? {};
-    const validGroup = processGroupId === null || (Number.isSafeInteger(processGroupId) && (processGroupId as number) > 1);
-    const start = typeof startedAt === "string" ? new Date(startedAt) : null;
-    if (!Number.isSafeInteger(pid) || (pid as number) <= 0 || !validGroup ||
-      (startedAt !== null && !Number.isFinite(start?.getTime()))) return null;
-    processes.push({ pid: pid as number, startedAt: start, processGroupId: processGroupId as number | null });
-  }
-  return processes;
-}
-
-export function cancelledLegacyExecutionRemainder(run: CancelledExecution &
-  Pick<typeof heartbeatRuns.$inferSelect, "executionStage" | "legacyProcessSettlement">): RecordedProcess[] | null {
-  if (run.executionStage !== "settled" || !cancelledExecutionIdentityIsComplete(run) || retiredCancelledExecutions.has(run.id)) return null;
-  const { remainingProcesses, ...identity } = run.legacyProcessSettlement ?? {};
-  return matchesReceipt(identity, cancelledExecutionReceipt(run)) ? savedProcesses(remainingProcesses) : null;
+export function cancelledLegacyExecutionStopped(run: CancelledExecution &
+  Pick<typeof heartbeatRuns.$inferSelect, "executionStage" | "legacyProcessSettlement">): boolean {
+  return run.executionStage === "settled" && cancelledExecutionIdentityIsComplete(run) &&
+    !retiredCancelledExecutions.has(run.id) && matchesReceipt(run.legacyProcessSettlement, cancelledExecutionReceipt(run));
 }
 
 async function retireCancelledExecutionReceipt(db: Db, run: CancelledExecution): Promise<void> {
@@ -172,14 +155,12 @@ async function retireCancelledExecutionReceipt(db: Db, run: CancelledExecution):
 }
 
 export async function recordCancelledLegacyExecutionStop(db: Db, observed: CancelledExecution,
-  ledger: LocalProcessLedger, findRemaining = findRemainingLocalProcesses): Promise<boolean> {
-  if (observed.controllerBootId !== legacyControllerBootId || !cancelledExecutionIdentityIsComplete(observed)) return false;
-  const ended = ledger.endedProcesses();
-  const remainingProcesses = ended && await findRemaining(ended);
-  if (!remainingProcesses || !ledger.endedProcesses()) return false;
+  ledger: LocalProcessLedger): Promise<boolean> {
+  if (observed.controllerBootId !== legacyControllerBootId || !cancelledExecutionIdentityIsComplete(observed) ||
+    !ledger.provesNoLaunch()) return false;
   ledger.onInvalidated(() => { retiredCancelledExecutions.add(observed.id); });
   const updated = await db.update(heartbeatRuns).set({
-    legacyProcessSettlement: { ...cancelledExecutionReceipt(observed), remainingProcesses },
+    legacyProcessSettlement: cancelledExecutionReceipt(observed),
   }).where(and(
     eq(heartbeatRuns.id, observed.id), eq(heartbeatRuns.companyId, observed.companyId), eq(heartbeatRuns.agentId, observed.agentId),
     eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "cancelled"),
@@ -187,7 +168,7 @@ export async function recordCancelledLegacyExecutionStop(db: Db, observed: Cance
     isNull(heartbeatRuns.processPid), isNull(heartbeatRuns.processGroupId), isNull(heartbeatRuns.processStartedAt),
   )).returning({ id: heartbeatRuns.id });
   if (!updated.length) return false;
-  if (!ledger.endedProcesses()) {
+  if (!ledger.provesNoLaunch()) {
     await retireCancelledExecutionReceipt(db, observed);
     return false;
   }

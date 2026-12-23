@@ -4183,7 +4183,7 @@ export function heartbeatService(
           });
         }
         if (latestRun && legacyAdapterProcesses) await recordCancelledLegacyExecutionStop(db, latestRun, legacyAdapterProcesses)
-          .catch(error => logger.warn({ runId: run.id, error }, "Could not record the processes that a cancelled adapter left"));
+          .catch(error => logger.warn({ runId: run.id, error }, "Could not record that a cancelled adapter launched no process"));
         await db.transaction(async tx => {
           await notifyDeliveryWork(tx, DELIVERY_QUEUES.resolvedDependencies, JSON.stringify({ companyId: run.companyId }));
           await tx.update(heartbeatRuns).set({

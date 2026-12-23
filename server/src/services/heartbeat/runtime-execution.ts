@@ -950,9 +950,9 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           },
         );
       if (!guardedDispatch.dispatched) return { dispatched: false };
-      const reportFinished = (processesAccountedFor: boolean) => {
+      const reportFinished = (launchesObserved: boolean) => {
         localProcesses.finish();
-        if (processesAccountedFor && executionTarget?.kind !== "remote") input.effects.onLegacyAdapterFinished(localProcesses);
+        if (launchesObserved && executionTarget?.kind !== "remote") input.effects.onLegacyAdapterFinished(localProcesses);
       };
       try {
         adapterResult = await guardedDispatch.resultPromise;

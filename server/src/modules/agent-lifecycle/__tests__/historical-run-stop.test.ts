@@ -275,24 +275,9 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     const run = await addRun(agent, { status: "cancelled", errorCode: "cancelled", executionStage: "settled", controllerBootId });
     await db.update(heartbeatRuns).set({ legacyProcessSettlement: { schema: "corpforge.legacy-cancelled-execution-stop.v1",
       runId: run.id, companyId: run.companyId, agentId: run.agentId, runtimeMode: "legacy", targetKind: "local",
-      controllerBootId, status: "cancelled", remainingProcesses: [], ...change } }).where(eq(heartbeatRuns.id, run.id));
+      controllerBootId, status: "cancelled", ...change } }).where(eq(heartbeatRuns.id, run.id));
     return run;
   };
-
-  it("waits for the processes in a stop receipt and accepts a reused PID", async () => {
-    const startedAt = (await readProcessStartedAt(process.pid))!;
-    const present = { pid: process.pid, processGroupId: null };
-    for (const [remaining, expected] of [
-      [{ ...present, startedAt: new Date(startedAt).toISOString() }, false],
-      [{ ...present, startedAt: null }, false],
-      [{ ...present, startedAt: RECORDED_START.toISOString() }, true],
-      [{ pid: FOREIGN_PID, processGroupId: null, startedAt: RECORDED_START.toISOString() }, true],
-    ] as const) {
-      const agent = await hire();
-      await savedStop(agent, { remainingProcesses: [remaining] });
-      expect(await agentExecutionsHaveStopped(db, [agent.id])).toBe(expected);
-    }
-  }, 60_000);
 
   it("finishes a pause after a real workspace recovery confirms the remote stop", async () => {
     const agent = await hire();
@@ -336,10 +321,11 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     return new Proxy(db, { get: (target, key) => key === "update" ? update : Reflect.get(target, key, target) });
   }
 
-  it("does not save a stop receipt when a process starts during the process check", async () => {
+  it("does not save a stop receipt after a launch", async () => {
     const agent = await hire();
     const { run, ledger, saved } = await cancelledHere(agent);
-    expect(await recordCancelledLegacyExecutionStop(db, run, ledger, async () => { ledger.invalidate(); return []; })).toBe(false);
+    ledger.invalidate();
+    expect(await recordCancelledLegacyExecutionStop(db, run, ledger)).toBe(false);
     expect(await saved()).toBeNull();
   }, 30_000);
 
@@ -396,8 +382,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
 
   it.each([
     { runId: randomUUID() }, { controllerBootId: randomUUID() }, { agentId: randomUUID() }, { companyId: randomUUID() },
-    { remainingProcesses: null }, { remainingProcesses: undefined }, { remainingProcesses: [{ pid: 0, startedAt: null, processGroupId: null }] },
-    { remainingProcesses: [{ pid: FOREIGN_PID, startedAt: "not-a-time", processGroupId: null }] }, { extra: true }, { schema: "corpforge.legacy-process-settlement.v1" },
+    { targetKind: "remote" }, { status: "failed" }, { extra: true }, { schema: "corpforge.legacy-process-settlement.v1" },
   ])("waits when a stop receipt does not match its run: %j", async change => {
     const agent = await hire();
     await savedStop(agent, change);

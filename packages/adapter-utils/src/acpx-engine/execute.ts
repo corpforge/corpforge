@@ -10,6 +10,8 @@ import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { parseFrontmatterMarkdown } from "@corpforge/shared";
 import { fileURLToPath } from "node:url";
@@ -44,7 +46,6 @@ import {
   type SandboxAdditionalSource,
 } from "@corpforge/adapter-utils/execution-target";
 import { captureLocalProcess, capturedProcessExited, killCapturedLocalProcess } from "./local-process-control.js";
-import { runLocalCommandProbe } from "../local-command-probe.js";
 import { recordReusedLocalProcess } from "../local-process-ledger.js";
 import type { DuplexLossReason } from "../duplex-observability.js";
 import { DUPLEX_CHANNEL_LOST_ERROR_CODE } from "../bridge-transport-contract.js";
@@ -919,6 +920,7 @@ async function resolveBuiltInAgentCommand(input: {
   return { command: resolved, shellCommand: shellQuote(resolved) };
 }
 
+const execFileAsync = promisify(execFile);
 // Gemini CLI renamed --experimental-acp to --acp in 0.33.0. acpx normally
 // rewrites the flag itself, but the agent wrapper script hides the gemini
 // command from acpx's detection, so the engine must downgrade it here.
@@ -963,10 +965,12 @@ async function normalizeGeminiAcpCommandShell(commandShell: string, env: NodeJS.
   if (!tokens) return commandShell;
   let versionParts: number[] | null = null;
   try {
-    versionParts = parseGeminiVersionParts(await runLocalCommandProbe(tokens[0], ["--version"], {
-      timeoutMs: GEMINI_VERSION_PROBE_TIMEOUT_MS,
+    const { stdout } = await execFileAsync(tokens[0], ["--version"], {
+      timeout: GEMINI_VERSION_PROBE_TIMEOUT_MS,
+      encoding: "utf8",
       env,
-    }));
+    });
+    versionParts = parseGeminiVersionParts(stdout);
   } catch {
     return commandShell;
   }
@@ -4517,7 +4521,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           await hostStore.discard(prepared.sessionKey);
           cached = undefined;
         }
-        if (cached) recordReusedLocalProcess(cached.processIdentitySink.localProcess);
+        if (cached) recordReusedLocalProcess();
         childStderrState = cached?.childStderrState ?? { logPath: null, pendingLiveLine: "" };
         processIdentitySink = cached?.processIdentitySink ?? {
           current: ctx.onSpawn,

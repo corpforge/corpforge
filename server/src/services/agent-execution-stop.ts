@@ -6,7 +6,7 @@ import { environmentLeases, heartbeatRuns, nativeRunFinalizations, type Db } fro
 import { hasNativeLocalProcessStop } from "./native-local-process-stop.js";
 import { hasRemoteTerminationReceipt } from "./remote-execution-termination.js";
 import { isCancelledNativeStartup } from "./cancelled-native-startup.js";
-import { cancelledLegacyExecutionRemainder } from "./heartbeat/legacy-process-settlement.js";
+import { cancelledLegacyExecutionStopped } from "./heartbeat/legacy-process-settlement.js";
 
 /** Cancellation changes admission. Process and lease evidence controls cleanup. */
 export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
@@ -29,12 +29,6 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
     if (coordinator.controllerPid && !await recordedProcessStopped({
       pid: coordinator.controllerPid, startedAt: coordinator.controllerProcessStartedAt })) return false;
   }
-  const cancelledExecutionStopped = async (run: typeof heartbeatRuns.$inferSelect) => {
-    const remaining = cancelledLegacyExecutionRemainder(run);
-    if (!remaining) return false;
-    for (const process of remaining) if (!await recordedProcessStopped(process)) return false;
-    return cancelledLegacyExecutionRemainder(run) !== null;
-  };
   for (const run of runs) {
     if (!["succeeded", "failed", "cancelled", "timed_out", "interrupted"].includes(run.status)) return false;
     if (run.controllerLeaseExpiresAt && run.controllerLeaseExpiresAt > new Date()) return false;
@@ -52,7 +46,7 @@ export async function agentExecutionsHaveStopped(db: Db, agentIds: string[]) {
         !await isCancelledNativeStartup(db, run, coordinators.find(row => row.runId === run.id))) return false;
     if (run.runtimeMode === "legacy" && !run.processPid && !run.processGroupId &&
         (run.resultJson?.executionCancellation as Record<string, unknown> | undefined)?.state !== "acknowledged" &&
-        !await cancelledExecutionStopped(run) &&
+        !cancelledLegacyExecutionStopped(run) &&
         !(run.executionStage === "settled" && !await runDispatchedToConversationAdapter(db, run)) &&
         !await isLegacyCancellationBeforeDispatch(db, run, {
           coordinator: coordinators.find(row => row.runId === run.id), leases: runLeases }) &&
