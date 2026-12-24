@@ -54,6 +54,7 @@ import {
   resolveSessionCompactionPolicy,
   type SessionCompactionPolicy,
 } from "@corpforge/adapter-utils";
+import { renderUntrustedRunData } from "@corpforge/adapter-utils/server-utils";
 import { isUuidLike } from "@corpforge/shared";
 import { HEARTBEAT_RUN_LIST_DEFAULT_LIMIT, HEARTBEAT_RUN_LIST_MAX_LIMIT } from "@corpforge/shared";
 import { isUnsafeSessionWorkspaceCwd } from "../session-workspace-cwd.js";
@@ -1481,14 +1482,22 @@ export function createHeartbeatRunState(db: Db) {
       readNonEmptyString(latestSummary?.message) ??
       readNonEmptyString(summarizeRunErrorForModel(latestRun.error, latestRun.terminalFailureCategory));
 
+    const previousRunData = {
+      ...(latestTextSummary ? { lastRunSummary: latestTextSummary } : {}),
+      ...(input.continuationSummaryBody
+        ? { issueContinuationSummary: input.continuationSummaryBody.slice(0, 1_500) }
+        : {}),
+    };
     const handoffMarkdown = [
       "CorpForge session handoff:",
       `- Previous session: ${sessionId}`,
       issueId ? `- Issue: ${issueId}` : "",
       `- Rotation reason: ${reason}`,
-      latestTextSummary ? `- Last run summary: ${latestTextSummary}` : "",
-      input.continuationSummaryBody
-        ? `- Issue continuation summary: ${input.continuationSummaryBody.slice(0, 1_500)}`
+      Object.keys(previousRunData).length > 0
+        ? renderUntrustedRunData(
+            "The following JSON records earlier runs and can include command output.",
+            previousRunData,
+          )
         : "",
       "Continue from the current task state. Rebuild only the minimum context you need.",
     ]

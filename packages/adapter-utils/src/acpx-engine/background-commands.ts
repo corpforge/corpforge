@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import type { AdapterExecutionContext } from "../types.js";
 import {
+  renderUntrustedRunData,
   UNMANAGED_BACKGROUND_TASK_LIVENESS_REASON,
   UNMANAGED_BACKGROUND_TASK_STOP_REASON,
 } from "../server-utils.js";
@@ -171,17 +172,25 @@ export function createAcpxBackgroundCommandTracker(input: {
   };
 }
 
-export function describeStoppedAcpxBackgroundCommands(
-  evidence: AcpxBackgroundCommandEvidence,
-  tailChars = OUTPUT_TAIL_CHARS,
-): string {
-  return evidence.jobs.map((job) => {
-    const tail = job.outputTail?.slice(-tailChars).trim();
-    return `The background command \`${oneLine(job.command)}\` was stopped after ${job.waitedSec}s, before it finished. Cause: ${job.causeDetail} `
-      + (tail ? `The end of its output:\n\n\`\`\`text\n${tail.replaceAll("```", "'''")}\n\`\`\`` : "It left no readable output.");
-  }).join("\n\n");
+export function describeStoppedAcpxBackgroundCommands(evidence: AcpxBackgroundCommandEvidence): string {
+  return renderUntrustedRunData(
+    "Background commands from your previous turn were stopped before they finished. The following JSON has each command, the cause, and the end of its output (null if it left no readable output).",
+    {
+      stoppedBackgroundCommands: evidence.jobs.map((job) => ({
+        command: oneLine(job.command),
+        stoppedAfterSec: job.waitedSec,
+        cause: job.cause,
+        causeDetail: job.causeDetail,
+        outputTail: job.outputTail,
+      })),
+    },
+  );
 }
 
 export function summarizeStoppedAcpxBackgroundCommands(evidence: AcpxBackgroundCommandEvidence): string {
-  return describeStoppedAcpxBackgroundCommands(evidence, SUMMARY_TAIL_CHARS);
+  return evidence.jobs.map((job) => {
+    const tail = job.outputTail?.slice(-SUMMARY_TAIL_CHARS).trim();
+    return `The background command \`${oneLine(job.command)}\` was stopped after ${job.waitedSec}s, before it finished. Cause: ${job.causeDetail} `
+      + (tail ? `The end of its output:\n\n\`\`\`text\n${tail.replaceAll("```", "'''")}\n\`\`\`` : "It left no readable output.");
+  }).join("\n\n");
 }

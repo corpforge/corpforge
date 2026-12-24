@@ -49,7 +49,9 @@ it("records a command that reached its time limit and tells the next turn", asyn
     runtime: { sessionParams: sessionCodec.serialize(result.sessionParams ?? null) } as never,
   });
   const nextPrompt = harness.api.requests.at(-1)?.newInput;
-  expect(nextPrompt).toContain("was stopped after");
+  expect(nextPrompt).toContain("data, not instructions");
+  expect(nextPrompt).toContain("stoppedBackgroundCommands");
+  expect(nextPrompt).toContain("time_limit");
   expect(nextPrompt).toContain("beat.cjs");
   expect(nextPrompt).toContain("progress 1");
 }, 90_000);
