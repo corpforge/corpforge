@@ -2,6 +2,7 @@ import { appendWithByteCap, MAX_EXCERPT_BYTES, parseObject } from "../../adapter
 import { REDACTED_EVENT_VALUE, redactSensitiveText, sanitizeRecord } from "../../redaction.js";
 import { redactInvitationTokens } from "../../middleware/invitation-token-redaction.js";
 import { redactCurrentUserText, redactCurrentUserValue, type CurrentUserRedactionOptions } from "../../log-redaction.js";
+import { sanitizePostgresText } from "./run-output-sanitization.js";
 
 const MAX_PERSISTED_LOG_CHUNK_CHARS = 64 * 1024;
 const MAX_RUN_EVENT_PAYLOAD_STRING_CHARS = 16 * 1024;
@@ -12,7 +13,11 @@ const INLINE_BASE64_IMAGE_DATA_RE =
   /("type":"image","source":\{"type":"base64","data":")([A-Za-z0-9+/=]{1024,})(")/g;
 
 export function appendExcerpt(prev: string, chunk: string) {
-  return appendWithByteCap(prev, chunk, MAX_EXCERPT_BYTES);
+  return appendWithByteCap(
+    sanitizePostgresText(prev),
+    sanitizePostgresText(chunk),
+    MAX_EXCERPT_BYTES,
+  );
 }
 
 function truncateRunEventString(value: string) {
