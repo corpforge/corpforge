@@ -90,6 +90,7 @@ import {
   isRunnerGoalActionCompleted,
   settleLiveRunnerGoalBeforeInterrupt,
 } from "../runner-goals.js";
+import { limitRunMemory } from "./windows-memory-limit.js";
 import type { Db, agents, executionWorkspaces } from "@corpforge/db";
 import type { AdapterExecutionContext, ServerAdapterModule } from "../../adapters/index.js";
 import type { HeartbeatRuntimeSelectionInput, HeartbeatRuntimeSelectionResult } from "./runtime-selection.js";
@@ -193,7 +194,7 @@ export interface HeartbeatRuntimeExecutionInput {
     appendIdentityRedactedLog: AdapterExecutionContext["onLog"];
   };
   services: Pick<RunState, "upsertTaskSession" | "getRun"> &
-    Pick<Lifecycle, "persistRunProcessMetadata" | "recordCurrentHeartbeatRunRuntimeProgress"> &
+    Pick<Lifecycle, "appendRunEvent" | "persistRunProcessMetadata" | "recordCurrentHeartbeatRunRuntimeProgress"> &
     Pick<ReturnType<typeof createHeartbeatRunControl>, "cancelRunInternal"> &
     Pick<ReturnType<typeof createHeartbeatQueue>, "enqueueWakeup" | "dispatchPendingNativeStatusWakeups"> & {
     executionWorkspacesSvc: Pick<ReturnType<typeof executionWorkspaceService>, "getStoredById">;
@@ -263,7 +264,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
     return measureRunPhase("execution.dispatch_admission", () => dispatchResolvedInteractionContinuationWithAtomicGate(providerDispatch));
   };
   const { identityRedactor, appendIdentityRedactedLog, onLog, onAdapterEvent, onAdapterMeta } = input.output;
-  const { executionWorkspacesSvc, instanceSettings, envOrchestrator, upsertTaskSession, getRun, cancelRunInternal, enqueueWakeup, persistRunProcessMetadata, recordCurrentHeartbeatRunRuntimeProgress, dispatchPendingNativeStatusWakeups } = input.services;
+  const { executionWorkspacesSvc, instanceSettings, envOrchestrator, upsertTaskSession, getRun, cancelRunInternal, enqueueWakeup, appendRunEvent, persistRunProcessMetadata, recordCurrentHeartbeatRunRuntimeProgress, dispatchPendingNativeStatusWakeups } = input.services;
   const localAgentJwtScope =
     issueRef?.workMode === "skill_test"
       ? { kind: "skill_test" as const, issueId: issueRef.id }
@@ -768,7 +769,9 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               }).syncIssueSafely,
               onSpawn: async (meta) => {
                 markDispatchStarted();
+                const memoryLimited = limitRunMemory({ run, target: executionTarget, process: meta, appendRunEvent });
                 await persistRunProcessMetadata(run.id, { ...meta, targetKind: executionTarget?.kind ?? "local" });
+                await memoryLimited;
               },
             });
           },
@@ -930,6 +933,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               },
               onSpawn: async (meta) => {
                 markDispatchStarted();
+                const memoryLimited = limitRunMemory({ run, target: executionTarget, process: meta, appendRunEvent });
                 await persistRunProcessMetadata(run.id, {
                   pid: meta.pid,
                   processGroupId:
@@ -941,6 +945,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                   // A sandbox runner's spawn metadata names a sandbox PID.
                   targetKind: executionTarget?.kind ?? "local",
                 });
+                await memoryLimited;
               },
               authToken: authToken ?? undefined,
             }));

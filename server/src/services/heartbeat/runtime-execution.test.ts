@@ -3,6 +3,7 @@ import { NativeControllerRecoveryWaitingError } from "../native-runtime/native-c
 import { createNativeUsageDelivery } from "../native-runtime/native-usage-delivery.js";
 import { flushBudgetEvaluationWork } from "../budgets.js";
 import { NativeSessionCloseUnrecoverableError, type PrpEvent } from "../../vendor/corpforge-runner/index.js";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -63,6 +64,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
   beforeAll(async () => {
     home = await mkdtemp(join(tmpdir(), "corpforge-runtime-execution-"));
     vi.stubEnv("CORPFORGE_HOME", home);
+    vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", "off");
     database = await startRecoveryPostgres("corpforge-runtime-execution");
     db = createDb(database.connectionString);
     await db.execute(sql`set client_min_messages = warning`);
@@ -119,7 +121,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
       output: { identityRedactor: createAgentIdentityRedactor(), appendIdentityRedactedLog: vi.fn(async () => {}), onLog: vi.fn(async () => {}), onAdapterEvent: vi.fn(async () => {}), onAdapterMeta: vi.fn(async () => {}) },
       services: { ...state, executionWorkspacesSvc: executionWorkspaceService(db), instanceSettings: instanceSettingsService(db),
         envOrchestrator: { releaseForRun: vi.fn() }, cancelRunInternal: vi.fn(), enqueueWakeup: vi.fn(),
-        persistRunProcessMetadata: vi.fn(), recordCurrentHeartbeatRunRuntimeProgress: vi.fn(), dispatchPendingNativeStatusWakeups: vi.fn(),
+        persistRunProcessMetadata: vi.fn(), appendRunEvent: vi.fn(async () => undefined), recordCurrentHeartbeatRunRuntimeProgress: vi.fn(), dispatchPendingNativeStatusWakeups: vi.fn(),
       },
       effects: { onUsageCaptureReady: vi.fn(), onNativeDispatchStarted: vi.fn(), onLegacyAdapterEntered: vi.fn(), onWorkspaceRestoreFailure: vi.fn(), onProviderResourceDisposition: vi.fn(), onNativeWorkspaceFinalizeScheduled: vi.fn(), onNativeSessionResumeScheduled: vi.fn(), onNativeOwnershipHeld: vi.fn() },
     };
@@ -456,6 +458,45 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     expect(input.services.persistRunProcessMetadata).toHaveBeenCalledWith(expect.any(String),
       expect.objectContaining({ pid: 4242, targetKind: expected }));
   });
+
+  it.runIf(process.platform === "win32").each([
+    ["legacy", "local", "300,1000", "failed"],
+    ["native", "local", "300,1000", "failed"],
+    ["legacy", "local", "off", "reached 600"],
+    ["legacy", "remote", "300,1000", "reached 600"],
+  ] as const)("applies the Windows memory limit to a runaway command (%s, %s, %s)", async (mode, placement, limit, expected) => {
+    vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", limit);
+    onTestFinished(() => { vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", "off"); });
+    const { input, adapter } = await fixture(mode === "native");
+    if (placement === "remote") input.workspace.executionTarget = { kind: "remote", transport: "sandbox", remoteCwd: "/workspace" } as typeof input.workspace.executionTarget;
+    const hog = `const chunks = []; let mb = 0;
+      while (mb < 600) { chunks.push(Buffer.alloc(20 * 2 ** 20, 1)); mb += 20; }
+      console.log("reached " + mb);`;
+    const parent = `process.stdin.once("data", () => {
+      const hog = require("node:child_process").spawn(process.execPath, ["-e", process.argv[1]], { stdio: ["ignore", "inherit", "ignore"] });
+      hog.on("close", code => { if (code !== 0) console.log("failed"); console.log("parent alive"); process.exit(0); });
+    });`;
+    let output = "";
+    const runAgent = async (onSpawn?: (meta: { pid: number; processGroupId: number | null; startedAt: string }) => Promise<void>) => {
+      const child = spawn(process.execPath, ["-e", parent, hog], { stdio: ["pipe", "pipe", "ignore"] });
+      const closed = new Promise<void>(resolve => child.once("close", () => resolve()));
+      child.stdout.on("data", chunk => { output += chunk; });
+      await onSpawn?.({ pid: child.pid!, processGroupId: null, startedAt: new Date().toISOString() });
+      child.stdin.write("go");
+      await closed;
+      return { exitCode: 0, signal: null, timedOut: false, provider: "test" };
+    };
+    if (mode === "native") vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(native => runAgent(native.onSpawn));
+    else adapter.execute.mockImplementationOnce(ctx => runAgent(ctx.onSpawn));
+    await executeHeartbeatRuntime(db, input).catch(() => undefined);
+    expect(output.trim().split(/\r?\n/)).toEqual([expected, "parent alive"]);
+    if (expected !== "failed") return expect(input.services.appendRunEvent).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(input.services.appendRunEvent).toHaveBeenCalledExactlyOnceWith(input.run, expect.objectContaining({
+      eventType: "lifecycle", level: "warn",
+      message: expect.stringMatching(/^node\.exe \(PID \d+\) reached the 300 MB memory limit for one process\.$/),
+      payload: expect.objectContaining({ reason: "windows_memory_limit", kind: "reached", scope: "process", limitBytes: 300 * 2 ** 20 }),
+    })));
+  }, 60_000);
 
   it("preserves Stop metadata and marks no-work accounting without manufacturing a receipt", async () => {
     const { input, adapter, run } = await fixture();
