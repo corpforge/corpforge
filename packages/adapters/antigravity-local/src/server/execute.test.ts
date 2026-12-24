@@ -30,10 +30,13 @@ let root = "";
 
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-antigravity-local-"));
+  vi.stubEnv("USERPROFILE", root);
+  vi.stubEnv("HOME", root);
   runProcessMock.mockReset();
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -79,6 +82,16 @@ const runtimeMcp = {
   ],
 };
 
+const OWN_STORE = "--app_data_dir=corpforge-antigravity";
+const UNSUPPORTED_STORE = "flags provided but not defined: -app_data_dir\nUsage of agy.exe:\n  --add-dir";
+
+async function writeUserSettings(home: string): Promise<string> {
+  const settings = path.join(home, ".gemini", "antigravity-cli", "settings.json");
+  await fs.mkdir(path.dirname(settings), { recursive: true });
+  await fs.writeFile(settings, "{}");
+  return settings;
+}
+
 const savedSession = {
   runtime: { sessionId: "c-old", sessionParams: { sessionId: "c-old" }, sessionDisplayId: null, taskKey: null },
 };
@@ -92,7 +105,7 @@ describe("antigravity execute", () => {
     const [, , command, args, options] = runProcessMock.mock.calls[0]!;
     expect(command).toBe("agy");
     expect(args).toEqual([
-      "--no-server", "--dangerously-skip-permissions", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-low",
+      OWN_STORE, "--no-server", "--dangerously-skip-permissions", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-low",
     ]);
     expect(options.stdin.length).toBeGreaterThan(0);
     expect(options.env.AGY_CLI_DISABLE_AUTO_UPDATE).toBe("true");
@@ -125,7 +138,35 @@ describe("antigravity execute", () => {
 
     expect(runProcessMock).toHaveBeenCalledTimes(2);
     expect(runProcessMock.mock.calls[1]![3]).not.toContain("--conversation");
+    for (const call of runProcessMock.mock.calls) expect(call[3]).toContain(OWN_STORE);
     expect(result).toMatchObject({ sessionId: "c-new", errorMessage: null });
+  });
+
+  it("keeps the user's settings when it uses its own conversation store", async () => {
+    const settings = await writeUserSettings(root);
+    runProcessMock.mockImplementation(succeed);
+    await execute(makeContext());
+    const args: string[] = runProcessMock.mock.calls[0]![3];
+    expect(args).toContain(OWN_STORE);
+    expect(args[args.indexOf("--settings") + 1]).toBe(settings);
+  });
+
+  it("reads the settings from the home directory configured for the agent", async () => {
+    const home = path.join(root, "agent-home");
+    const settings = await writeUserSettings(home);
+    runProcessMock.mockImplementation(succeed);
+    await execute(makeContext({ env: { HOME: home, USERPROFILE: home } }));
+    const args: string[] = runProcessMock.mock.calls[0]![3];
+    expect(args[args.indexOf("--settings") + 1]).toBe(settings);
+  });
+
+  it("fails without using the shared store when agy does not accept a separate one", async () => {
+    runProcessMock.mockResolvedValue(proc("", { exitCode: 2, stderr: UNSUPPORTED_STORE }));
+    const result = await execute(makeContext({}, savedSession));
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ exitCode: 2, errorCode: "antigravity_store_unsupported" });
+    expect(result.errorMessage).toContain("--app_data_dir");
+    expect(result.errorMessage).toContain("agy update");
   });
 
   it("does not retry other failures", async () => {

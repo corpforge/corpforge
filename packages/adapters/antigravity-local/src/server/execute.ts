@@ -46,6 +46,13 @@ import {
   removeAntigravityRunDirectory,
   type AntigravityRunDirectory,
 } from "./run-directory.js";
+import {
+  buildAntigravityStoreArgs,
+  isAntigravityStoreUnsupportedError,
+  STORE_UNSUPPORTED_CODE,
+  STORE_UNSUPPORTED_HINT,
+  STORE_UNSUPPORTED_MESSAGE,
+} from "./store.js";
 import { firstNonEmptyLine } from "./utils.js";
 
 const AUTH_REQUIRED_MESSAGE = "Antigravity CLI is not signed in. Run `agy login` on the CorpForge host.";
@@ -291,8 +298,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     onLog,
   });
 
+  const storeArgs = await buildAntigravityStoreArgs(runtimeEnv);
   const buildArgs = (resumeSessionId: string | null) => {
     const args = [
+      ...storeArgs,
       "--no-server",
       "--dangerously-skip-permissions",
       "--output-format",
@@ -338,6 +347,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         cwd,
         commandNotes: [
           "Prompt is passed to Antigravity on stdin.",
+          "Conversations are kept in CorpForge's own Antigravity store, so another agy never resumes them.",
           "Added --dangerously-skip-permissions so the unattended run never waits for a prompt.",
           ...(runDirectory?.skillNames.length
             ? [`Prepared ${runDirectory.skillNames.length} skill(s) at ${runDirectory.skillsRoot}.`]
@@ -388,13 +398,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     const failed = proc.exitCode !== 0 || parsed.errorMessage !== null;
     const failureText = `${parsed.errorMessage ?? ""}\n${proc.stderr}`;
     const authRequired = failed && isAntigravityAuthRequiredError(failureText);
+    const storeUnsupported = failed && isAntigravityStoreUnsupportedError(proc.stderr);
     const errorCode = proc.errorCode
       ? proc.errorCode
-      : authRequired
-        ? "antigravity_auth_required"
-        : failed && !proc.timedOut && isAntigravityNetworkError(parsed.errorMessage ?? proc.stderr)
-          ? "antigravity_network_unavailable"
-          : null;
+      : storeUnsupported
+        ? STORE_UNSUPPORTED_CODE
+        : authRequired
+          ? "antigravity_auth_required"
+          : failed && !proc.timedOut && isAntigravityNetworkError(parsed.errorMessage ?? proc.stderr)
+            ? "antigravity_network_unavailable"
+            : null;
     const resolvedSessionId = parsed.sessionId ?? (isRetry ? null : sessionId);
     return {
       exitCode: proc.exitCode,
@@ -403,7 +416,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       errorMessage: proc.timedOut
         ? `Timed out after ${timeoutSec}s`
         : failed
-          ? (authRequired ? AUTH_REQUIRED_MESSAGE : "") ||
+          ? (storeUnsupported ? `${STORE_UNSUPPORTED_MESSAGE} ${STORE_UNSUPPORTED_HINT}` : "") ||
+            (authRequired ? AUTH_REQUIRED_MESSAGE : "") ||
             parsed.errorMessage ||
             firstNonEmptyLine(proc.stderr) ||
             (proc.signal ? `Antigravity was terminated by signal ${proc.signal}` : `Antigravity exited with code ${proc.exitCode ?? -1}`)

@@ -25,6 +25,13 @@ import {
   resolveAntigravityCommand,
 } from "./command.js";
 import { isAntigravityAuthRequiredError, parseAntigravityStream } from "./parse.js";
+import {
+  buildAntigravityStoreArgs,
+  isAntigravityStoreUnsupportedError,
+  STORE_UNSUPPORTED_CODE,
+  STORE_UNSUPPORTED_HINT,
+  STORE_UNSUPPORTED_MESSAGE,
+} from "./store.js";
 import { firstNonEmptyLine } from "./utils.js";
 
 const AUTH_HINT = "Run `agy login` on the CorpForge host.";
@@ -146,7 +153,7 @@ export async function testEnvironment(
 
   const model = asString(config.model, "").trim() || DEFAULT_ANTIGRAVITY_LOCAL_MODEL;
   const probe = await run(
-    ["--no-server", "--output-format", "stream-json", "--model", model],
+    [...(await buildAntigravityStoreArgs(runtimeEnv)), "--no-server", "--output-format", "stream-json", "--model", model],
     Math.max(1, asNumber(config.helloProbeTimeoutSec, 90)),
     HELLO_PROBE_PROMPT,
   );
@@ -161,6 +168,13 @@ export async function testEnvironment(
       level: passed ? "info" : "warn",
       message: passed ? "Antigravity hello probe succeeded." : "Antigravity probe ran but did not return `hello` as expected.",
       ...(parsed.summary ? { detail: clip(parsed.summary) } : {}),
+    });
+  } else if (isAntigravityStoreUnsupportedError(probe.stderr)) {
+    checks.push({
+      code: STORE_UNSUPPORTED_CODE,
+      level: "error",
+      message: STORE_UNSUPPORTED_MESSAGE,
+      hint: STORE_UNSUPPORTED_HINT,
     });
   } else {
     const authRequired = isAntigravityAuthRequiredError(`${parsed.errorMessage ?? ""}\n${probe.stderr}`);

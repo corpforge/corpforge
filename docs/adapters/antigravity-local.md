@@ -38,7 +38,8 @@ There is no separate effort setting: the model id includes it, for example `gemi
 Each run executes:
 
 ```sh
-agy --no-server --dangerously-skip-permissions --output-format stream-json --model <model> \
+agy --app_data_dir=corpforge-antigravity [--settings <your settings.json>] \
+  --no-server --dangerously-skip-permissions --output-format stream-json --model <model> \
   [--conversation <id>] [--add-dir <run directory>]
 ```
 
@@ -46,11 +47,22 @@ The prompt is sent on stdin. `--no-server` keeps the run in its own process, wit
 
 If the saved conversation no longer exists, the adapter starts a new one.
 
+### Where conversations are stored
+
+Runs and the environment test keep their conversations and logs in `~/.gemini/corpforge-antigravity`. Your own `agy` uses `~/.gemini/antigravity-cli`. The shared `agy` server resumes every interrupted conversation that it finds in its store. With a separate store, the server that your `agy` starts never resumes a CorpForge run. Only CorpForge continues it, in the next run.
+
+- **Your settings still apply.** If `~/.gemini/antigravity-cli/settings.json` exists, the adapter passes its path with `--settings`, so your permission rules stay in force. CorpForge does not copy the file. If the file is not valid JSON, the run fails and shows the error from `agy`. A `--settings` value in `extraArgs` replaces it.
+- **Sign-in and `~/.gemini/config` are shared.** The runs use the same account and the same MCP servers as your `agy`.
+- **To see a CorpForge conversation**, run `agy --app_data_dir=corpforge-antigravity --no-server`. Do not start a server on that store: it resumes the interrupted runs.
+- **`--app_data_dir` is not in `agy --help`.** If your version does not accept it, the run and the environment test fail with `antigravity_store_unsupported`. CorpForge does not use the shared store instead. Do not set this option in `extraArgs`: it replaces the CorpForge store.
+
+**After you update from an earlier CorpForge version**, the old conversations stay in `~/.gemini/antigravity-cli`. Each agent starts a new conversation in its next run. Your `agy` can still resume a run that was interrupted before the update. To prevent this, delete those conversations with `agy conversations clean <id>` before you open `agy`.
+
 Runs set `AGY_CLI_DISABLE_AUTO_UPDATE=true`, so `agy` does not replace its own binary while agents use it. Update it with `agy update` or your package manager. To let runs update it, set the variable to another value in `env`.
 
 ## Skills and Connection Tools
 
-CorpForge creates a temporary directory for each run and passes it with `--add-dir`. It holds the selected skills in `.agents/skills` and the CorpForge connections in `.agents/mcp_config.json`. The directory is deleted when the run ends, also when it fails. CorpForge writes nothing to the workspace or to `~/.gemini`.
+CorpForge creates a temporary directory for each run and passes it with `--add-dir`. It holds the selected skills in `.agents/skills` and the CorpForge connections in `.agents/mcp_config.json`. The directory is deleted when the run ends, also when it fails. CorpForge adds no skills or connections to the workspace or to `~/.gemini`.
 
 `agy` does not expand environment variables in MCP headers, so the configuration file holds the run's connection tokens. On macOS and Linux only the user that runs CorpForge can read it; on Windows it has the permissions of that user's temporary directory. The tokens do not appear in the command arguments, the prompt, or the run metadata.
 
