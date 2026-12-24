@@ -10,6 +10,7 @@ import { and, asc, eq, getTableColumns, or, sql } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import { heartbeatRunEvents, heartbeatRuns } from "@corpforge/db";
 import { nativeSha256 } from "./native-runtime/canonical.js";
+import { sanitizePostgresText } from "./heartbeat/run-output-sanitization.js";
 
 export const RETRY_EXHAUSTION_MESSAGE_PREFIX = "Bounded retry exhausted";
 
@@ -91,14 +92,19 @@ export async function appendHeartbeatRunEvent(
   db: Db,
   input: AppendHeartbeatRunEventInput,
 ): Promise<AppendHeartbeatRunEventResult> {
-  const projectsRetention = input.eventType === "lifecycle" && Boolean(input.message?.startsWith(RETRY_EXHAUSTION_MESSAGE_PREFIX));
+  const eventType = sanitizePostgresText(input.eventType);
+  const stream = input.stream != null ? sanitizePostgresText(input.stream) : null;
+  const level = input.level != null ? sanitizePostgresText(input.level) : null;
+  const color = input.color != null ? sanitizePostgresText(input.color) : null;
+  const message = input.message != null ? sanitizePostgresText(input.message) : null;
+  const projectsRetention = eventType === "lifecycle" && Boolean(message?.startsWith(RETRY_EXHAUSTION_MESSAGE_PREFIX));
   // Terminal proof may arrive after controller retirement and a quiet Stop
   // check. Register the scoped wake before writing it, in the same transaction.
-  const projectsRecovery = ["native.process_start_requested", "native.process_identity_recorded", "native.local_process_stopped"].includes(input.eventType)
-    || Boolean(input.nativeSource && ["turn.completed", "turn.failed", "turn.cancelled", "turn.interrupted"].includes(input.eventType));
+  const projectsRecovery = ["native.process_start_requested", "native.process_identity_recorded", "native.local_process_stopped"].includes(eventType)
+    || Boolean(input.nativeSource && ["turn.completed", "turn.failed", "turn.cancelled", "turn.interrupted"].includes(eventType));
   const projectsReassessment = readNativeEventEvidenceOutcome(input.payload?.prpEvent) !== null;
-  const projectsProgress = isSafeNativeChatProgressEventType(input.eventType);
-  const projectsResponse = isNativeResponseEvidence(input.eventType, input.payload?.prpEvent);
+  const projectsProgress = isSafeNativeChatProgressEventType(eventType);
+  const projectsResponse = isNativeResponseEvidence(eventType, input.payload?.prpEvent);
   // Deduplicated receipts return without allocating, so they cannot carry run changes.
   if (input.runUpdate && (input.nativeSource || input.retryExhaustion)) throw new Error("heartbeat_run_event_run_update_unsupported");
   if (!input.runUpdate && !input.nativeSource && !input.retryExhaustion && !projectsProgress && !projectsResponse && !projectsReassessment && !projectsRecovery && !projectsRetention) {
@@ -115,8 +121,8 @@ export async function appendHeartbeatRunEvent(
       insert into ${heartbeatRunEvents}
         (company_id, run_id, agent_id, seq, event_type, stream, level, color, message, payload)
       select company_id, run_id, agent_id, seq,
-        ${input.eventType}, ${input.stream ?? null}, ${input.level ?? null},
-        ${input.color ?? null}, ${input.message ?? null},
+        ${eventType}, ${stream}, ${level},
+        ${color}, ${message},
         ${sql.param(input.payload ?? null, heartbeatRunEvents.payload)}
       from ${allocated}
       returning *
@@ -228,11 +234,11 @@ export async function appendHeartbeatRunEvent(
       runId: input.runId,
       agentId: input.agentId,
       seq,
-      eventType: input.eventType,
-      stream: input.stream ?? null,
-      level: input.level ?? null,
-      color: input.color ?? null,
-      message: input.message ?? null,
+      eventType,
+      stream,
+      level,
+      color,
+      message,
       payload: input.payload ?? null,
       sourceInstanceId: input.nativeSource?.sourceInstanceId ?? null,
       sourceEventId: input.nativeSource?.sourceEventId ?? null,

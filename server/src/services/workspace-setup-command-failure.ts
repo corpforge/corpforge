@@ -1,5 +1,6 @@
 import type { TaskInterruptionPresentation } from "@corpforge/shared";
 import { redactSensitiveText } from "../redaction.js";
+import { sanitizePostgresText } from "./heartbeat/run-output-sanitization.js";
 
 /**
  * A configured workspace setup command (a project or service setting) exited
@@ -36,7 +37,7 @@ function withoutSecrets(value: string, secrets: readonly string[]): string {
 }
 
 function bounded(value: string, max: number, keep: "head" | "tail", secrets: readonly string[] = []): string {
-  const clean = [...redactSensitiveText(withoutSecrets(value, secrets))
+  const clean = [...redactSensitiveText(withoutSecrets(sanitizePostgresText(value), secrets))
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "").trim()];
   if (clean.length <= max) return clean.join("");
   return keep === "head" ? `${clean.slice(0, max - 1).join("")}…` : `…${clean.slice(clean.length - (max - 1)).join("")}`;
