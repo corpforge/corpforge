@@ -34,7 +34,7 @@ afterEach(async () => {
 
 async function runTest(probe: ReturnType<typeof proc>) {
   runProcessMock.mockImplementation(async (_id, _target, _command, args: string[]) =>
-    args[0] === "--version" ? proc("1.6.4\n") : args[0] === "login" ? proc("") : probe);
+    args[0] === "--version" ? proc("1.6.4\n") : args.includes("login") ? proc("") : probe);
   const result = await testEnvironment({ companyId: "company-1", adapterType: "antigravity_local", config: { command: "agy", cwd: root } });
   const probeArgs: string[] = runProcessMock.mock.calls.at(-1)![3];
   return { result, probeArgs };
@@ -52,15 +52,19 @@ describe("antigravity environment test conversation store", () => {
     expect(result.status).toBe("pass");
     expect(probeArgs).toContain("--app_data_dir=corpforge-antigravity");
     expect(probeArgs).toContain("--no-server");
+    const loginArgs: string[] = runProcessMock.mock.calls[1]![3];
+    expect(loginArgs).toEqual(["--app_data_dir=corpforge-antigravity", "--settings", settings, "--no-server", "login", "--status"]);
     expect(probeArgs[probeArgs.indexOf("--settings") + 1]).toBe(settings);
   });
 
   it("fails with the fix when agy does not accept a separate store", async () => {
-    const { result } = await runTest(proc("", { exitCode: 2, stderr: "flags provided but not defined: -app_data_dir\nUsage of agy.exe:" }));
+    runProcessMock.mockImplementation(async (_id, _target, _command, args: string[]) =>
+      args[0] === "--version" ? proc("1.6.4\n") : proc("", { exitCode: 2, stderr: "flags provided but not defined: -app_data_dir\nUsage of agy.exe:" }));
+    const result = await testEnvironment({ companyId: "company-1", adapterType: "antigravity_local", config: { command: "agy", cwd: root } });
 
     expect(result.status).toBe("fail");
     expect(result.checks.at(-1)).toMatchObject({ code: "antigravity_store_unsupported", level: "error" });
     expect(result.checks.at(-1)?.hint).toContain("agy update");
-    expect(runProcessMock).toHaveBeenCalledTimes(3);
+    expect(runProcessMock).toHaveBeenCalledTimes(2);
   });
 });

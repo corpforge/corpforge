@@ -47,8 +47,9 @@ import {
   type AntigravityRunDirectory,
 } from "./run-directory.js";
 import {
-  buildAntigravityStoreArgs,
+  buildAntigravityLoginStatusArgs,
   isAntigravityStoreUnsupportedError,
+  prepareAntigravityStore,
   STORE_UNSUPPORTED_CODE,
   STORE_UNSUPPORTED_HINT,
   STORE_UNSUPPORTED_MESSAGE,
@@ -292,13 +293,33 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     run: { id: runId, source: "on_demand" },
     context,
   };
+  const storeArgs = await prepareAntigravityStore(runtimeEnv);
+  const login = await runAdapterExecutionTargetProcess(
+    runId,
+    executionTarget,
+    command,
+    buildAntigravityLoginStatusArgs(storeArgs),
+    { cwd, env, timeoutSec: 30, graceSec: 5, onLog: async () => {} },
+  );
+  if (!login.timedOut && login.exitCode !== 0 && isAntigravityAuthRequiredError(`${login.stdout}\n${login.stderr}`)) {
+    return {
+      exitCode: login.exitCode,
+      signal: login.signal,
+      timedOut: false,
+      errorCode: "antigravity_auth_required",
+      errorMessage: AUTH_REQUIRED_MESSAGE,
+      sessionId: runtimeSessionId || null,
+      sessionParams: runtime.sessionParams,
+      sessionDisplayId: runtime.sessionDisplayId,
+    };
+  }
+
   const runDirectory = await prepareAntigravityRunDirectory({
     config,
     servers: ctx.runtimeMcp?.getServers() ?? [],
     onLog,
   });
 
-  const storeArgs = await buildAntigravityStoreArgs(runtimeEnv);
   const buildArgs = (resumeSessionId: string | null) => {
     const args = [
       ...storeArgs,

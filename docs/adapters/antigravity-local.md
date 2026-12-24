@@ -11,7 +11,7 @@ This is not the **Google Antigravity** choice of the CorpForge Runner, which use
 
 ## Prerequisites
 
-- Antigravity CLI 1.5.32 or later. Earlier versions can treat an added directory as the main workspace, so the environment test warns about them.
+- Antigravity CLI 1.5.32 or later. Earlier versions can treat an added directory as the main workspace, so the environment test warns about them and stops.
 - `agy` on `PATH`. On Windows the adapter also finds `%LOCALAPPDATA%\agy\bin\agy.exe`, where the official installer puts it.
 - A signed-in account: run `agy login` on the host and check it with `agy login --status`.
 
@@ -52,7 +52,9 @@ If the saved conversation no longer exists, the adapter starts a new one.
 Runs and the environment test keep their conversations and logs in `~/.gemini/corpforge-antigravity`. Your own `agy` uses `~/.gemini/antigravity-cli`. The shared `agy` server resumes every interrupted conversation that it finds in its store. With a separate store, the server that your `agy` starts never resumes a CorpForge run. Only CorpForge continues it, in the next run.
 
 - **Your settings still apply.** If `~/.gemini/antigravity-cli/settings.json` exists, the adapter passes its path with `--settings`, so your permission rules stay in force. CorpForge does not copy the file. If the file is not valid JSON, the run fails and shows the error from `agy`. A `--settings` value in `extraArgs` replaces it.
-- **Sign-in and `~/.gemini/config` are shared.** The runs use the same account and the same MCP servers as your `agy`.
+- **You do not sign in again.** The runs use the account of your `agy`. `agy` keeps the session in the system keyring, or in a file in its store when there is no keyring. For the second case, the adapter links the session file from your store. It does not copy the file.
+- **A run never opens a sign-in window.** The adapter first runs `agy login --status`. If there is no session, the run fails with `antigravity_auth_required`. Run `agy login` to correct this.
+- **`~/.gemini/config` is shared.** The runs use the same MCP servers as your `agy`.
 - **To see a CorpForge conversation**, run `agy --app_data_dir=corpforge-antigravity --no-server`. Do not start a server on that store: it resumes the interrupted runs.
 - **`--app_data_dir` is not in `agy --help`.** If your version does not accept it, the run and the environment test fail with `antigravity_store_unsupported`. CorpForge does not use the shared store instead. Do not set this option in `extraArgs`: it replaces the CorpForge store.
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 
 const runProcessMock = vi.hoisted(() => vi.fn());
+const loginStatusMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@corpforge/adapter-utils/execution-target", () => ({
   adapterExecutionTargetIsRemote: (target: { kind?: string } | null) => target?.kind === "remote",
@@ -13,7 +14,8 @@ vi.mock("@corpforge/adapter-utils/execution-target", () => ({
   readAdapterExecutionTarget: ({ executionTarget }: { executionTarget?: unknown }) => executionTarget ?? null,
   resolveAdapterExecutionTargetCommandForLogs: async () => "agy",
   resolveAdapterExecutionTargetCwd: (_target: unknown, configured: string, fallback: string) => configured || fallback,
-  runAdapterExecutionTargetProcess: runProcessMock,
+  runAdapterExecutionTargetProcess: (...call: unknown[]) =>
+    ((call[3] as string[]).includes("login") ? loginStatusMock : runProcessMock)(...call),
 }));
 
 import { isSupportedAntigravityVersion, parseAntigravityModelList, resolveAntigravityCommand } from "./command.js";
@@ -33,6 +35,7 @@ beforeEach(async () => {
   vi.stubEnv("USERPROFILE", root);
   vi.stubEnv("HOME", root);
   runProcessMock.mockReset();
+  loginStatusMock.mockReset().mockResolvedValue(proc("Signed in as user (Google OAuth)."));
 });
 
 afterEach(async () => {
@@ -176,6 +179,22 @@ describe("antigravity execute", () => {
     expect(result).toMatchObject({ exitCode: 1, errorMessage: "invalid model selection", errorCode: null });
   });
 
+  it("does not start agy without a session, because agy would open a sign-in window", async () => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: 1, stderr: "Error: not signed in; run 'agy login' to sign in" }));
+    const result = await execute(makeContext({}, savedSession));
+    expect(loginStatusMock.mock.calls[0]![3]).toEqual([OWN_STORE, "--no-server", "login", "--status"]);
+    expect(runProcessMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ exitCode: 1, errorCode: "antigravity_auth_required", sessionId: "c-old" });
+    expect(result.errorMessage).toContain("agy login");
+  });
+
+  it("starts the run when the sign-in check fails for another reason", async () => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: 1, stderr: "network is unreachable" }));
+    runProcessMock.mockImplementation(succeed);
+    const result = await execute(makeContext());
+    expect(result).toMatchObject({ exitCode: 0, errorMessage: null });
+  });
+
   it("says how to sign in when there is no session", async () => {
     runProcessMock.mockResolvedValue(failure("authentication failed or timed out", "Authentication required. Please visit the URL to log in:"));
     const result = await execute(makeContext());
@@ -283,8 +302,9 @@ describe("antigravity execute", () => {
 describe("antigravity environment test", () => {
   const helloOutput = JSON.stringify({ event: "result", result: { conversation_id: "c", status: "SUCCESS", response: "hello" } });
   const check = async (version: ReturnType<typeof proc>, loginExitCode = 0) => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: loginExitCode }));
     runProcessMock.mockImplementation(async (_id, _target, _command, args: string[]) =>
-      args[0] === "--version" ? version : args[0] === "login" ? proc("", { exitCode: loginExitCode }) : proc(helloOutput));
+      args[0] === "--version" ? version : proc(helloOutput));
     const result = await testEnvironment({ companyId: "company-1", adapterType: "antigravity_local", config: { command: "agy", cwd: root } });
     return { status: result.status, codes: result.checks.map((item) => item.code) };
   };
@@ -299,12 +319,13 @@ describe("antigravity environment test", () => {
     const result = await check(proc("1.5.31\n"));
     expect(result.status).toBe("warn");
     expect(result.codes).toContain("antigravity_version_outdated");
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
   });
 
   it("stops before the request when there is no sign-in", async () => {
     const result = await check(proc("1.6.0\n"), 1);
     expect(result.codes).toContain("antigravity_auth_missing");
-    expect(runProcessMock).toHaveBeenCalledTimes(2);
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
   });
 
   it("fails when the binary does not start", async () => {
