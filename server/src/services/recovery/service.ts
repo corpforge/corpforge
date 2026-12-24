@@ -71,6 +71,7 @@ import {
   requiresExecutionReconciliation,
   type IssueCommentMetadata,
   type IssueCommentPresentation,
+  type IssueExecutionState,
 } from "@corpforge/shared";
 import {
   agents,
@@ -148,6 +149,7 @@ import {
 } from "../issues.js";
 import {
   applyIssueMonitorPolicyTransition,
+  buildReviewStageWakeContext,
   normalizeIssueExecutionPolicy,
   parseIssueExecutionState,
 } from "../issue-execution-policy.js";
@@ -2158,8 +2160,12 @@ export function recoveryService(
     issue: RecoveryIssue,
     agentId: string,
     blockerIssueIds: string[],
+    pendingReviewState: IssueExecutionState | null,
   ) {
     const resolvedBlockerIssueId = blockerIssueIds[0] ?? null;
+    const executionStage = pendingReviewState
+      ? buildReviewStageWakeContext(pendingReviewState)
+      : null;
     return deps.enqueueWakeup(agentId, {
       source: "automation",
       triggerDetail: "system",
@@ -2169,6 +2175,7 @@ export function recoveryService(
         resolvedBlockerIssueId,
         blockerIssueIds,
         mutation: "dependency_wait_released",
+        ...(executionStage ? { executionStage } : {}),
       },
       idempotencyKey: buildIssueBlockersResolvedWakeStateKey({
         dependentIssueId: issue.id,
@@ -2184,6 +2191,7 @@ export function recoveryService(
         source: "issue.dependency_wait_release",
         resolvedBlockerIssueId,
         blockerIssueIds,
+        ...(executionStage ? { executionStage } : {}),
       },
     });
   }
@@ -4976,7 +4984,7 @@ export function recoveryService(
         }
       }
       const dependencyWait =
-        issue.status !== "in_review" && isUnstartedDependencyWaitRun(latestRun)
+        agentInvokable && isUnstartedDependencyWaitRun(executionRecoverySource)
           ? await readDependencyWait(issue, opts?.onDeferredDeadline)
           : null;
       if (dependencyWait?.state === "waiting") {
@@ -5030,14 +5038,20 @@ export function recoveryService(
       }
       if (dependencyWait?.state === "ready") {
         const released =
-          !(await hasQueuedIssueWake(issue.companyId, issue.id)) &&
+          !(await hasQueuedIssueWake(
+            issue.companyId,
+            issue.id,
+            issue.status === "in_review" ? agentId : null,
+          )) &&
           (await enqueueDependencyWaitRelease(
             issue,
             agentId,
             dependencyWait.blockerIssueIds,
+            pendingExecutionState,
           ));
         if (released) {
           if (issue.status === "todo") result.dispatchRequeued += 1;
+          else if (issue.status === "in_review") result.reviewParticipantRequeued += 1;
           else result.continuationRequeued += 1;
           result.issueIds.push(issue.id);
         } else {
