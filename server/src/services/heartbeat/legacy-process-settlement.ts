@@ -1,5 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { LocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
 import { heartbeatRuns, type Db } from "@corpforge/db";
+import { logger } from "../../middleware/logger.js";
 import { hasPendingRunCleanup } from "../execution-blocker.js";
 import { legacyControllerBootId } from "../legacy-controller-lease.js";
 
@@ -121,4 +123,74 @@ export async function recordLegacyPreparationSettlement(db: Db, observed: Legacy
       .returning({ id: heartbeatRuns.id });
     return updated.length === 1;
   });
+}
+
+type CancelledExecution = Pick<typeof heartbeatRuns.$inferSelect, "id" | "companyId" | "agentId" | "runtimeMode" | "status" |
+  "controllerBootId" | "processPid" | "processGroupId" | "processStartedAt">;
+
+const cancelledExecutionSchema = "corpforge.legacy-cancelled-execution-stop.v1";
+const retiredCancelledExecutions = new Set<string>();
+
+function cancelledExecutionIdentityIsComplete(run: CancelledExecution) {
+  return run.runtimeMode === "legacy" && run.status === "cancelled" && Boolean(run.controllerBootId) &&
+    run.processPid === null && run.processGroupId === null && run.processStartedAt === null;
+}
+
+function cancelledExecutionReceipt(run: CancelledExecution) {
+  return { schema: cancelledExecutionSchema, runId: run.id, companyId: run.companyId, agentId: run.agentId,
+    runtimeMode: "legacy", targetKind: "local", controllerBootId: run.controllerBootId, status: "cancelled" };
+}
+
+export function cancelledLegacyExecutionStopped(run: CancelledExecution &
+  Pick<typeof heartbeatRuns.$inferSelect, "executionStage" | "legacyProcessSettlement">): boolean {
+  return run.executionStage === "settled" && cancelledExecutionIdentityIsComplete(run) &&
+    !retiredCancelledExecutions.has(run.id) && matchesReceipt(run.legacyProcessSettlement, cancelledExecutionReceipt(run));
+}
+
+async function retireCancelledExecutionReceipt(db: Db, run: CancelledExecution): Promise<void> {
+  retiredCancelledExecutions.add(run.id);
+  await db.update(heartbeatRuns).set({ legacyProcessSettlement: null }).where(and(
+    eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId),
+    eq(sql`${heartbeatRuns.legacyProcessSettlement}->>'schema'`, cancelledExecutionSchema)));
+}
+
+export async function recordCancelledLegacyExecutionStop(db: Db, observed: CancelledExecution,
+  ledger: LocalProcessLedger): Promise<boolean> {
+  if (observed.controllerBootId !== legacyControllerBootId || !cancelledExecutionIdentityIsComplete(observed) ||
+    !ledger.provesNoLaunch()) return false;
+  ledger.onInvalidated(() => { retiredCancelledExecutions.add(observed.id); });
+  const updated = await db.update(heartbeatRuns).set({
+    legacyProcessSettlement: cancelledExecutionReceipt(observed),
+  }).where(and(
+    eq(heartbeatRuns.id, observed.id), eq(heartbeatRuns.companyId, observed.companyId), eq(heartbeatRuns.agentId, observed.agentId),
+    eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "cancelled"),
+    eq(heartbeatRuns.controllerBootId, legacyControllerBootId),
+    isNull(heartbeatRuns.processPid), isNull(heartbeatRuns.processGroupId), isNull(heartbeatRuns.processStartedAt),
+  )).returning({ id: heartbeatRuns.id });
+  if (!updated.length) return false;
+  if (!ledger.provesNoLaunch()) {
+    await retireCancelledExecutionReceipt(db, observed);
+    return false;
+  }
+  ledger.onInvalidated(() => void retireCancelledExecutionReceipt(db, observed)
+    .catch(error => logger.error({ runId: observed.id, error }, "Could not retire the stop receipt of a cancelled adapter")));
+  return true;
+}
+
+export async function preserveLateStopAcknowledgement(db: Db, run: Pick<CancelledExecution, "id" | "companyId">,
+  adapterResultJson: Record<string, unknown> | null | undefined): Promise<void> {
+  const value = adapterResultJson?.executionCancellation;
+  if (!value || typeof value !== "object" || (value as Record<string, unknown>).state !== "acknowledged") return;
+  const { acknowledgedAt, forced } = value as Record<string, unknown>;
+  const acknowledgement = { state: "acknowledged",
+    acknowledgedAt: typeof acknowledgedAt === "string" ? acknowledgedAt : new Date().toISOString(),
+    ...(typeof forced === "boolean" ? { forced } : {}) };
+  await db.update(heartbeatRuns).set({
+    resultJson: sql`coalesce(${heartbeatRuns.resultJson}, '{}'::jsonb) || jsonb_build_object('executionCancellation',
+      case when jsonb_typeof(${heartbeatRuns.resultJson}->'executionCancellation') = 'object'
+        then ${heartbeatRuns.resultJson}->'executionCancellation' else '{}'::jsonb end || ${JSON.stringify(acknowledgement)}::jsonb)`,
+  }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId),
+    eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "cancelled"),
+    eq(heartbeatRuns.controllerBootId, legacyControllerBootId),
+    sql`${heartbeatRuns.resultJson}#>>'{executionCancellation,state}' is distinct from 'acknowledged'`));
 }

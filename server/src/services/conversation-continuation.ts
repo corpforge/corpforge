@@ -62,6 +62,12 @@ export async function runUsedConversationAdapter(db: Db, run: typeof heartbeatRu
   return adapterType !== null && isConversationAdapter(adapterType);
 }
 
+export async function runDispatchedToConversationAdapter(db: Db, run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
+  if (run.resultJson?.conversationContinuation === CONVERSATION_CONTINUATION_POLICY) return true;
+  const adapterType = await historicalAdapterType(db, run);
+  return adapterType !== null && isConversationAdapter(adapterType);
+}
+
 /** Only immutable run evidence can retire a historical conversation hold.
  * An agent's current adapter can differ from the one that executed this run.
  * Missing evidence retains the hold; the current agent is never a fallback.
