@@ -46,6 +46,7 @@ import {
   type SandboxAdditionalSource,
 } from "@corpforge/adapter-utils/execution-target";
 import { captureLocalProcess, capturedProcessExited, killCapturedLocalProcess } from "./local-process-control.js";
+import { recordReusedLocalProcess } from "../local-process-ledger.js";
 import type { DuplexLossReason } from "../duplex-observability.js";
 import { DUPLEX_CHANNEL_LOST_ERROR_CODE } from "../bridge-transport-contract.js";
 import {
@@ -4556,6 +4557,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           await hostStore.discard(prepared.sessionKey);
           cached = undefined;
         }
+        if (cached) recordReusedLocalProcess();
         childStderrState = cached?.childStderrState ?? { logPath: null, pendingLiveLine: "" };
         processIdentitySink = cached?.processIdentitySink ?? {
           current: ctx.onSpawn,

@@ -35,6 +35,7 @@ import { cancellationResultJson, controllerLeaseLossCancellation, readRunCancell
 import { CONTROLLER_LEASE_LOST_FAILURE_CODE, LegacyControllerLeaseLostError } from "../legacy-controller-lease.js";
 import { REVIEWED_CHAT_BINDING_NOT_READY, ReviewedChatBindingNotReadyError, reviewedChatBindingDenialResultJson } from "../reviewed-chat-binding-diagnostics.js";
 import { reportRunFailure } from "../run-failure-report.js";
+import { preserveLateStopAcknowledgement } from "./legacy-process-settlement.js";
 import { accountRunCost } from "../run-cost-accounting.js";
 import { isConversation, settleConversationTurn } from "../agent-conversations.js";
 import { legacyExecutionNeedsReconciliationWithEvidence } from "../legacy-execution-recovery.js";
@@ -771,6 +772,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         if (adapterResult.sessionParams) await persistTaskSession(persistedRunWrite.run);
       }
       if (!persistedRun) {
+        await preserveLateStopAcknowledgement(db, run, adapterResult.resultJson);
         await measureRunPhase("completion.cost", () => accountRunCost(db, run.id, budgetHooks)).catch((err) => {
           logger.error({ err, runId: run.id }, "Late run accounting queued for recovery");
         });

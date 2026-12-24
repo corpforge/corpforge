@@ -438,16 +438,15 @@ export async function settleCancelledLegacyPreparation(
 ): Promise<Run | null> {
   if (input.providerDispatchStarted || input.run.runtimeMode !== "legacy" || input.run.status !== "cancelled") return null;
   const issueId = input.run.issueId ?? input.run.contextSnapshot?.issueId;
-  if (typeof issueId !== "string") return null;
   return db.transaction(async tx => {
-    const [task] = await tx.select().from(issues)
-      .where(and(eq(issues.id, issueId), eq(issues.companyId, input.run.companyId))).for("update");
+    const [task] = typeof issueId === "string" ? await tx.select().from(issues)
+      .where(and(eq(issues.id, issueId), eq(issues.companyId, input.run.companyId))).for("update") : [];
     const [run] = await tx.select().from(heartbeatRuns)
       .where(and(eq(heartbeatRuns.id, input.run.id), eq(heartbeatRuns.companyId, input.run.companyId))).for("update");
     const recovery = run?.resultJson?.executionRecovery as Record<string, unknown> | undefined;
     // Only a requested Stop qualifies, and only while it is still classified as
     // an unknown outcome: existing wait or bootstrap receipts already decide it.
-    if (!task || !run || run.runtimeMode !== "legacy" || run.status !== "cancelled" || !run.finishedAt
+    if ((issueId != null && !task) || !run || run.runtimeMode !== "legacy" || run.status !== "cancelled" || !run.finishedAt
         || readRunCancellation(run.resultJson)?.expected !== true || recovery !== undefined
         || !legacyExecutionNeedsReconciliation(run)
         || run.processPid || run.processGroupId || run.processStartedAt || run.sessionIdAfter
@@ -468,6 +467,7 @@ export async function settleCancelledLegacyPreparation(
     const [settled] = await tx.update(heartbeatRuns).set({ resultJson: { ...run.resultJson,
       executionRecovery: { kind: "bootstrap", providerWorkStarted: false, preparationSettledAt: now.toISOString() },
     }, updatedAt: now }).where(eq(heartbeatRuns.id, run.id)).returning();
+    if (!task) return settled;
     // The automatic disposition may already have closed the incident with
     // replay blocked, and moved the task to blocked. Correct both verdicts.
     const holds = await tx.select().from(issueRecoveryActions).where(and(
