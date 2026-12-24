@@ -228,7 +228,7 @@ export function isGeminiSessionUnrecoverableError(stdout: string, stderr: string
 }
 
 const GEMINI_PROVIDER_RE =
-  /\b(?:cloudcode-pa|generativelanguage|aiplatform|oauth2|sts)\.googleapis\.com\b|\bfetch failed sending request\b/i;
+  /\b(?:cloudcode-pa|generativelanguage|aiplatform|oauth2|sts)\.googleapis\.com\b/i;
 
 export function isGeminiTransientNetworkError(providerError: string, stderr: string): boolean {
   return isProviderNetworkFailure(providerError.trim() || stderr, GEMINI_PROVIDER_RE);

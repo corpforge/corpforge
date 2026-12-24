@@ -339,7 +339,8 @@ function parseHermesOutput(stdout: string, stderr: string): ParsedOutput {
   return result;
 }
 
-const HERMES_PROVIDER_ERROR_RE = /\b(?:api (?:call|request|error)|provider|openai|anthropic|httpx|httpcore)\b/i;
+const HERMES_PROVIDER_ERROR_RE =
+  /^\W*API (?:call )?failed after \d+ retries\b|\bAPI call failed after \d+ retries\b.*\| provider=|\b(?:api\.openai\.com|api\.anthropic\.com|openrouter\.ai)\b/i;
 
 function isHermesProviderNetworkError(errorMessage: string | undefined): boolean {
   return (errorMessage ?? "")

@@ -198,7 +198,7 @@ export function createCursorJsonlParser() {
   };
 }
 
-const CURSOR_PROVIDER_RE = /\bConnectError\b|\bcursor\.sh\b|\bapi\.cursor\.com\b/i;
+const CURSOR_PROVIDER_RE = /\bcursor\.sh\b|\bapi\.cursor\.com\b/i;
 
 export function isCursorNetworkError(text: string): boolean {
   return isProviderNetworkFailure(text, CURSOR_PROVIDER_RE);

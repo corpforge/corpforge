@@ -48,6 +48,7 @@ const adapters: Array<{
   networkStderr?: string;
   otherFailure: Output;
   unclearFailure?: Output;
+  toolErrors?: Output[];
 }> = [
   {
     type: "claude_local", execute: claude, errorCode: "claude_network_unavailable",
@@ -85,6 +86,13 @@ const adapters: Array<{
     unclearFailure: { stdout: jsonl({
       type: "result", status: "error", session_id: "s1", error: { type: "FatalToolExecutionError", message: databaseRefused },
     }) },
+    toolErrors: [
+      { stderr: "exception TypeError: fetch failed sending request" },
+      { stdout: jsonl({
+        type: "result", status: "error", session_id: "s1",
+        error: { type: "FatalToolExecutionError", message: "exception TypeError: fetch failed sending request" },
+      }) },
+    ],
     otherFailure: { stdout: jsonl(
       { type: "assistant", message: { content: [{ type: "text", text: `${agentText} EAI_AGAIN` }] } },
       { type: "result", subtype: "error", session_id: "s1", error: "Invalid tool response" },
@@ -103,10 +111,16 @@ const adapters: Array<{
       sessionId: "s1", stage: "prompt", message: "The model request failed", errorType: "ClientNetworkError",
       retryErrorType: "TRANSIENT",
     } }) },
-    networkStderr: "error: dispatch failure: io error: error trying to connect: dns error",
+    networkStderr: "error: dispatch failure: error sending request for url (https://q.us-east-1.amazonaws.com/): dns error",
     unclearFailure: { stdout: jsonl({ type: "runError", data: {
       sessionId: "s1", stage: "prompt", message: databaseRefused, errorType: "InternalError",
     } }) },
+    toolErrors: [
+      { stderr: `dispatch failure: ${databaseRefused}` },
+      { stdout: jsonl({ type: "runError", data: {
+        sessionId: "s1", stage: "prompt", message: `dispatch failure: ${databaseRefused}`, errorType: "InternalError",
+      } }) },
+    ],
     otherFailure: { stdout: jsonl(
       { type: "sessionUpdate", data: { sessionId: "s1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: agentText } } } },
       { type: "runError", data: { sessionId: "s1", stage: "prompt", message: "Tool schema rejected", errorType: "ValidationError" } },
@@ -156,8 +170,14 @@ const adapters: Array<{
   {
     type: "cursor", execute: cursor, errorCode: "cursor_network_unavailable",
     networkFailure: { stdout: jsonl({ type: "result", subtype: "error", is_error: true, session_id: "s1", error: "getaddrinfo ENOTFOUND api2.cursor.sh" }) },
-    networkStderr: "ConnectError: [unavailable] connect ECONNREFUSED 104.18.19.125:443",
+    networkStderr: "ConnectError: [unavailable] getaddrinfo ENOTFOUND api2.cursor.sh",
     unclearFailure: { stdout: jsonl({ type: "result", subtype: "error", is_error: true, session_id: "s1", error: databaseRefused }) },
+    toolErrors: [
+      { stderr: `ConnectError: ${databaseRefused}` },
+      { stdout: jsonl({
+        type: "result", subtype: "error", is_error: true, session_id: "s1", error: `ConnectError: ${databaseRefused}`,
+      }) },
+    ],
     otherFailure: { stdout: jsonl(
       { type: "assistant", message: { content: [{ type: "output_text", text: agentText }] } },
       { type: "result", subtype: "error", is_error: true, session_id: "s1", error: "Model rejected the request" },
@@ -166,7 +186,15 @@ const adapters: Array<{
   {
     type: "hermes_local", execute: hermes, errorCode: "hermes_network_unavailable",
     networkFailure: { stderr: "API call failed after 3 retries: Connection error." },
-    networkStderr: "API call failed after 3 retries: Connection error.",
+    networkStderr: "ERROR agent.turn_recovery: API call failed after 3 retries. Connection error. | provider=openrouter model=m1 msgs=4 tokens=~900",
+    toolErrors: [
+      { stderr: "httpx.ConnectError: [Errno 111] Connection refused" },
+      { stderr: "httpcore.ConnectError: [Errno 111] Connection refused" },
+      { stderr: `Error: database provider failed: ${databaseRefused}` },
+      { stderr: `Error: API request failed: ${databaseRefused}` },
+      { stderr: `Error: openai proxy failed: ${databaseRefused}` },
+      { stderr: `Tool billing failed: API call failed after 3 retries: ${databaseRefused}` },
+    ],
     otherFailure: { stdout: agentText, stderr: "Tool postgres failed: connect ECONNREFUSED 127.0.0.1:5432" },
   },
 ];
@@ -239,5 +267,25 @@ describe("provider connection failures reported by the local adapters", () => {
     const result = await run(adapter, adapter.unclearFailure!);
     expect(result.errorFamily ?? null).not.toBe("network_unavailable");
     expect(result.errorCode ?? null).not.toBe(adapter.errorCode);
+  });
+
+  it.each(adapters.flatMap((adapter) => (adapter.toolErrors ?? []).map((output) => ({
+    adapter, output, type: adapter.type, text: output.stderr ?? output.stdout,
+  }))))("$type does not take a generic phrase for its provider: $text", async ({ adapter, output }) => {
+    const result = await run(adapter, output);
+    expect(result.exitCode).toBe(1);
+    expect(result.errorFamily ?? null).toBeNull();
+    expect(result.errorCode ?? null).not.toBe(adapter.errorCode);
+  });
+
+  it.each([
+    "API call failed after 3 retries: Connection error.",
+    "❌ API failed after 3 retries — Connection error.",
+    "Error: request to https://openrouter.ai/api/v1/chat/completions failed: connection refused",
+  ])("hermes_local recognizes its provider failure: %s", async (stderr) => {
+    const hermesAdapter = adapters.find((adapter) => adapter.type === "hermes_local")!;
+    expect(await run(hermesAdapter, { stderr })).toMatchObject({
+      errorCode: "hermes_network_unavailable", errorFamily: "network_unavailable",
+    });
   });
 });

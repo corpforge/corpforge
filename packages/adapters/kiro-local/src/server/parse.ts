@@ -163,7 +163,7 @@ export function isKiroAuthRequiredError(text: string): boolean {
   );
 }
 
-const KIRO_PROVIDER_RE = /\bdispatch failure\b|\b(?:q|codewhisperer)\.[a-z0-9-]+\.amazonaws\.com\b|\bkiro\.dev\b/i;
+const KIRO_PROVIDER_RE = /\b(?:q|codewhisperer)\.[a-z0-9-]+\.amazonaws\.com\b|\bkiro\.dev\b/i;
 
 export function isKiroNetworkError(text: string, errorType: string | null = null): boolean {
   return errorType === "ClientNetworkError" || isProviderNetworkFailure(text, KIRO_PROVIDER_RE);
