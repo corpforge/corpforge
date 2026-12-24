@@ -192,6 +192,7 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
       if (!current) return;
       groups.clear();
       const exited = new Promise<void>(resolve => current.child.once("exit", () => resolve()));
+      current.child.ref();
       current.child.stdin.end();
       await exited;
     },

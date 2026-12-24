@@ -165,7 +165,7 @@ public static class CorpForgeMemoryLimit {
     if (process == IntPtr.Zero) return 0;
     try {
       long created, exited, kernel, user;
-      return GetProcessTimes(process, out created, out exited, out kernel, out user) ? created : 0;
+      return GetProcessTimes(process, out created, out exited, out kernel, out user) && exited == 0 ? created : 0;
     } finally { CloseHandle(process); }
   }
 

@@ -210,6 +210,21 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     await vi.waitFor(() => expect(second).toHaveBeenCalledWith(expect.objectContaining({ kind: "reached", pid: hog.pid })));
   });
 
+  it("says nothing about a process that ended but is still open", async () => {
+    const limiter = realLimiter();
+    const cli = await startCli();
+    const notify = vi.fn();
+    await limiter.limit({ runId: "warm-up", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify });
+    const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_000);
+    const ended = start(process.execPath, ["-e", ""]);
+    pause();
+    const limited = limiter.limit({ runId: "run", pid: ended.child.pid!, startedAt: ended.startedAt, limits: LIMITS, notify });
+    for (let turn = 0; turn < 10; turn++) await null;
+    pause();
+    await limited;
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("does not touch a process that this server did not start", async () => {
     const limiter = realLimiter();
     const notify = vi.fn();
