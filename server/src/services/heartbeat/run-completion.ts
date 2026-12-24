@@ -533,6 +533,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         { legacySessionId: nextSessionState.legacySessionId },
         normalizedUsage,
       );
+      await persistTaskSession(finalizedRun);
+    }
+
+    async function persistTaskSession(finalizedRun: Run) {
       if (!taskKey) return;
       if (nativeTaskSessionPublicationHandled(finalizedRun.runnerProfileJson, {
         runId: finalizedRun.id,
@@ -753,6 +757,18 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           )
           .returning()
           .then((rows) => rows[0] ?? null);
+      }
+      const stoppedCommands = parseObject(adapterResult.resultJson).unmanagedBackgroundTask;
+      if (!persistedRun && stoppedCommands && persistedRunWrite.run?.status === "interrupted") {
+        await db
+          .update(heartbeatRuns)
+          .set({
+            resultJson: sql`coalesce(${heartbeatRuns.resultJson}, '{}'::jsonb) ||
+              ${JSON.stringify({ unmanagedBackgroundTask: stoppedCommands, summary: adapterResult.summary ?? null })}::jsonb`,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.status, "interrupted")));
+        if (adapterResult.sessionParams) await persistTaskSession(persistedRunWrite.run);
       }
       if (!persistedRun) {
         await measureRunPhase("completion.cost", () => accountRunCost(db, run.id, budgetHooks)).catch((err) => {

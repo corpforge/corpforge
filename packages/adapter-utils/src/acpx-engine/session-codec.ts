@@ -35,6 +35,9 @@ export const sessionCodec: AdapterSessionCodec = {
       ...(readString(record.repoUrl) ? { repoUrl: readString(record.repoUrl) } : {}),
       ...(readString(record.repoRef) ? { repoRef: readString(record.repoRef) } : {}),
       ...(remoteExecution ? { remoteExecution } : {}),
+      ...(readString(record.stoppedBackgroundCommands)
+        ? { stoppedBackgroundCommands: readString(record.stoppedBackgroundCommands) }
+        : {}),
     };
   },
   serialize(params: Record<string, unknown> | null) {
