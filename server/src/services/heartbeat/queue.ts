@@ -28,7 +28,8 @@ import { notifyChatRunMilestones } from "../chat-run-milestone-notifications.js"
 import { assertTaskRetryConversationAllowed, readTaskRetryIntent, readTaskRetryBoardMessageOrigin, retireSupersededTaskRetry, taskRetryMutationAllowed } from "../task-retry.js";
 import { insertIssueComment } from "../issue-comment-writes.js";
 import { withExternalAdmissionGuard, assertNoExternalOverlap } from "../../modules/external-agents/index.js";
-import { isAgentAwaitingSetup } from "../../modules/agent-lifecycle/index.js";
+import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
+import { AGENT_PAUSED_ERROR_CODE } from "../pre-dispatch-pause-wait.js";
 import { normalizeAgentNameKey } from "./retries.js";
 import { publishActiveDotComment } from "../dot-assignment-follow-up.js";
 import { publishActiveMuseComment } from "../muse-assignment-follow-up.js";
@@ -242,7 +243,7 @@ export interface HeartbeatQueueDependencies extends Pick<HeartbeatRetryDependenc
   publishRunLifecyclePluginEvent: (run: HeartbeatRun) => void;
   cancelRunInternal: (runId: string, reason?: string,
     options?: { errorCode?: string; resultJson?: Record<string, unknown> }) => Promise<unknown>;
-  cancelActiveForAgentInternal: (agentId: string, reason: string) => Promise<unknown>;
+  cancelActiveForAgentInternal: (agentId: string, reason: string, errorCode?: string) => Promise<unknown>;
   resumeExecutionWaitComments: (scope?: DeferredReceiptRecoveryOptions) => Promise<unknown>;
   resumeQueuedCommentInterrupt: (companyId: string, queueId: string) => Promise<unknown>;
   resumeSavedLegacyComments: (companyId: string, queueId: string) => Promise<unknown>;
@@ -2169,6 +2170,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     const deferredPostCommitEffects: WakeQueuePostCommitEffect[] = [];
     const deferredCancellations: Array<() => Promise<void>> = [];
     let cancellationReason: string | undefined;
+    let cancellationErrorCode: string | undefined;
 
     return withAgentStartLock(agentId, async () => {
       const agent = await getAgent(agentId);
@@ -2178,6 +2180,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
         if (attachSetupRequest) await attachQueuedSetupRequest(agent);
         if (shouldCancelRunsForNonInvokableAgent(invokability)) {
           cancellationReason = `Cancelled because the agent is not invokable: ${invokability.reason}`;
+          if (agent.status === "paused" && isAgentPausedByPerson(agent)) cancellationErrorCode = AGENT_PAUSED_ERROR_CODE;
         }
         return [];
       }
@@ -2322,7 +2325,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
       try {
         await applyWakeQueuePostCommitEffects(deferredPostCommitEffects);
       } finally {
-        if (cancellationReason) await cancelActiveForAgentInternal(agentId, cancellationReason);
+        if (cancellationReason) await cancelActiveForAgentInternal(agentId, cancellationReason, cancellationErrorCode);
         await cancelRejectedQueuedRuns(rejectedClaims);
         for (const cancel of deferredCancellations) {
           await cancel().catch((err) => logger.warn({ err, agentId },

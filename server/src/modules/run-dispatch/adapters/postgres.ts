@@ -73,6 +73,7 @@ import type {
   ScheduledRetryFacts,
 } from "../domain/policy.js";
 import {
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
   MAX_TURN_CONTINUATION_RETRY_REASON,
   PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
@@ -435,7 +436,8 @@ export function createPostgresRunDispatchAdapter(
     if (
       input.conversationContinuation ||
       retryReason === "interrupted_preparation" ||
-      retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+      retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+      retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON
     ) {
       facts.pendingResponse = await connectionContinuationPendingResponse(dbOrTx as unknown as Db,
         issue, input.responsibleUserId, input.runId);
@@ -696,6 +698,7 @@ export function createPostgresRunDispatchAdapter(
         input.conversationContinuation ||
         retryReason === "interrupted_preparation" ||
         retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+        retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ||
         context.connectionIntentResolution === "existing_connection"
       )
         ? await connectionContinuationPendingResponse(dbOrTx as unknown as Db, issue, input.responsibleUserId, input.runId)

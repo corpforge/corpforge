@@ -30,6 +30,7 @@ import { isNativeWorkspaceExportRepairCause } from "@corpforge/shared";
 import { pendingExternalConversationSettlement, settleSlackConversation } from "../slack-conversation-lifecycle.js";
 import { externalConversationStateSql } from "../slack-conversation-state.js";
 import { isIssueReviewPathRecoveryRun } from "./review-path-recovery.js";
+import { readUnstartedStop } from "../pre-dispatch-pause-wait.js";
 import { escalateExhaustedIssueReviewPathRecovery } from "./review-path-recovery-escalation.js";
 import { executionRetryAccounting } from "../execution-recovery-attempt.js";
 import { isExplicitContinuationRetryClaim } from "../explicit-continuation-retry-claim.js";
@@ -933,6 +934,7 @@ export function recoveryService(
     scheduleRecoveryRetry?: (
       runId: string,
     ) => Promise<typeof heartbeatRuns.$inferSelect | null>;
+    resumeUnstartedStop?: (runId: string) => Promise<typeof heartbeatRuns.$inferSelect | null>;
     /** Settle retained explicit retry claims through the queue-first release policy. */
     settleExplicitContinuationRetry?: (run: typeof heartbeatRuns.$inferSelect) => Promise<void>;
     /**
@@ -2224,6 +2226,37 @@ export function recoveryService(
           taskId: issue.id,
           wakeReason: "issue_assigned",
           source: "issue.assigned_todo_liveness_dispatch",
+        },
+        "normal_model",
+      ),
+    });
+  }
+
+  async function enqueueInitialReviewDispatch(
+    issue: RecoveryIssue,
+    agentId: string,
+    state: IssueExecutionState,
+  ) {
+    const approval = state.currentStageType === "approval";
+    const reason = approval ? "execution_approval_requested" : "execution_review_requested";
+    const executionStage = buildReviewStageWakeContext(state);
+    return deps.enqueueWakeup(agentId, {
+      source: "assignment",
+      triggerDetail: "system",
+      reason,
+      payload: withRecoveryContext(
+        { issueId: issue.id, mutation: "review_liveness_dispatch", executionStage },
+        "normal_model",
+      ),
+      requestedByActorType: "system",
+      requestedByActorId: null,
+      contextSnapshot: withRecoveryContext(
+        {
+          issueId: issue.id,
+          taskId: issue.id,
+          wakeReason: reason,
+          source: "issue.execution_stage",
+          executionStage,
         },
         "normal_model",
       ),
@@ -4896,18 +4929,7 @@ export function recoveryService(
       if (
         agent?.status === "paused" &&
         agent.companyId === issue.companyId &&
-        issue.status !== "in_review" &&
         isAgentPausedByPerson(agent)
-      ) {
-        result.skipped += 1;
-        continue;
-      }
-      if (
-        agent?.status === "paused" &&
-        agent.companyId === issue.companyId &&
-        agent.lifecycleHolds.includes("manual") &&
-        latestRun?.agentId === agentId &&
-        isProviderConnectionWaitRun(latestRun)
       ) {
         result.skipped += 1;
         continue;
@@ -5122,6 +5144,32 @@ export function recoveryService(
           result.skipped += 1;
         }
         continue;
+      }
+      const withoutParticipant = issue.status === "in_review" && !participantAgentId;
+      const stoppedRun = withoutParticipant && !pendingExecutionState
+        ? await getLatestIssueRunForAgent(issue.companyId, issue.id, agentId)
+        : executionRecoverySource;
+      if (
+        agentInvokable &&
+        stoppedRun?.status === "cancelled" &&
+        stoppedRun.agentId === agentId &&
+        !readDispositionRepairAttempt(stoppedRun)
+      ) {
+        const stop = await readUnstartedStop(db, { companyId: issue.companyId, runId: stoppedRun.id });
+        if (stop === "pause" || (stop === "resource_wait" && withoutParticipant)) {
+          const resumed = !(await hasPendingApproval(issue.companyId, issue.id)) &&
+            !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) &&
+            (await deps.resumeUnstartedStop?.(stoppedRun.id));
+          if (resumed) {
+            if (issue.status === "todo") result.dispatchRequeued += 1;
+            else if (participantAgentId) result.reviewParticipantRequeued += 1;
+            else result.continuationRequeued += 1;
+            result.issueIds.push(issue.id);
+          } else {
+            result.skipped += 1;
+          }
+          continue;
+        }
       }
       const nativeUnblockAction = await nativeBlockedUnblockAction(
         issue,
@@ -5441,6 +5489,13 @@ export function recoveryService(
             } else {
               result.skipped += 1;
             }
+          } else if (
+            !participantLatestRun &&
+            !(await hasQueuedIssueWake(issue.companyId, issue.id, participantAgentId)) &&
+            (await enqueueInitialReviewDispatch(issue, participantAgentId, pendingExecutionState))
+          ) {
+            result.reviewParticipantRequeued += 1;
+            result.issueIds.push(issue.id);
           } else {
             result.skipped += 1;
           }

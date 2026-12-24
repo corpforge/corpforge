@@ -517,12 +517,14 @@ import {
 
 import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { recoveryService } from "./recovery/service.js";
+import { executionRetryAttemptCount } from "./execution-recovery-attempt.js";
 import {
   createRunDispatch,
   type PostCommitEffect,
   MAX_TURN_CONTINUATION_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   AI_CONNECTION_POOL_WAIT_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
   INTERACTION_CONTINUATION_INFRA_RETRY_REASON,
   INTERACTION_CONTINUATION_INFRA_WAKE_REASON,
   isNonAssigneeWorkspaceBusyRetry,
@@ -1029,6 +1031,19 @@ export function heartbeatService(
       const agent = await getAgent(run.agentId);
       if (!agent || agent.companyId !== run.companyId) return null;
       const result = await scheduleBoundedRetryForRun(run, agent);
+      return result.outcome === "scheduled" ? result.run : null;
+    },
+    resumeUnstartedStop: async (runId) => {
+      const run = await getRun(runId, { unsafeFullResultJson: true });
+      const agent = run ? await getAgent(run.agentId) : null;
+      if (!run || !agent || agent.companyId !== run.companyId) return null;
+      const wakeReason = run.contextSnapshot?.wakeReason;
+      const result = await scheduleBoundedRetryForRun(run, agent, {
+        retryReason: AGENT_PAUSE_LIFTED_RETRY_REASON,
+        ...(typeof wakeReason === "string" ? { wakeReason } : {}),
+        maxAttempts: executionRetryAttemptCount(run, AGENT_PAUSE_LIFTED_RETRY_REASON) + 1,
+        delayMs: 0,
+      });
       return result.outcome === "scheduled" ? result.run : null;
     },
     // Mirrors scheduleBoundedRetryForRun's transient budget check: a failed
