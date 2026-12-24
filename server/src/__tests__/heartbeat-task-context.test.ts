@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issueComments, issues } from "@corpforge/db";
 import { FAST_RESPONSE_AGENT_GUIDANCE } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter, type AdapterExecutionContext } from "../adapters/index.js";
@@ -75,6 +75,16 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     expect(captured.has(run!.id)).toBe(true);
     return captured.get(run!.id)!;
   }
+
+  it("tells an agent on Windows about the memory limit before it starts", async () => {
+    vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", "2048,3072");
+    onTestFinished(() => { vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", undefined); });
+    const { context } = await execute(await seed(), {});
+    const note = "one process can use up to 2.0 GB, and all processes of this run together up to 3.0 GB";
+    for (const key of ["corpforgeTaskMarkdown", "corpforgeTaskMarkdownAssignment", "corpforgeTaskMarkdownCompact", "corpforgeTaskMarkdownAssignmentCompact"]) {
+      expect(String(context[key]).split(note)).toHaveLength(process.platform === "win32" ? 2 : 1);
+    }
+  });
 
   it("keeps assignment, wake, compact, and revision context aligned after secret redaction", async () => {
     const f = await seed();

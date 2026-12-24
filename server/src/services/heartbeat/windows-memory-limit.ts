@@ -129,9 +129,9 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
     };
     child.on("error", error => { stderr ||= error.message; end(); });
     child.on("exit", end);
-    child.stdin.on("error", () => undefined);
+    for (const stream of [child.stdin, child.stdout, child.stderr]) stream.on("error", () => undefined);
     child.stderr.setEncoding("utf8").on("data", chunk => { stderr = (stderr + chunk).slice(0, 4_000); });
-    createInterface({ input: child.stdout }).on("line", line => receive(current, line, () => {
+    createInterface({ input: child.stdout }).on("error", () => undefined).on("line", line => receive(current, line, () => {
       isReady = true;
       clearTimeout(startTimer);
       onReady();
