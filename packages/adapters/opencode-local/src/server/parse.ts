@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
 function errorText(value: unknown): string {
@@ -19,6 +20,11 @@ function errorText(value: unknown): string {
   }
 }
 
+function isProviderConnectionError(value: unknown): boolean {
+  const error = parseObject(value);
+  return error.type === "provider.transport" || (error.name === "APIError" && isProviderNetworkFailure(errorText(error)));
+}
+
 export function parseOpenCodeJsonl(stdout: string) {
   return createOpenCodeJsonlParser()(stdout);
 }
@@ -29,6 +35,7 @@ export function createOpenCodeJsonlParser() {
   const messages: string[] = [];
   const errors: string[] = [];
   const toolErrors: string[] = [];
+  let providerNetworkError = false;
   const usage = {
     inputTokens: 0,
     cachedInputTokens: 0,
@@ -89,6 +96,7 @@ export function createOpenCodeJsonlParser() {
       if (type === "error") {
         const text = errorText(event.error ?? event.message).trim();
         if (text) errors.push(text);
+        providerNetworkError = isProviderConnectionError(event.error);
         continue;
       }
     }
@@ -102,6 +110,7 @@ export function createOpenCodeJsonlParser() {
       costUsd: missingCost ? null : costUsd,
       errorMessage: errors.length > 0 ? errors.join("\n") : null,
       toolErrors,
+      providerNetworkError,
     };
   };
 }

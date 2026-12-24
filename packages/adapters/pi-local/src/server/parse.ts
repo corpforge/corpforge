@@ -5,6 +5,7 @@ interface ParsedPiOutput {
   sessionId: string | null;
   messages: string[];
   errors: string[];
+  providerError: string | null;
   usage: {
     inputTokens: number;
     outputTokens: number;
@@ -40,6 +41,7 @@ export function createPiJsonlParser() {
     sessionId: null,
     messages: [],
     errors: [],
+    providerError: null,
     usage: {
       inputTokens: 0,
       outputTokens: 0,
@@ -76,8 +78,13 @@ export function createPiJsonlParser() {
           : [];
       for (const rawMessage of terminalMessages) {
         const message = asRecord(rawMessage);
-        if (message?.role !== "assistant" || message.stopReason !== "error") continue;
+        if (message?.role !== "assistant") continue;
+        if (message.stopReason !== "error") {
+          result.providerError = null;
+          continue;
+        }
         const error = asString(message.errorMessage, "").trim() || "Pi provider request failed.";
+        result.providerError = error;
         if (!result.errors.includes(error)) result.errors.push(error);
       }
 
@@ -106,8 +113,10 @@ export function createPiJsonlParser() {
 
       if (eventType === "auto_retry_end") {
         const succeeded = event.success === true;
+        if (succeeded) result.providerError = null;
         if (!succeeded) {
           const finalError = asString(event.finalError, "").trim();
+          if (finalError) result.providerError = finalError;
           result.errors.push(finalError || "Pi exhausted automatic retries without producing a response.");
         }
         continue;
@@ -183,6 +192,7 @@ export function createPiJsonlParser() {
       if (eventType === "error") {
         const message = asString(event.message, "").trim();
         if (message) {
+          result.providerError = null;
           result.errors.push(message);
         }
         continue;

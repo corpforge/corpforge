@@ -21,6 +21,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type {
   AdapterExecutionContext,
   AdapterExecutionResult,
@@ -338,6 +339,15 @@ function parseHermesOutput(stdout: string, stderr: string): ParsedOutput {
   return result;
 }
 
+const HERMES_PROVIDER_ERROR_RE =
+  /^\W*API (?:call )?failed after \d+ retries\b|\bAPI call failed after \d+ retries\b.*\| provider=|\b(?:api\.openai\.com|api\.anthropic\.com|openrouter\.ai)\b/i;
+
+function isHermesProviderNetworkError(errorMessage: string | undefined): boolean {
+  return (errorMessage ?? "")
+    .split("\n")
+    .some((line) => HERMES_PROVIDER_ERROR_RE.test(line) && isProviderNetworkFailure(line));
+}
+
 // ---------------------------------------------------------------------------
 // Main execute
 // ---------------------------------------------------------------------------
@@ -615,6 +625,11 @@ export async function execute(
     executionResult.errorMessage = parsed.errorMessage;
   } else if (!result.timedOut && typeof result.exitCode === "number" && result.exitCode !== 0) {
     executionResult.errorMessage = `Hermes exited with code ${result.exitCode}`;
+  }
+
+  if (!result.timedOut && result.exitCode !== 0 && isHermesProviderNetworkError(parsed.errorMessage)) {
+    executionResult.errorCode = "hermes_network_unavailable";
+    executionResult.errorFamily = "network_unavailable";
   }
 
   if (parsed.usage) {

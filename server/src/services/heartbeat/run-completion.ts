@@ -15,6 +15,7 @@ import { PROJECT_ACCESS_DENIED, ProjectAccessDeniedError } from "../project-acce
 import { pendingCaseHandoffForRun } from "./case-handoff-lifecycle.js";
 import { NON_RETRYABLE_PREFLIGHT_FAILURE_CODES, isHeartbeatRunTerminalStatus } from "./run-lifecycle.js";
 import { ChatControlRecoveryUnresolvedError } from "./queue.js";
+import { isProviderConnectionFailure, PROVIDER_CONNECTION_FAILURE_FAMILY } from "../provider-connection-wait.js";
 import { readTransientRecoveryContractFromRun, readHeartbeatRunErrorFamily, isTransientWorkspacePreparationCode } from "./retries.js";
 import { RemoteWorkspacePreparationTimeoutError, REMOTE_WORKSPACE_RESTORE_FAILED_CODE, findRemoteWorkspaceRestoreError } from "../remote-workspace-transport.js";
 import { escalateRemoteWorkspaceRestoreFailure } from "../remote-workspace-restore-recovery.js";
@@ -100,7 +101,7 @@ export interface HeartbeatRunCompletionDependencies extends Pick<RunState,
   Pick<HeartbeatRetryDependencies, "finalizeAgentStatus">,
   Pick<ReturnType<typeof createHeartbeatQueue>, "enqueueWakeup"> {
   issuesSvc: Pick<ReturnType<typeof issueService>, "addComment">;
-  recovery: Pick<ReturnType<typeof recoveryService>, "reconcileLegacyContinuation" | "reconcileResolvedDependencyWakeBackstop">;
+  recovery: Pick<ReturnType<typeof recoveryService>, "reconcileLegacyContinuation" | "reconcileResolvedDependencyWakeBackstop" | "reconcileStrandedAssignedIssues">;
   getCurrentUserRedactionOptions: () => Promise<CurrentUserRedactionOptions>;
   budgetHooks: BudgetServiceHooks;
   runLogStore: Pick<ReturnType<typeof getRunLogStore>, "finalize">;
@@ -794,7 +795,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
       keepIdleOnFailure:
         outcome === "failed" &&
         ((finalizedRun
-          ? readHeartbeatRunErrorFamily(finalizedRun) === "provider_quota"
+          ? ["provider_quota", PROVIDER_CONNECTION_FAILURE_FAMILY].includes(readHeartbeatRunErrorFamily(finalizedRun) ?? "")
           : runErrorCode === "provider_quota") ||
           isWorkspaceSyncConflictFailure(adapterResult.errorMessage)),
       wasFirstHeartbeat: timerClaimWasFirstHeartbeat(run),
@@ -873,6 +874,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         );
         const resolved = resolveHeartbeatRunResponse({
           resultJson: persistedResultJson,
+          cutOffByConnectionFailure: isProviderConnectionFailure(livenessRun),
           interactionOwnsResponse: Boolean(issueId && readAcceptedTaskContinuationSummary(persistedResultJson) &&
             await hasChatRunOwnedProviderInteraction(db, { companyId: livenessRun.companyId, issueId, runId: livenessRun.id })),
           conversationTurnFinished: Boolean(issueId) && isConversation(issueContext) && livenessRun.status === "succeeded"
@@ -987,6 +989,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           `[corpforge] Failed to resolve run presentation: ${err instanceof Error ? err.message : String(err)}\n`,
         );
       }
+      const connectionFailure = isProviderConnectionFailure(livenessRun);
+      let connectionWaitExhausted = false;
       if (outcome === "failed" && isMaxTurnExhaustionRun(livenessRun)) {
         const policy = parseMaxTurnContinuationPolicy(agent);
         if (policy.enabled && policy.maxAttempts > 0) {
@@ -1013,7 +1017,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         outcome === "failed" &&
         readTransientRecoveryContractFromRun(livenessRun)
       ) {
-        await scheduleBoundedRetryForRun(livenessRun, agent);
+        const retry = await scheduleBoundedRetryForRun(livenessRun, agent);
+        connectionWaitExhausted = connectionFailure && retry.outcome === "retry_exhausted";
       } else if (
         outcome === "failed" &&
         !(await legacyExecutionNeedsReconciliationWithEvidence(db, livenessRun))
@@ -1030,7 +1035,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
       );
       const conversationSettled = await settleConversationTurn(db, livenessRun);
       await releaseIssueExecutionAndPromote(livenessRun, {
-        suppressImmediateRecovery: conversationSettled ||
+        suppressImmediateRecovery: conversationSettled || connectionWaitExhausted ||
           readNonEmptyString(
             parseObject(livenessRun.contextSnapshot).goalControlRequestId,
           ) !== null ||
@@ -1039,7 +1044,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
             .resumeSessionGoalHeartbeat === true,
       });
       if (!conversationSettled) {
-        await handleIssueReviewPathDisposition(livenessRun);
+        if (connectionWaitExhausted && issueId) {
+          await recovery.reconcileStrandedAssignedIssues({ companyId: livenessRun.companyId, issueId });
+        }
+        if (!connectionFailure) await handleIssueReviewPathDisposition(livenessRun);
         if (livenessRun.runtimeMode !== "native") {
           await recovery.reconcileLegacyContinuation(livenessRun.id);
         } else {

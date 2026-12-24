@@ -2087,6 +2087,18 @@ After a productive successful run, recovery checks that the issue is still `in_p
 
 The same bounded rule applies when the previous heartbeat reported waiting on a local/background watcher and that watcher was killed, disappeared, or was never represented by a durable CorpForge primitive. CorpForge queues at most one continuation for the same recovery fingerprint. If the continuation also leaves only local watcher evidence, CorpForge must surface a real blocker or explicit recovery action instead of repeating continuation recovery. A new monitor, scheduled wake, healthy delegated blocker issue, or other durable source mutation resolves that recovery fingerprint normally.
 
+#### Waiting for the AI provider connection
+
+A run that ends because the computer or the provider's network cannot be reached is not a failed attempt. The adapter reports `errorFamily: "network_unavailable"`. Each adapter owns the detection, and it reads only the errors of its own provider client: a provider-specific error event, or an error line that names the provider's client or address. Text that the agent or a tool writes about a network error does not count. An error whose source is unclear is an ordinary failure.
+
+- the task keeps its status, and CorpForge schedules a `provider_connection_wait` retry. The rule is the same for `todo`, `in_progress`, and `in_review`, with or without a pending review participant
+- the delays are 30 seconds, then 1, 2, 5, 10, 15, and 30 minutes. The 30-minute delay repeats until the limit of 29 attempts, which is about 12 hours of waiting
+- these attempts do not use the bounded failure retries. The count belongs to the retry chain, and another kind of failure keeps its own limit
+- pause, cancellation, budget stops, ownership changes, and approvals are checked when the retry is scheduled and again before it starts
+- the retry is a continuation turn with the existing replay protections. Adapters that need reconciliation before a replay stay held
+- the task says that a network failure cut off the run and when CorpForge tries again. The last progress note is not published as the final response
+- after the last attempt, CorpForge moves the task to `blocked` with a board-owned `provider_unreachable` recovery action. The action asks the board to check the connection and the configured provider address, then retry. The task and the inbox show the cause and this action next to Retry. A wrong address and an offline computer can return the same error, so both use this limit
+
 #### Deliberate wait is not a lost run
 
 A continuation that the staleness gate cancelled with `issue_continuation_waiting_on_review` is a *deliberate park*, not a disappeared execution path. The latest run reported that the issue is waiting for review/approval (for example, an umbrella issue whose work was just decomposed into sub-tasks). Treating that park as a stranded run would retry it, then escalate it to `blocked` with a recovery action and an operator-facing failure notice — even though nothing failed and there is nothing for a human to do.

@@ -72,6 +72,7 @@ import {
   extractCodexRetryNotBefore,
   isCodexHarnessCrash,
   isCodexProviderQuotaError,
+  isCodexNetworkError,
   isCodexTransientUpstreamError,
   isCodexUnknownSessionError,
 } from "./parse.js";
@@ -1564,10 +1565,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           stderr: attempt.proc.stderr,
           errorMessage: fallbackErrorMessage,
         });
+      const networkUnavailable =
+        !attempt.proc.errorCode &&
+        (attempt.proc.exitCode ?? 0) !== 0 &&
+        !authRefreshFailure &&
+        !providerQuota &&
+        isCodexNetworkError(parsedError);
       const transientUpstream =
         (attempt.proc.exitCode ?? 0) !== 0 &&
         !authRefreshFailure &&
         !providerQuota &&
+        !networkUnavailable &&
         isCodexTransientUpstreamError({
           stdout: attempt.proc.stdout,
           stderr: attempt.proc.stderr,
@@ -1576,6 +1584,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const harnessCrash =
         !authRefreshFailure &&
         !providerQuota &&
+        !networkUnavailable &&
         !transientUpstream &&
         isCodexHarnessCrash({
           exitCode: attempt.proc.exitCode,
@@ -1584,7 +1593,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         });
       const errorFamily =
         authRefreshFailure ??
-        (providerQuota ? "provider_quota" : transientUpstream || harnessCrash ? "transient_upstream" : null);
+        (providerQuota ? "provider_quota" : networkUnavailable ? "network_unavailable" : transientUpstream || harnessCrash ? "transient_upstream" : null);
 
       return {
         exitCode: attempt.proc.exitCode,
@@ -1606,6 +1615,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             ? authRefreshFailure
             : providerQuota
             ? "provider_quota"
+            : networkUnavailable
+            ? "codex_network_unavailable"
             : transientUpstream
             ? "codex_transient_upstream"
             : harnessCrash

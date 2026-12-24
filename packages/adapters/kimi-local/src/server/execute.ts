@@ -643,7 +643,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       stdout: attempt.proc.stdout,
       stderr: attempt.proc.stderr,
     });
-    const networkUnavailable = isKimiTransientNetworkError(attempt.proc.stdout, attempt.proc.stderr);
+    const networkUnavailable = isKimiTransientNetworkError(attempt.parsed.errorMessage ?? "", attempt.proc.stderr);
 
     if (attempt.proc.timedOut) {
       return {
@@ -729,6 +729,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         ? "kimi_auth_required"
         : failed && networkUnavailable
         ? "kimi_network_unavailable"
+        : null,
+      errorFamily: !attempt.proc.errorCode && failed && !authMeta.requiresAuth && networkUnavailable
+        ? "network_unavailable"
         : null,
       sessionId: resolvedSessionId,
       sessionParams: resolvedSessionParams,

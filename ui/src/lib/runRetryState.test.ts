@@ -8,6 +8,7 @@ describe("runRetryState", () => {
     expect(formatRetryReason("issue_continuation_needed")).toBe("Continuation needed");
     expect(formatRetryReason("max_turns_continuation")).toBe("Max-turn continuation");
     expect(formatRetryReason("custom_reason")).toBe("custom reason");
+    expect(formatRetryReason("provider_connection_wait")).toBe("Waiting for the AI provider connection");
   });
 
   it("describes scheduled retries", () => {

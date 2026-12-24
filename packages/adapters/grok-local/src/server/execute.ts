@@ -49,7 +49,7 @@ import {
 import { DEFAULT_GROK_LOCAL_MODEL } from "../index.js";
 import { copyBackGrokAuth } from "./grok-auth-copyback.js";
 import { grokHomeHasSession, grokHomeHasUsableAuth, resolveManagedGrokHomeDir, stageGrokHomeForSync } from "./grok-home.js";
-import { isGrokUnknownSessionError, parseGrokJsonl } from "./parse.js";
+import { isGrokNetworkError, isGrokUnknownSessionError, parseGrokJsonl } from "./parse.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -659,6 +659,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         parsedError ||
         stderrLine ||
         `Grok exited with code ${attempt.proc.exitCode ?? -1}`;
+      const networkUnavailable = failed && !attempt.proc.timedOut &&
+        isGrokNetworkError(parsedError || attempt.proc.stderr);
 
       const canFallbackToRuntimeSession = !isRetry && !missingManagedSession;
       const resolvedSessionId = attempt.parsed.sessionId
@@ -683,6 +685,9 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         signal: attempt.proc.signal,
         timedOut: attempt.proc.timedOut,
         errorMessage: attempt.proc.timedOut ? `Timed out after ${timeoutSec}s` : failed ? fallbackErrorMessage : null,
+        ...(networkUnavailable
+          ? { errorCode: "grok_network_unavailable", errorFamily: "network_unavailable" as const }
+          : {}),
         usage: {
           inputTokens: attempt.parsed.inputTokens,
           outputTokens: attempt.parsed.outputTokens,

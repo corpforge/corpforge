@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type { UsageSummary } from "@corpforge/adapter-utils";
 import { asNumber, asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
@@ -147,6 +148,8 @@ export function isAntigravityAuthRequiredError(text: string): boolean {
   return /authentication\s+(?:required|failed|timed\s+out)|not\s+signed\s+in|run\s+\S*agy\S*\s+login|\bUNAUTHENTICATED\b/i.test(text);
 }
 
+const ANTIGRAVITY_PROVIDER_RE = /\bcloudcode-pa(?:\.sandbox)?\.googleapis\.com\b|\boauth2\.googleapis\.com\b/i;
+
 export function isAntigravityNetworkError(text: string): boolean {
-  return /ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|no\s+such\s+host|connection\s+(?:refused|reset)|i\/o\s+timeout/i.test(text);
+  return isProviderNetworkFailure(text, ANTIGRAVITY_PROVIDER_RE);
 }

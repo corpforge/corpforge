@@ -124,7 +124,8 @@ export function ExecutionBlockerNotice({ presentation, canRetry, onRetry, optimi
         {presentation.state === "failed" && <AlertCircle className="size-5 shrink-0 text-destructive" aria-hidden="true" />}
         <span className="min-w-0 flex-1">{presentation.state === "retry_scheduled"
           ? step ? `${step}. ${retryIn}`
-            : presentation.setupFailure ? `${presentation.setupFailure.message}. ${retryIn}` : retryIn
+            : presentation.setupFailure ? `${presentation.setupFailure.message}. ${retryIn}`
+            : presentation.retryWait ? `${presentation.retryWait.message} ${retryIn}` : retryIn
           : presentation.retryWait ? presentation.retryWait.message
           : presentation.workspaceFailure
             ? <>Couldn’t prepare the task folders. {presentation.workspaceFailure.message}</>

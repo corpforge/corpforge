@@ -25,7 +25,10 @@ import type {
   AcpxEngineExecutorOptions,
   AcpxRemoteManagedHomeContext,
   AcpxRemoteManagedHomeResult,
+  AcpxTerminalFailureClassification,
+  AcpxTerminalSessionFailure,
 } from "@corpforge/adapter-utils/acpx-engine/execute";
+import { isGeminiTransientNetworkError } from "./parse.js";
 import {
   asNumber,
   asString,
@@ -241,9 +244,18 @@ async function prepareGeminiRemoteManagedHome(
   return { stagedRuntime, teardown: registerWorkspaceSyncBack(stagedRuntime) };
 }
 
+export function classifyGeminiTerminalSessionFailure(
+  failure: AcpxTerminalSessionFailure,
+): AcpxTerminalFailureClassification | null {
+  return isGeminiTransientNetworkError([failure.title, failure.details].filter(Boolean).join("\n"), "")
+    ? { errorCode: "gemini_network_unavailable", errorFamily: "network_unavailable" }
+    : null;
+}
+
 function withGeminiAcpDefaults(options: GeminiAcpExecutorOptions): AcpxEngineExecutorOptions {
   return {
     prepareRemoteManagedHome: prepareGeminiRemoteManagedHome,
+    classifyTerminalSessionFailure: classifyGeminiTerminalSessionFailure,
     ...options,
     adapterType: "gemini_local",
     moduleDir,
