@@ -62,9 +62,10 @@ import {
   useMonitorCountdown,
 } from "../../lib/issue-monitor";
 import { extractProviderIdWithFallback } from "../../lib/model-utils";
-import { formatRetryReason } from "../../lib/runRetryState";
+import { formatRetryReason, RETRY_WAIT_LABELS } from "../../lib/runRetryState";
 import { useRetryNowMutation } from "../../hooks/useRetryNowMutation";
 import { RetryErrorBand } from "../IssueScheduledRetryCard";
+import { ProviderLimitCheckAction } from "../ProviderLimitCheck";
 import { StatusIcon } from "../StatusIcon";
 import { PriorityIcon } from "../PriorityIcon";
 import { SHOW_TASK_PRIORITY_UI } from "../../lib/ui-flags";
@@ -1447,7 +1448,9 @@ export function IssueProperties({
   const scheduledRetryShortDate = scheduledRetry?.scheduledRetryAt
     ? formatDate(new Date(scheduledRetry.scheduledRetryAt))
     : null;
-  const scheduledRetryReasonLabel = formatRetryReason(scheduledRetry?.scheduledRetryReason);
+  const scheduledRetryReasonLabel = scheduledRetry?.waitKind
+    ? RETRY_WAIT_LABELS[scheduledRetry.waitKind].reason
+    : formatRetryReason(scheduledRetry?.scheduledRetryReason);
   const scheduledRetryAttempt =
     typeof scheduledRetry?.scheduledRetryAttempt === "number"
     && Number.isFinite(scheduledRetry.scheduledRetryAttempt)
@@ -1554,7 +1557,8 @@ export function IssueProperties({
         }}
       />
       <Separator className="my-1" />
-      <div className="flex items-center justify-between gap-2">
+      {scheduledRetry.waitKind === "provider_limit" ? <ProviderLimitCheckAction issueId={issue.id} /> : null}
+      {scheduledRetry.waitKind ? null : <div className="flex items-center justify-between gap-2">
         <Button
           type="button"
           size="sm"
@@ -1593,7 +1597,7 @@ export function IssueProperties({
                   ? "Pulls continuation forward immediately"
                   : "Pulls retry forward immediately"}
         </span>
-      </div>
+      </div>}
     </div>
   ) : null;
   const monitorContent = (

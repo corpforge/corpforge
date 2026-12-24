@@ -2,6 +2,7 @@ import { recordMcpAttachmentCleanup, type McpAttachmentCleanup } from "./public-
 import { assertAgentInteraction } from "./agent-interaction-policy.js";
 import { currentPluginInteractionOrigin } from "./plugin-interaction-context.js";
 import type { IssueDisplayStatus } from "@corpforge/shared";
+import { scheduledRetryWaitKind, type ScheduledRetryWaitKind } from "@corpforge/shared";
 import { issueDisplayStatusSql } from "./issue-display-status.js";
 import { notifyStrandedAgentStatus, notifyActiveRunSilence } from "./live-run-recovery-notifications.js";
 import { finishedIdleWake } from "./idle-work-proof.js";
@@ -1965,6 +1966,7 @@ type IssueScheduledRetryRow = {
   scheduledRetryAt: Date | null;
   scheduledRetryAttempt: number;
   scheduledRetryReason: string | null;
+  waitKind: ScheduledRetryWaitKind | null;
   retryExhaustedReason?: string | null;
   error?: string | null;
   errorCode?: string | null;
@@ -7124,6 +7126,8 @@ export function issueService(db: Db) {
         scheduledRetryAt: heartbeatRuns.scheduledRetryAt,
         scheduledRetryAttempt: heartbeatRuns.scheduledRetryAttempt,
         scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+        wakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeReason'`,
+        errorFamily: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'errorFamily'`,
         error: heartbeatRuns.error,
         errorCode: heartbeatRuns.errorCode,
       })
@@ -7153,7 +7157,7 @@ export function issueService(db: Db) {
       );
 
     const currentByIssueId = new Map<string, IssueScheduledRetryRow>();
-    for (const row of rows) {
+    for (const { wakeReason, errorFamily, ...row } of rows) {
       if (currentByIssueId.has(row.issueId)) continue;
       const status = row.status;
       if (
@@ -7162,7 +7166,8 @@ export function issueService(db: Db) {
         status !== "running"
       )
         continue;
-      currentByIssueId.set(row.issueId, { ...row, status });
+      currentByIssueId.set(row.issueId, { ...row, status,
+        waitKind: scheduledRetryWaitKind({ scheduledRetryReason: row.scheduledRetryReason, wakeReason, errorFamily }) });
     }
     return currentByIssueId;
   }

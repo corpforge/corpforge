@@ -14248,6 +14248,28 @@ export function issueRoutes(
     res.json(result);
   });
 
+  router.post("/issues/:id/provider-limit/check-now", async (req, res) => {
+    assertBoard(req);
+    const issue = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Issue not found");
+    if (!issue || !(await assertIssueReadAllowed(req, res, issue))) return;
+    const decision = await decideIssueAccess(req, issue, "issue:mutate");
+    if (!decision.allowed) throw forbidden(decision.explanation, authorizationDeniedDetails(decision));
+
+    const actor = getActorInfo(req);
+    const result = await heartbeat.checkProviderLimit({
+      companyId: issue.companyId, issueId: issue.id,
+      actor: { actorType: "user", actorId: actor.actorId },
+      prepareChatRetry: opts.chatRunRetries?.prepareFailedChatRunRetry,
+    });
+    await logActivity(db, {
+      companyId: issue.companyId, actorType: actor.actorType, actorId: actor.actorId,
+      action: "issue.provider_limit_checked", entityType: "issue", entityId: issue.id,
+      agentId: issue.assigneeAgentId ?? null, runId: null,
+      details: { outcome: result.outcome, resumed: result.resumed, keptWaiting: result.keptWaiting },
+    });
+    res.json(result);
+  });
+
   router.get("/issues/:id/privacy-constraints", async (req, res) => {
     const issue = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Issue not found");
     if (!issue || !(await resolveManagedIssueForPrivacy(req, res, issue))) return;

@@ -22,7 +22,7 @@ import {
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { parseCodexJsonl } from "./parse.js";
+import { isCodexUsageLimitError, parseCodexJsonl } from "./parse.js";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { codexHomeDir, readCodexAuthInfo } from "./quota.js";
 import { buildCodexExecArgs } from "./codex-args.js";
@@ -535,6 +535,15 @@ export async function testEnvironment(
               : {
                   hint: "Try the probe manually (`codex exec --json -` then prompt: Respond with hello) to inspect full output.",
                 }),
+          });
+        } else if (isCodexUsageLimitError({ errorMessage: parsed.errorMessage, stderr: providerStderr })) {
+          checks.push({
+            code: "codex_hello_probe_usage_limited",
+            level: "warn",
+            usageLimited: true,
+            message: "Codex hello probe hit the account's usage limit.",
+            ...(detail ? { detail } : {}),
+            hint: "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and re-run Test.",
           });
         } else if (CODEX_AUTH_REQUIRED_RE.test(authEvidence)) {
           checks.push({

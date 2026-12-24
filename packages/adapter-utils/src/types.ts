@@ -321,6 +321,7 @@ export interface AdapterEnvironmentCheck {
   hint?: string | null;
   /** The check could not complete because its execution target was unavailable. */
   retryable?: boolean;
+  usageLimited?: boolean;
 }
 
 export type AdapterEnvironmentTestStatus = "pass" | "warn" | "fail";

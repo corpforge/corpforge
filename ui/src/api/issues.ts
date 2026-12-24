@@ -33,6 +33,7 @@ import type {
   IssueRecoveryAction,
   WorkspaceSourceInspection,
   IssueRetryNowResponse,
+  ProviderLimitCheckResult,
   StalledReviewDecision,
   StalledReviewDecisionResponse,
   IssueThreadInteraction,
@@ -527,6 +528,8 @@ export const issuesApi = {
     ),
   checkMonitorNow: (id: string) =>
     api.post<{ ok: true }>(`/issues/${id}/monitor/check-now`, {}),
+  checkProviderLimitNow: (id: string) =>
+    api.post<ProviderLimitCheckResult>(`/issues/${id}/provider-limit/check-now`, {}),
   retryScheduledRetryNow: (id: string) =>
     api.post<IssueRetryNowResponse>(
       `/issues/${id}/scheduled-retry/retry-now`,

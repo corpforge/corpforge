@@ -1,17 +1,18 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@corpforge/db";
+import { agentRuntimeState, heartbeatRuns, type Db } from "@corpforge/db";
 import { readProviderFailure, type ProviderFailure } from "@corpforge/shared";
 import { logger } from "../../middleware/logger.js";
+import { readProviderUsageConfirmations, recordedProviderAccount } from "../agent-provider-rate-limits.js";
 import { infrastructureRetryDelayMs, PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS } from "../system-recovery-state.js";
 import { parseProviderQuotaClockReset } from "../provider-quota-reset.js";
 
 /** Categories that report an exhausted account or request allowance. */
-const PROVIDER_LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
+export const PROVIDER_LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
 /** Run errors that record an exhausted allowance without a typed provider failure. */
-const PROVIDER_LIMIT_ERROR_CODES = ["native_provider_usage_limit", "provider_quota"];
+export const PROVIDER_LIMIT_ERROR_CODES = ["native_provider_usage_limit", "provider_quota"];
 /** Limit evidence older than this is ignored, and no limit holds a retry longer. */
-const NATIVE_PROVIDER_LIMIT_WINDOW_MS = 24 * 60 * 60_000;
+export const NATIVE_PROVIDER_LIMIT_WINDOW_MS = 24 * 60 * 60_000;
 const LIMIT_EVIDENCE_ROWS = 20;
 
 type ProviderLimitEvidence = { resetAt: number; resetReported: boolean; category: string; sourceRunId: string | null };
@@ -59,6 +60,7 @@ export async function agentProviderLimitCooldown(db: Db, input: {
       observedAt: sql<Date>`coalesce(${heartbeatRuns.finishedAt}, ${heartbeatRuns.updatedAt})`.mapWith(heartbeatRuns.updatedAt),
       providerFailure: sql<unknown>`${heartbeatRuns.resultJson} -> 'providerFailure'`,
       retryNotBefore: sql<string | null>`${heartbeatRuns.resultJson} ->> 'retryNotBefore'`,
+      grantId: sql<string | null>`${heartbeatRuns.contextSnapshot} #>> '{aiConnection,grantId}'`,
     })
     .from(heartbeatRuns)
     .where(and(
@@ -74,9 +76,13 @@ export async function agentProviderLimitCooldown(db: Db, input: {
     ))
     .orderBy(desc(sql`coalesce(${heartbeatRuns.finishedAt}, ${heartbeatRuns.updatedAt})`))
     .limit(LIMIT_EVIDENCE_ROWS);
+  const [state] = rows.length ? await db.select({ stateJson: agentRuntimeState.stateJson }).from(agentRuntimeState)
+    .where(and(eq(agentRuntimeState.companyId, input.companyId), eq(agentRuntimeState.agentId, input.agentId))) : [];
+  const usageConfirmedAt = readProviderUsageConfirmations(state?.stateJson);
   for (const row of rows) {
     // The provider accepted work after this point, so its allowance was restored.
     if (row.status === "succeeded") break;
+    if (row.observedAt.getTime() <= (usageConfirmedAt[recordedProviderAccount(row.grantId)] ?? 0)) continue;
     let recorded = limitEvidence(readProviderFailure(row.providerFailure), row.observedAt, row.id);
     if (recorded === null && PROVIDER_LIMIT_ERROR_CODES.includes(row.errorCode ?? "")) {
       const reset = row.retryNotBefore ? Date.parse(row.retryNotBefore) : Number.NaN;

@@ -267,6 +267,20 @@ describe("probeClaudeAcpSandboxLogin", () => {
     expect(checks).toEqual([expect.objectContaining({ code: "claude_hello_probe_passed", level: "info" })]);
   });
 
+  it("reports an exhausted usage window as a usage limit", async () => {
+    probeResult.value = {
+      exitCode: 1,
+      stdout: [
+        initLine,
+        '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Claude usage limit reached. Please try again later.","session_id":"abc"}',
+      ].join("\n"),
+      stderr: "",
+      timedOut: false,
+    };
+    const checks = await probeClaudeAcpSandboxLogin({ config: { engine: "acp" }, target: sandboxTarget });
+    expect(checks).toEqual([expect.objectContaining({ code: "claude_hello_probe_usage_limited", level: "warn", usageLimited: true })]);
+  });
+
   it("does not record success for an empty probe result", async () => {
     probeResult.value = { exitCode: 0, stdout: "", stderr: "", timedOut: false };
     const checks = await probeClaudeAcpSandboxLogin({ config: { engine: "acp" }, target: sandboxTarget });

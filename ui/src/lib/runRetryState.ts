@@ -1,3 +1,4 @@
+import { scheduledRetryWaitKind } from "@corpforge/shared";
 import { formatDateTime } from "./utils";
 
 type RetryAwareRun = {
@@ -7,6 +8,7 @@ type RetryAwareRun = {
   scheduledRetryAttempt?: number | null;
   scheduledRetryReason?: string | null;
   retryExhaustedReason?: string | null;
+  contextSnapshot?: Record<string, unknown> | null;
 };
 
 export type RunRetryStateSummary = {
@@ -17,6 +19,11 @@ export type RunRetryStateSummary = {
   secondary: string | null;
   retryOfRunId: string | null;
 };
+
+export const RETRY_WAIT_LABELS = {
+  provider_limit: { badge: "Usage limit", reason: "Waiting for the provider usage limit" },
+  activity_hours: { badge: "Activity hours", reason: "Waiting for activity hours" },
+} as const;
 
 const RETRY_REASON_LABELS: Record<string, string> = {
   native_provider_overloaded: "Model at capacity",
@@ -50,7 +57,9 @@ export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary 
       ? run.scheduledRetryAttempt
       : null;
   const attemptLabel = attempt ? `Attempt ${attempt}` : null;
-  const reasonLabel = formatRetryReason(run.scheduledRetryReason);
+  const waitKind = scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
+    wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
+  const reasonLabel = waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
   const retryOfRunId = readNonEmptyString(run.retryOfRunId);
   const exhaustedReason = readNonEmptyString(run.retryExhaustedReason);
   const dueAt = run.scheduledRetryAt ? formatDateTime(run.scheduledRetryAt) : null;
@@ -67,7 +76,7 @@ export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary 
   if (run.status === "scheduled_retry") {
     return {
       kind: "scheduled",
-      badgeLabel: run.scheduledRetryReason === "ai_connection_pool_wait" ? "Pool exhausted" : isMaxTurnContinuation ? "Continuation scheduled" : "Retry scheduled",
+      badgeLabel: waitKind ? RETRY_WAIT_LABELS[waitKind].badge : run.scheduledRetryReason === "ai_connection_pool_wait" ? "Pool exhausted" : isMaxTurnContinuation ? "Continuation scheduled" : "Retry scheduled",
       tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
       detail: joinFragments([attemptLabel, reasonLabel]),
       secondary: dueAt

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Clock, X } from "lucide-react";
-import type { Issue, IssueWorkProduct } from "@corpforge/shared";
+import { issueProviderLimitWait, PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type Issue, type IssueWorkProduct, type ScheduledRetryWaitKind } from "@corpforge/shared";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,8 @@ import {
 import { InlineBanner } from "@/components/InlineBanner";
 import { IssuePullRequestLinks } from "@/components/IssuePullRequestLinks";
 import { getIssuePullRequests, pullRequestNeedsReview } from "@/lib/issue-pull-requests";
+import { ProviderLimitCheckButton, ProviderLimitCheckMessage } from "@/components/ProviderLimitCheck";
+import { useProviderLimitCheck } from "@/hooks/useProviderLimitCheck";
 import { cn } from "@/lib/utils";
 import {
   areAutomaticMonitorChecksPaused,
@@ -48,6 +50,7 @@ export function isWaitingMonitorState(state: MonitorDisplayState): boolean {
 }
 
 export function hasVisibleMonitorSurface(issue: Issue): boolean {
+  if (issueProviderLimitWait(issue) === "hold") return true;
   const derived = deriveMonitorState(issue);
   return isWaitingMonitorState(derived.state) && derived.nextCheckAt !== null;
 }
@@ -68,10 +71,24 @@ export interface MonitorSurfaceCopy {
   automaticChecksPaused?: boolean;
   checkUnavailable?: boolean;
   executionWait?: boolean;
+  action?: "monitor" | "retry" | "provider-limit";
 }
 
 function capitalize(value: string): string {
   return value.length === 0 ? value : `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+}
+
+function providerLimitCopy(resetAt: MonitorDate | null, now: MonitorDate): MonitorSurfaceCopy {
+  const hint = "If you restored usage, check it now.";
+  const start = resetAt ? `Work starts ${formatMonitorEta(resetAt, now)} · ${formatMonitorAbsolute(resetAt, {}, now)}` : null;
+  return {
+    bannerTitle: "Waiting for the provider usage limit",
+    stripTitle: "Waiting for the provider usage limit",
+    bannerMeta: [start ? `${start} (your time)` : "The provider did not report when the limit resets.", hint],
+    stripMeta: [start ?? "The provider did not report when the limit resets.", hint],
+    tone: "info",
+    action: "provider-limit",
+  };
 }
 
 /**
@@ -86,6 +103,7 @@ export function buildMonitorSurfaceCopy(
   pendingPullRequestReviews = 0,
   issueStatus?: string,
   hasActiveRun = false,
+  retryWaitKind: ScheduledRetryWaitKind | null = null,
 ): MonitorSurfaceCopy | null {
   if (!isWaitingMonitorState(derived.state) || !derived.nextCheckAt) return null;
 
@@ -102,6 +120,7 @@ export function buildMonitorSurfaceCopy(
       tone: "info",
       automaticChecksPaused: true,
       checkUnavailable: !canCheckNow,
+      action: "monitor",
     };
   }
 
@@ -118,6 +137,16 @@ export function buildMonitorSurfaceCopy(
 
   const eta = formatMonitorEta(derived.nextCheckAt, now); // "in 2h 12m" | "due now" | "overdue by 18m"
   const absolute = formatMonitorAbsolute(derived.nextCheckAt, {}, now); // local time, e.g. "Today, 4:08 PM"
+  if (derived.source === "scheduled-retry" && retryWaitKind === "provider_limit") return providerLimitCopy(derived.nextCheckAt, now);
+  if (derived.source === "scheduled-retry" && retryWaitKind === "activity_hours") {
+    return {
+      bannerTitle: "Waiting for activity hours",
+      stripTitle: "Waiting for activity hours",
+      bannerMeta: [`Work starts ${eta} · ${absolute} (your time)`],
+      stripMeta: [`Work starts ${eta} · ${absolute}`],
+      tone: "info",
+    };
+  }
   const awaitingPullRequestReview = derived.source === "monitor" && derived.serviceName?.toLowerCase() === "github" && pendingPullRequestReviews > 0;
   if (derived.source === "monitor" && hasActiveRun) {
     const hint = "The check can start after the current run finishes saving its work.";
@@ -132,6 +161,7 @@ export function buildMonitorSurfaceCopy(
       pullRequestReview: awaitingPullRequestReview,
     };
   }
+  if (derived.source === "monitor" && derived.serviceName === PROVIDER_QUOTA_MONITOR_SERVICE_NAME) return providerLimitCopy(derived.nextCheckAt, now);
   if (awaitingPullRequestReview) {
     return {
       bannerTitle: "Pull request review requested",
@@ -140,6 +170,7 @@ export function buildMonitorSurfaceCopy(
       stripMeta: [`Next check ${eta} · ${absolute}`],
       tone: derived.state === "overdue" ? "warning" : "info",
       pullRequestReview: true,
+      action: "monitor",
     };
   }
   if (derived.source === "scheduled-retry" && scheduledRetryReason === "ai_connection_pool_wait") {
@@ -149,6 +180,7 @@ export function buildMonitorSurfaceCopy(
       bannerMeta: [`Usage recheck ${eta} · ${absolute} (your time)`, "Tasks with a selected account keep it while waiting. Work resumes when usage permits."],
       stripMeta: [`Usage recheck ${eta} · ${absolute}`, "Tasks with a selected account keep it while waiting."],
       tone: "info",
+      action: "retry",
     };
   }
 
@@ -192,6 +224,7 @@ export function buildMonitorSurfaceCopy(
     bannerMeta,
     stripMeta,
     tone: derived.state === "overdue" ? "warning" : "info",
+    action: isScheduledRetryOnly ? "retry" : "monitor",
   };
 }
 
@@ -204,17 +237,25 @@ function useMonitorSurfaceCopy(issue: Issue, pendingPullRequestReviews: number, 
     return derived.source === "monitor" && areAutomaticMonitorChecksPaused(issue) ? null : derived.nextCheckAt;
   }, [issue]);
   const now = useMonitorCountdown(nextCheckAt);
-  return useMemo(() => buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun), [issue, now, pendingPullRequestReviews, hasActiveRun]);
+  return useMemo(() => {
+    if (issueProviderLimitWait(issue) === "hold") {
+      const resetAt = issue.activeRecoveryAction?.evidence?.providerLimitResetAt;
+      return hasActiveRun ? null : providerLimitCopy(typeof resetAt === "string" ? resetAt : null, now);
+    }
+    return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind);
+  }, [issue, now, pendingPullRequestReviews, hasActiveRun]);
 }
 
 function CheckNowButton({
   onCheckNow,
   checkingNow,
   reviewRequested = false,
+  label,
 }: {
   onCheckNow: () => void;
   checkingNow: boolean;
   reviewRequested?: boolean;
+  label?: string;
 }) {
   return (
     <Button
@@ -225,7 +266,7 @@ function CheckNowButton({
       onClick={onCheckNow}
       disabled={checkingNow}
     >
-      {checkingNow ? "Checking…" : reviewRequested ? "Check status" : "Check now"}
+      {checkingNow ? "Checking…" : label ?? (reviewRequested ? "Check status" : "Check now")}
     </Button>
   );
 }
@@ -268,14 +309,46 @@ function CancelMonitorButton({ onCancel }: { onCancel: () => Promise<unknown> })
   );
 }
 
+function SurfaceAction({ copy, onCheckNow, checkingNow, onRetryNow, retryingNow }: {
+  copy: MonitorSurfaceCopy;
+} & Pick<IssueMonitorSurfaceProps, "onCheckNow" | "checkingNow" | "onRetryNow" | "retryingNow">) {
+  if (copy.checkUnavailable) return null;
+  if (copy.action === "monitor" && onCheckNow) {
+    return <CheckNowButton onCheckNow={onCheckNow} checkingNow={checkingNow ?? false} reviewRequested={copy.pullRequestReview} />;
+  }
+  if (copy.action === "retry" && onRetryNow) {
+    return <CheckNowButton onCheckNow={onRetryNow} checkingNow={retryingNow ?? false} label="Retry now" />;
+  }
+  return null;
+}
+
 export interface IssueMonitorSurfaceProps {
   issue: Issue;
   hasActiveRun?: boolean;
   onCheckNow?: (() => void) | null;
   checkingNow?: boolean;
+  onRetryNow?: (() => void) | null;
+  retryingNow?: boolean;
   workProducts?: IssueWorkProduct[] | null;
   checkError?: string | null;
   onCancelMonitor?: (() => Promise<unknown>) | null;
+}
+
+function ProviderLimitBanner({ copy, issueId, onCancel }: {
+  copy: MonitorSurfaceCopy;
+  issueId: string;
+  onCancel: (() => Promise<unknown>) | null;
+}) {
+  const check = useProviderLimitCheck({ kind: "issue", issueId });
+  return (
+    <InlineBanner tone={copy.tone} icon={Clock} title={copy.bannerTitle} className={cn("relative my-3", onCancel && "pr-12")} actions={<ProviderLimitCheckButton check={check} />}>
+      {onCancel ? <CancelMonitorButton onCancel={onCancel} /> : null}
+      <div className="flex flex-col gap-2">
+        <span>{copy.bannerMeta.join("  ·  ")}</span>
+        <ProviderLimitCheckMessage check={check} />
+      </div>
+    </InlineBanner>
+  );
 }
 
 /**
@@ -288,6 +361,8 @@ export function IssueMonitorBanner({
   hasActiveRun = false,
   onCheckNow = null,
   checkingNow = false,
+  onRetryNow = null,
+  retryingNow = false,
   workProducts,
   checkError,
   onCancelMonitor,
@@ -301,6 +376,9 @@ export function IssueMonitorBanner({
   if (copy.workspaceWait) return null;
 
   const canCancel = onCancelMonitor && deriveMonitorState(issue).source === "monitor";
+  if (copy.action === "provider-limit") {
+    return <ProviderLimitBanner key={issue.id} copy={copy} issueId={issue.id} onCancel={canCancel ? onCancelMonitor : null} />;
+  }
 
   return (
     <InlineBanner
@@ -308,7 +386,7 @@ export function IssueMonitorBanner({
       icon={Clock}
       title={copy.bannerTitle}
       className={cn("relative my-3", canCancel && "pr-12")}
-      actions={onCheckNow && !copy.workspaceWait && !copy.checkUnavailable ? <CheckNowButton onCheckNow={onCheckNow} checkingNow={checkingNow} reviewRequested={copy.pullRequestReview} /> : null}
+      actions={<SurfaceAction copy={copy} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />}
     >
       {canCancel ? <CancelMonitorButton key={issue.id} onCancel={onCancelMonitor} /> : null}
       <div className="flex flex-col gap-2">
@@ -330,6 +408,8 @@ export function IssueMonitorComposerStrip({
   hasActiveRun = false,
   onCheckNow = null,
   checkingNow = false,
+  onRetryNow = null,
+  retryingNow = false,
   workProducts,
   checkError,
   className,
@@ -353,7 +433,7 @@ export function IssueMonitorComposerStrip({
             <div className="text-xs text-muted-foreground">{copy.stripMeta.join(" · ")}</div>
           </div>
         </div>
-        {onCheckNow && !copy.workspaceWait && !copy.checkUnavailable ? <CheckNowButton onCheckNow={onCheckNow} checkingNow={checkingNow} reviewRequested={copy.pullRequestReview} /> : null}
+        <SurfaceAction copy={copy} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />
       </div>
       {!copy.automaticChecksPaused ? (
         <p className="mt-1.5 text-xs text-muted-foreground">
@@ -361,7 +441,7 @@ export function IssueMonitorComposerStrip({
             ? "Review on GitHub while the current run finishes saving its work."
             : copy.pullRequestReview
             ? "Review on GitHub, then check status to have the agent verify the result."
-            : copy.workspaceWait || copy.executionWait
+            : copy.workspaceWait || copy.executionWait || copy.action === "provider-limit"
             ? "You can keep sending instructions while the agent waits."
             : "Sending a reply wakes the agent now — before the scheduled check."}
         </p>

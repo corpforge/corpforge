@@ -16,6 +16,7 @@ import { registerRunDispatchWork } from "./heartbeat/dispatch-work.js";
 import { NATIVE_RETAINED_OWNER_WAIT } from "./native-runtime/native-controller-recovery.js";
 import { describeFailedAttachment } from "./native-runtime/remote-warm-session-recovery.js";
 import { createProviderLimitWait } from "./heartbeat/provider-limit-wait.js";
+import { createProviderLimitCheck } from "./heartbeat/provider-limit-check.js";
 import { createActivityHoursWait } from "./heartbeat/activity-hours-wait.js";
 import { externalConversationSettlementWork } from "./external-conversation-settlement-work.js";
 import { nativeRecoveryNoticeWork } from "./native-runtime/native-recovery-notice-work.js";
@@ -1046,6 +1047,7 @@ export function heartbeatService(
     promoteDueScheduledRetries,
     nextScheduledRetryAt,
     retryScheduledRetryNow,
+    advanceScheduledRetry,
     scheduleBoundedRetry,
   } = createHeartbeatRetries(db, {
     hasCaseHandoffForRun: async (run) => Boolean(await pendingCaseHandoffForRun(db, run.id, run.companyId)),
@@ -1895,6 +1897,17 @@ export function heartbeatService(
     scheduleBoundedRetryForRun,
     releaseIssueExecutionAndPromote,
     finalizeAgentStatus,
+  });
+
+  const { checkProviderLimit, agentProviderLimitWait } = createProviderLimitCheck(db, {
+    pluginWorkerManager: options.pluginWorkerManager,
+    runDispatch,
+    advanceScheduledRetry,
+    triggerIssueMonitor,
+    resumeTaskRetry: runControl.resumeTaskRetry,
+    canStartWork: async (agent, issueId) => (await getAgentInvokability(agent)).invokable
+      && !await budgets.getInvocationBlock(agent.companyId, agent.id, { issueId })
+      && !(issueId && await treeControlSvc.getActivePauseHoldGate(agent.companyId, issueId)),
   });
 
   const { deferRunOutsideActivityHours } = createActivityHoursWait(db, {
@@ -4581,6 +4594,8 @@ export function heartbeatService(
       }, () => canRun() && readTaskDrain(new Date()) === null),
     promoteDueScheduledRetries,
     retryScheduledRetryNow,
+    checkProviderLimit,
+    agentProviderLimitWait,
 
     resumeQueuedRuns,
 

@@ -5986,6 +5986,33 @@ export function agentRoutes(
     res.json(redactAgentRowForResponse(agent));
   });
 
+  router.get("/agents/:id/provider-limit", async (req, res) => {
+    assertBoard(req);
+    const agent = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Agent not found");
+    if (!agent) return;
+    await assertBoardCanWakeAgent(req, agent);
+    res.json(await heartbeat.agentProviderLimitWait(agent.companyId, agent.id));
+  });
+
+  router.post("/agents/:id/provider-limit/check-now", async (req, res) => {
+    assertBoard(req);
+    const agent = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Agent not found");
+    if (!agent) return;
+    await assertBoardCanWakeAgent(req, agent);
+    const actor = getActorInfo(req);
+    const result = await heartbeat.checkProviderLimit({
+      companyId: agent.companyId, agentId: agent.id,
+      actor: { actorType: "user", actorId: actor.actorId },
+      prepareChatRetry: options.chatRunRetries?.prepareFailedChatRunRetry,
+    });
+    await logActivity(db, {
+      companyId: agent.companyId, actorType: actor.actorType, actorId: actor.actorId,
+      agentId: agent.id, runId: null, action: "agent.provider_limit_checked", entityType: "agent", entityId: agent.id,
+      details: { outcome: result.outcome, resumed: result.resumed, keptWaiting: result.keptWaiting },
+    });
+    res.json(result);
+  });
+
   router.post("/agents/:id/clear-error", async (req, res) => {
     assertBoard(req);
     const id = req.params.id as string;

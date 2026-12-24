@@ -37,6 +37,8 @@ import type {
   AgentConfigRevision,
   ClearAgentErrorResponse,
   AgentApiKeyScope,
+  AgentProviderLimitWait,
+  ProviderLimitCheckResult,
 } from "@corpforge/shared";
 import { isUuidLike, normalizeAgentUrlKey } from "@corpforge/shared";
 import { ApiError, api, type RequestOptions } from "./client";
@@ -236,6 +238,10 @@ export const agentsApi = {
     api.get<AgentRuntimeState>(agentPath(id, companyId, "/runtime-state")),
   taskSessions: (id: string, companyId?: string) =>
     api.get<AgentTaskSession[]>(agentPath(id, companyId, "/task-sessions")),
+  providerLimit: (id: string, companyId?: string) =>
+    api.get<AgentProviderLimitWait>(agentPath(id, companyId, "/provider-limit")),
+  checkProviderLimitNow: (id: string, companyId?: string) =>
+    api.post<ProviderLimitCheckResult>(agentPath(id, companyId, "/provider-limit/check-now"), {}),
   resetSession: (id: string, taskKey?: string | null, companyId?: string) =>
     api.post<void>(agentPath(id, companyId, "/runtime-state/reset-session"), { taskKey: taskKey ?? null }),
   adapterModels: (

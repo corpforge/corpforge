@@ -5,7 +5,7 @@ import { join, posix } from "node:path";
 import { CODEX_CHATGPT_MODEL_REJECTION_RE, codexChatGptRetirementHint } from "@corpforge/adapter-codex-local";
 import { copyBackCodexAuth } from "@corpforge/adapter-codex-local/server";
 import type { AdapterEnvironmentTestContext, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
-import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE, isProviderUsageLimitFailure } from "@corpforge/shared";
 import { NativeEnvironmentProbeCleanupError, probeNativeRunnerEnvironment, resolveSourceCodexHome } from "../../vendor/corpforge-runner/index.js";
 import { resolveCorpforgeRunnerBinary, resolveRemoteCorpforgeRunnerBinary } from "./native-codex-runner.js";
 import { readLocalAiCredentialFile } from "../local-ai-credential-file.js";
@@ -255,6 +255,12 @@ export async function testNativeRunnerAuthentication(context: AdapterEnvironment
       message: `The native ${provider} runtime verified the selected account and model in ${remote ? "the selected environment" : "the CorpForge host"}.` }] };
   } catch (error) {
     if (error instanceof NativeEnvironmentProbeCleanupError) throw error;
+    if (isProviderUsageLimitFailure((error as { providerFailure?: unknown } | null)?.providerFailure)) {
+      return { adapterType: "corpforge_runner", status: "warn", testedAt: new Date().toISOString(), checks: [{
+        code: `${provider}_hello_probe_usage_limited`, level: "warn", usageLimited: true,
+        message: `The native ${provider} runtime reached the selected account's usage limit.`,
+        hint: "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and retry." }] };
+    }
     const message = redactNativeProbeMessage(error instanceof Error ? error.message : "The selected native runtime could not verify this account.", { ...environment, ...(sourceAuthJson ? { [authKey]: sourceAuthJson } : {}) });
     const authentication = /(?:invalid (?:api[- ]?key|auth(?:entication)? token)|authentication (?:failed|required)|unauthenticated|unauthorized|not authenticated|please (?:log|sign) in|not logged in|\b(?:401|403)\b)/i.test(message);
     const rejectedModel = provider === "codex" ? CODEX_CHATGPT_MODEL_REJECTION_RE.exec(message)?.[1] : undefined;

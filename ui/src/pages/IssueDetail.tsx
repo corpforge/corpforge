@@ -255,6 +255,7 @@ import {
   hasVisibleMonitorSurface,
 } from "../components/IssueMonitorBanner";
 import { IssueScheduledRetryCard } from "../components/IssueScheduledRetryCard";
+import { useRetryNowMutation } from "../hooks/useRetryNowMutation";
 import { ExternallyConnectedTaskBanner } from "../components/chat/ExternallyConnectedTaskBanner";
 import {
   IssueProperties,
@@ -4970,6 +4971,8 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
     },
   });
 
+  const retryScheduledRunNow = useRetryNowMutation(issueId);
+
   const approvalDecision = useMutation({
     mutationFn: async ({
       approvalId,
@@ -8083,6 +8086,8 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
         checkError={checkIssueMonitorNow.error ? describeError(checkIssueMonitorNow.error, { action: "check the monitor" }).body : null}
         onCheckNow={() => checkIssueMonitorNow.mutate()}
         checkingNow={checkIssueMonitorNow.isPending}
+        onRetryNow={() => retryScheduledRunNow.mutate()}
+        retryingNow={retryScheduledRunNow.isPending}
       />
 
       {taskChatShellEnabled ? null : (
@@ -8671,6 +8676,8 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
                         checkError={checkIssueMonitorNow.error ? describeError(checkIssueMonitorNow.error, { action: "check the monitor" }).body : null}
                         onCheckNow={() => checkIssueMonitorNow.mutate()}
                         checkingNow={checkIssueMonitorNow.isPending}
+                        onRetryNow={() => retryScheduledRunNow.mutate()}
+                        retryingNow={retryScheduledRunNow.isPending}
                       />
                     ) : null
                   }

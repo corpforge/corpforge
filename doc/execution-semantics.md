@@ -3156,6 +3156,36 @@ is prepared through the chat service, as a user's is. The
 reset deadline is rebuilt from the active holds at startup, so holds saved by an
 earlier release are covered too.
 
+A person can end a provider-limit wait before its reset. `Check usage limit` in
+the waiting task (`POST /api/issues/:id/provider-limit/check-now`) or on the
+agent page (`POST /api/agents/:id/provider-limit/check-now`) runs the agent's
+environment test, which sends one real request to the provider. There are three
+results:
+
+- **Usage available.** Only a passed hello probe gives this result. CorpForge
+  records the time at which the probe started in the runtime state of each agent
+  that waits for the same account, and resumes their work. Limit evidence for
+  that account that was observed at or before that time no longer holds work. A
+  limit that is reported later holds work again.
+- **Still limited.** The test reported `usageLimited`. Nothing starts and the
+  scheduled time does not change.
+- **Could not check.** The probe timed out, the credentials or the command did
+  not work, or the test does not send a request that proves usage. Nothing starts
+  and the scheduled time does not change. The message gives the reason.
+
+The check resumes the three forms of a provider-limit wait: a scheduled retry, a
+blocked native task with a `native_provider_usage_limit` action, and an
+`AI provider quota` monitor. It uses the existing promotion, Retry and monitor
+paths, so pause, cancellation, budget, approvals, activity hours, blockers and
+checkout still apply. It does not resume an activity-hours wait. Clicks for the
+same account share one request in a server process. `resolveProviderAccount`
+(`server/src/services/provider-account.ts`) is the only rule for "same account".
+It compares the selected grant of a managed connection. For a local session it
+compares the harness, the environment and the credential configuration. When it
+cannot prove that two agents share an account, only the checked agent resumes.
+Only a person who can change the task, or wake the agent, can start a check.
+Agents cannot start one.
+
 An ingress endpoint failure can use that same bounded retry only when the
 environment provider returns a structured HTTP 429 or 5xx failure and the
 complete, encrypted controller checkpoint proves that this exact run never

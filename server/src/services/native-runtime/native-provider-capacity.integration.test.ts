@@ -38,6 +38,9 @@ import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
+import { registerServerAdapter, unregisterServerAdapter } from "../../adapters/index.js";
+import { heartbeatService } from "../heartbeat.js";
+import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
 
 describe("native provider capacity failure persistence", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -395,6 +398,44 @@ describe("native provider capacity failure persistence", () => {
       eq(agentWakeupRequests.companyId, companyId), eq(agentWakeupRequests.reason, "task_retry"),
       eq(agentWakeupRequests.agentId, agentId)));
     expect(receipts.filter(row => (row.payload as Record<string, unknown>).issueId === issueId)).toHaveLength(1);
+  });
+
+  it("resumes a hold before its reset once a real request confirms usage", async () => {
+    const resetAt = new Date(Date.now() + 2 * 24 * 60 * 60_000);
+    const userId = `user-${randomUUID()}`;
+    const { runId, issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    const hold = await holdFor(issueId);
+    const checks = { current: [{ code: "codex_hello_probe_usage_limited", level: "warn" as const, usageLimited: true, message: "Limited" }] as AdapterEnvironmentCheck[] };
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "warn", testedAt: new Date().toISOString(), checks: checks.current }) });
+    try {
+      const heartbeat = heartbeatService(db);
+      const check = () => heartbeat.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect(await check()).toMatchObject({ outcome: "still_limited", resumed: 0 });
+      expect(await holdFor(issueId)).toMatchObject({ nextAction: hold.nextAction, evidence: hold.evidence });
+      checks.current = [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }];
+      expect(await check()).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect(await check()).toMatchObject({ outcome: "nothing_waiting" });
+      const receipts = await db.select().from(agentWakeupRequests).where(and(eq(agentWakeupRequests.companyId, companyId),
+        eq(agentWakeupRequests.idempotencyKey, `task-retry:${PROVIDER_LIMIT_RESUME_KEY_PREFIX}${runId}`)));
+      expect(receipts).toHaveLength(1);
+    } finally { unregisterServerAdapter("corpforge_runner"); }
+  }, 60_000);
+
+  it("resumes a hold whose automatic Retry was given up once usage is confirmed", async () => {
+    const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
+    resetAt.setUTCMinutes(0, 0, 0);
+    const { runId, issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
+    await db.delete(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, runId));
+    const hold = await holdFor(issueId);
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, new Date(resetAt.getTime() + 1000)))
+      .resolves.toEqual({ requested: false, reason: "reset_unknown" });
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+      .resolves.toMatchObject({ requested: true });
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+      .resolves.toEqual({ requested: false, reason: "not_waiting" });
   });
 
   it("starts the Retry from the hold's own deadline after a restart rebuilds it", async () => {

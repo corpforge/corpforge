@@ -1,3 +1,4 @@
+import type { ScheduledRetryWaitKind } from "../provider-limit.js";
 import type { ChatProvider } from "./chat-channels.js";
 import type { TaskWorkspaceIntent, TaskWorkspacePendingSelection } from "./task-workspace.js";
 import type { ExecutionProjection, ExecutionBlocker, TaskInterruptionPresentation } from "./execution-projection.js";
@@ -702,6 +703,7 @@ export interface IssueScheduledRetry {
   scheduledRetryAt: Date | string | null;
   scheduledRetryAttempt: number;
   scheduledRetryReason: string | null;
+  waitKind?: ScheduledRetryWaitKind | null;
   retryExhaustedReason?: string | null;
   error?: string | null;
   errorCode?: string | null;

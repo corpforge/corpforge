@@ -64,8 +64,51 @@ export async function recordAgentProviderRateLimits(
   return changed;
 }
 
+export const PROVIDER_USAGE_CONFIRMED_STATE_KEY = "providerUsageConfirmedAt";
+
+export function recordedProviderAccount(grantId: string | null | undefined): string {
+  return grantId || "session";
+}
+
+export function readProviderUsageConfirmations(stateJson: Record<string, unknown> | null | undefined): Record<string, number> {
+  const stored = stateJson?.[PROVIDER_USAGE_CONFIRMED_STATE_KEY];
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+  return Object.fromEntries(Object.entries(stored).flatMap(([account, value]) => {
+    const at = typeof value === "string" ? Date.parse(value) : Number.NaN;
+    return Number.isFinite(at) ? [[account, at]] : [];
+  }));
+}
+
+export async function recordProviderUsageConfirmed(db: Db, input: {
+  companyId: string; confirmedAt: Date; accountsByAgent: Map<string, Set<string>>;
+}): Promise<void> {
+  const agentIds = [...input.accountsByAgent.keys()].sort();
+  await db.transaction(async (tx) => {
+    for (const agentId of agentIds) {
+      const [agent] = await tx.select({ adapterType: agents.adapterType }).from(agents)
+        .where(and(eq(agents.id, agentId), eq(agents.companyId, input.companyId)));
+      if (!agent) continue;
+      await tx.insert(agentRuntimeState)
+        .values({ agentId, companyId: input.companyId, adapterType: agent.adapterType, stateJson: {} })
+        .onConflictDoNothing({ target: agentRuntimeState.agentId });
+      const scope = and(eq(agentRuntimeState.agentId, agentId), eq(agentRuntimeState.companyId, input.companyId));
+      const [existing] = await tx.select({ stateJson: agentRuntimeState.stateJson }).from(agentRuntimeState).where(scope).for("update");
+      if (!existing) continue;
+      const confirmations = readProviderUsageConfirmations(existing.stateJson);
+      for (const account of input.accountsByAgent.get(agentId)!) {
+        confirmations[account] = Math.max(confirmations[account] ?? 0, input.confirmedAt.getTime());
+      }
+      const patch = JSON.stringify({ [PROVIDER_USAGE_CONFIRMED_STATE_KEY]: Object.fromEntries(
+        Object.entries(confirmations).map(([account, at]) => [account, new Date(at).toISOString()])) });
+      await tx.update(agentRuntimeState)
+        .set({ stateJson: sql`coalesce(${agentRuntimeState.stateJson}, '{}'::jsonb) || ${patch}::jsonb` })
+        .where(scope);
+    }
+  });
+}
+
 /** Runtime state keys that describe the provider account, not the session. */
 export function preservedAccountRuntimeState(stateJson: Record<string, unknown> | null | undefined): Record<string, unknown> {
-  const snapshot = stateJson?.[PROVIDER_RATE_LIMITS_STATE_KEY];
-  return snapshot === undefined ? {} : { [PROVIDER_RATE_LIMITS_STATE_KEY]: snapshot };
+  return Object.fromEntries([PROVIDER_RATE_LIMITS_STATE_KEY, PROVIDER_USAGE_CONFIRMED_STATE_KEY]
+    .flatMap(key => stateJson?.[key] === undefined ? [] : [[key, stateJson[key]]]));
 }

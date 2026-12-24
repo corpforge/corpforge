@@ -452,7 +452,7 @@ describe.skipIf(process.platform === "win32")("claude sandbox hello probe diagno
       environmentName: "Daytona",
     });
 
-    expect(result.checks.some((check) => check.code === "claude_hello_probe_usage_limited")).toBe(true);
+    expect(result.checks.find((check) => check.code === "claude_hello_probe_usage_limited")?.usageLimited).toBe(true);
     expect(result.checks.some((check) => check.code === "claude_hello_probe_transient_upstream")).toBe(false);
     expect(result.checks.some((check) => check.code === "claude_hello_probe_failed")).toBe(false);
   });

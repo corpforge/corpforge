@@ -797,6 +797,18 @@ export async function probeClaudeAcpSandboxLogin(input: {
   if (loginMeta.requiresLogin) {
     return buildAcpAuthMissingChecks({ targetIsSandbox, loginUrl: loginMeta.loginUrl });
   }
+  if (
+    ((probe.exitCode ?? 1) !== 0 || parsedStream.resultJson?.is_error === true) &&
+    isClaudeProviderQuotaError({ parsed: parsedStream.resultJson, stdout: probe.stdout, stderr: probe.stderr })
+  ) {
+    return [{
+      code: "claude_hello_probe_usage_limited",
+      level: "warn",
+      usageLimited: true,
+      message: "Claude hello probe hit the subscription usage limit.",
+      hint: "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and re-run Test.",
+    }];
+  }
   if ((probe.exitCode ?? 1) !== 0) {
     // Keep the raw stderr and stdout out of the Test-result check and the
     // server log. Log only the fixed context, the allowlisted classification,
