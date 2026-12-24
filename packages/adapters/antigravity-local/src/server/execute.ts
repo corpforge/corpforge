@@ -392,7 +392,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? proc.errorCode
       : authRequired
         ? "antigravity_auth_required"
-        : failed && isAntigravityNetworkError(failureText)
+        : failed && !proc.timedOut && isAntigravityNetworkError(parsed.errorMessage ?? proc.stderr)
           ? "antigravity_network_unavailable"
           : null;
     const resolvedSessionId = parsed.sessionId ?? (isRetry ? null : sessionId);
@@ -409,6 +409,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             (proc.signal ? `Antigravity was terminated by signal ${proc.signal}` : `Antigravity exited with code ${proc.exitCode ?? -1}`)
           : null,
       errorCode,
+      errorFamily: errorCode === "antigravity_network_unavailable" ? "network_unavailable" : null,
       sessionId: resolvedSessionId,
       sessionDisplayId: resolvedSessionId,
       sessionParams: resolvedSessionId

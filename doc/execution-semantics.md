@@ -1981,6 +1981,8 @@ executor work.
 
 When an execution-policy review stage has a pending agent participant, the participant's run is part of the review path only while it is live or queued. If that participant run reaches a terminal state while `executionState.status` remains `pending`, no decision has been recorded. After a successful run with no review decision, CorpForge should queue one bounded normal-model recovery wake for the same participant when the agent is invokable and no other review path exists. A failed participant instead follows the provider-continuity rules below: local conversational adapters can start a bounded continuation turn, while native sessions use validated resume/replacement. Other adapters retain their action-recovery gates. The original assignee stays unchanged. If that recovery run also finishes while the stage remains pending, or the participant cannot be invoked, CorpForge must move the source issue to an explicit blocked/recovery path instead of leaving `in_review` to drift silently.
 
+A review can also wait for other tasks. If the participant's latest run was cancelled before it started because blockers are open, that run is not a failed review. While those blockers can still resolve, the task stays `in_review` with no recovery action, comment, or new run. The participant's own latest run decides this, even when another agent has a later run on the task. When every blocker is done or removed, the recovery sweep starts the participant once with the same review stage, also when the ordinary dependency wake was lost or went to the assignee. A run that started and failed, a cancelled blocker, or a participant that cannot be invoked still escalates.
+
 ### Issue monitors
 
 An issue monitor is a one-shot deferred action path for agent-owned issues in `in_progress` or `in_review`.
@@ -2084,6 +2086,18 @@ This is an active-work continuity recovery.
 After a productive successful run, recovery checks that the issue is still `in_progress` and assigned to the same agent under the enqueue transaction's issue lock. The sweep's earlier snapshot cannot authorize a continuation after completion, cancellation, reassignment, or a move to another status. A mismatch records a skipped wake receipt without creating a run. An empty queued continuation cancelled because the issue became terminal is omitted from task chat; its cancellation remains in the run log. Runs that actually started still show their stop state.
 
 The same bounded rule applies when the previous heartbeat reported waiting on a local/background watcher and that watcher was killed, disappeared, or was never represented by a durable CorpForge primitive. CorpForge queues at most one continuation for the same recovery fingerprint. If the continuation also leaves only local watcher evidence, CorpForge must surface a real blocker or explicit recovery action instead of repeating continuation recovery. A new monitor, scheduled wake, healthy delegated blocker issue, or other durable source mutation resolves that recovery fingerprint normally.
+
+#### Waiting for the AI provider connection
+
+A run that ends because the computer or the provider's network cannot be reached is not a failed attempt. The adapter reports `errorFamily: "network_unavailable"`. Each adapter owns the detection, and it reads only the errors of its own provider client: a provider-specific error event, or an error line that names the provider's client or address. Text that the agent or a tool writes about a network error does not count. An error whose source is unclear is an ordinary failure.
+
+- the task keeps its status, and CorpForge schedules a `provider_connection_wait` retry. The rule is the same for `todo`, `in_progress`, and `in_review`, with or without a pending review participant
+- the delays are 30 seconds, then 1, 2, 5, 10, 15, and 30 minutes. The 30-minute delay repeats until the limit of 29 attempts, which is about 12 hours of waiting
+- these attempts do not use the bounded failure retries. The count belongs to the retry chain, and another kind of failure keeps its own limit
+- pause, cancellation, budget stops, ownership changes, and approvals are checked when the retry is scheduled and again before it starts
+- the retry is a continuation turn with the existing replay protections. Adapters that need reconciliation before a replay stay held
+- the task says that a network failure cut off the run and when CorpForge tries again. The last progress note is not published as the final response
+- after the last attempt, CorpForge moves the task to `blocked` with a board-owned `provider_unreachable` recovery action. The action asks the board to check the connection and the configured provider address, then retry. The task and the inbox show the cause and this action next to Retry. A wrong address and an offline computer can return the same error, so both use this limit
 
 #### Deliberate wait is not a lost run
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildKimiAcpConfig,
+  classifyKimiTerminalSessionFailure,
   nodeVersionMeetsKimiAcpMinimum,
   resolveKimiExecutionEngine,
 } from "./acp.js";
@@ -57,6 +58,19 @@ describe("buildKimiAcpConfig", () => {
     const out = buildKimiAcpConfig({ command: "kimi" });
     expect(out.summaryStrategy).toBe("lastOutputSegment");
     expect(out.coalescePlaceholderToolUpdates).toBe(true);
+  });
+});
+
+describe("classifyKimiTerminalSessionFailure", () => {
+  it("reports a provider connection failure in the shared network family", () => {
+    expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "getaddrinfo ENOTFOUND api.moonshot.cn" }))
+      .toEqual({ errorCode: "kimi_network_unavailable", errorFamily: "network_unavailable" });
+  });
+
+  it("leaves other failures unclassified", () => {
+    expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "Invalid request" })).toBeNull();
+    expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "connect ECONNREFUSED 127.0.0.1:5432" })).toBeNull();
+    expect(classifyKimiTerminalSessionFailure({ category: "unknown", title: "MCP server github: connect ECONNREFUSED 127.0.0.1:3100" })).toBeNull();
   });
 });
 

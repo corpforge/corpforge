@@ -431,7 +431,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? proc.errorCode
       : failed && isKiroAuthRequiredError(failureText)
         ? "kiro_auth_required"
-        : failed && isKiroNetworkError(failureText)
+        : failed && !proc.timedOut && isKiroNetworkError(parsed.errorMessage ?? proc.stderr, parsed.errorType)
           ? "kiro_network_unavailable"
           : null;
     // A retry starts fresh: never fall back to the session that could not load.
@@ -449,6 +449,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             (proc.signal ? `Kiro was terminated by signal ${proc.signal}` : `Kiro exited with code ${proc.exitCode ?? -1}`)
           : null,
       errorCode,
+      errorFamily: errorCode === "kiro_network_unavailable" ? "network_unavailable" : null,
       sessionId: resolvedSessionId,
       sessionDisplayId: resolvedSessionId,
       sessionParams: resolvedSessionId

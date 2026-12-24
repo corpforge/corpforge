@@ -18,6 +18,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { drainRunPreparationPhases, measureRunPhase } from "../execution-preparation-timing.js";
 import { parseNativeSessionGoalControl } from "./scheduling.js";
 import { isHeartbeatRunTerminalStatus } from "./run-lifecycle.js";
+import { redactPostgresText, sanitizePostgresValue } from "./run-output-sanitization.js";
 import {
   CORPFORGE_WAKE_PAYLOAD_KEY,
   configuredCorpforgeApiBaseUrl,
@@ -47,6 +48,7 @@ import {
   type NativeWorkspaceFinalizationOwnership,
 } from "../native-runtime/native-workspace-finalization-ownership.js";
 import { createRunUsageRecorder, readAcceptedRunUsageCheckpoint } from "../usage-receipts.js";
+import { createLocalProcessLedger, type LocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
 import { applyWorkspaceRestoreFailure } from "@corpforge/adapter-utils/workspace-restore-result";
 import { hasWorkspaceRestoreFailure } from "@corpforge/shared";
 import { isConversation } from "../agent-conversations.js";
@@ -204,6 +206,7 @@ export interface HeartbeatRuntimeExecutionInput {
     onUsageCaptureReady: (persistFailure: () => Promise<void>) => void;
     onNativeDispatchStarted: () => void;
     onLegacyAdapterEntered: () => void;
+    onLegacyAdapterFinished: (processes: LocalProcessLedger) => void;
     onWorkspaceRestoreFailure: (evidence: Record<string, unknown>) => void;
     onProviderResourceDisposition: (disposition: ProviderResourceDisposition) => void;
     onNativeWorkspaceFinalizeScheduled: () => void;
@@ -656,8 +659,8 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               taskSessionPublication,
               onGoalCheckpoint: async (snapshot) => {
                 if (!taskKey) return;
-                const params =
-                  attachCorpforgeSessionMetadataToSessionParams(
+                const { params, displayId } = sanitizePostgresValue({
+                  params: attachCorpforgeSessionMetadataToSessionParams(
                     {
                       ...runtimeSessionParamsForAdapter,
                       sessionId: snapshot.identity.sessionId,
@@ -665,9 +668,9 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                     },
                     configuredModel,
                     sessionConfigMetadata,
-                  )!;
-                const displayId =
-                  snapshot.providerSessionId ?? snapshot.sessionId;
+                  )!,
+                  displayId: snapshot.providerSessionId ?? snapshot.sessionId,
+                });
                 await upsertTaskSession({
                   companyId: agent.companyId,
                   agentId: agent.id,
@@ -857,11 +860,12 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       if (managedMcpConfig) {
         adapterContext.corpforgeManagedMcp = managedMcpConfig;
       }
+      const localProcesses = createLocalProcessLedger();
       const guardedDispatch =
         await dispatchWithTiming(
           (markDispatchStarted) => {
             input.effects.onLegacyAdapterEntered();
-            return withAdapterExecutionPhase(executionPhaseContext, "adapter_execution", () => adapter.execute({
+            return withAdapterExecutionPhase(executionPhaseContext, "adapter_execution", () => localProcesses.observe(() => adapter.execute({
               getFreshSessionHandoff,
               agentIdentity,
               observability,
@@ -928,6 +932,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 }
               },
               onSpawn: async (meta) => {
+                localProcesses.invalidate();
                 markDispatchStarted();
                 await persistRunProcessMetadata(run.id, {
                   pid: meta.pid,
@@ -942,13 +947,25 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 });
               },
               authToken: authToken ?? undefined,
-            }));
+            })));
           },
         );
       if (!guardedDispatch.dispatched) return { dispatched: false };
-      adapterResult = await guardedDispatch.resultPromise;
+      const reportFinished = (launchesObserved: boolean) => {
+        localProcesses.finish();
+        if (launchesObserved && executionTarget?.kind !== "remote") input.effects.onLegacyAdapterFinished(localProcesses);
+      };
+      try {
+        adapterResult = await guardedDispatch.resultPromise;
+      } catch (error) {
+        reportFinished(adapter.localProcessesObservable === true);
+        throw error;
+      }
+      const declaredRecovery = parseObject(adapterResult.executionRecovery ?? adapterResult.resultJson?.executionRecovery);
+      reportFinished(adapter.localProcessesObservable === true ||
+        (declaredRecovery.kind === "bootstrap" && declaredRecovery.providerWorkStarted === false));
     }
-    adapterResult = identityRedactor.redact(adapterResult);
+    adapterResult = identityRedactor.redact(sanitizePostgresValue(adapterResult));
     if (run.runtimeMode === "legacy" && hasWorkspaceRestoreFailure(adapterResult.resultJson)
         && executionTarget?.kind === "remote" && executionTarget.transport === "sandbox") {
       const requiredWorkspaceRestoreEvidence = {
@@ -1141,9 +1158,12 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           adapterType: agent.adapterType,
         },
         runGoalControlRequestId,
-        adapterErr instanceof Error
-          ? adapterErr.message
-          : "session_goal_control_failed",
+        redactPostgresText(
+          adapterErr instanceof Error
+            ? adapterErr.message
+            : "session_goal_control_failed",
+          identityRedactor.redact,
+        ),
       ).catch(() => undefined);
     }
     const nativeResumeScheduled =
@@ -1203,10 +1223,12 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       await recordWorkspaceFinalize(settleAcceptedResult ? "succeeded" : "failed", settleAcceptedResult
         ? { runnerSettlementDiagnostic: postResultFailure }
         : {
-            errorMessage:
+            errorMessage: redactPostgresText(
               adapterErr instanceof Error
                 ? adapterErr.message
                 : String(adapterErr),
+              identityRedactor.redact,
+            ),
             ...(postResultFailure ? { failureDiagnostic: postResultFailure } : {}),
           });
     } catch (recordErr) {
@@ -1276,7 +1298,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
             "native result persisted but finalization did not apply; the reconciliation loop will retry",
           );
         }
-        return { dispatched: true, adapterResult: acceptedResult };
+        return { dispatched: true, adapterResult: identityRedactor.redact(sanitizePostgresValue(acceptedResult)) };
       }
       try {
         await measureRunPhase("execution.native_finalize", () => finalizeNativeRun({

@@ -11,6 +11,7 @@ import {
   sanitizeRunFailureText,
   type RunFailureReportOptions,
 } from "./run-failure-diagnostics.js";
+import { isProviderConnectionFailure } from "./provider-connection-wait.js";
 import { logger } from "../middleware/logger.js";
 import { isUnexpectedRunCancellation } from "./run-cancellation.js";
 import { readConnectionFailure, type ConnectionFailure } from "@corpforge/adapter-utils/connection-failure";
@@ -364,6 +365,7 @@ export function reportRunFailure(db: Db, run: HeartbeatRun, options: RunFailureR
     isProjectAccessDenialBlocker(run, options) ||
     isGitConnectionFailure(run, options) ||
     isProviderQuotaFailure(run, options) ||
+    isProviderConnectionFailure(run) ||
     isCodexAcpModelCapacityFailure(run, options) ||
     isAcpProviderAccessFailure(run, options) ||
     isScheduledReviewedChatRetry(run, options) ||

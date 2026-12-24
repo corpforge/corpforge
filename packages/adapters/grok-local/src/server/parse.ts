@@ -1,4 +1,5 @@
 import { asNumber, asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { applyTurnBoundary, createTurnBoundaryState } from "../shared/turn-boundary.js";
 
 export interface ParsedGrokJsonl {
@@ -96,6 +97,12 @@ export function parseGrokJsonl(stdout: string): ParsedGrokJsonl {
     cachedInputTokens,
     costUsd,
   };
+}
+
+const GROK_PROVIDER_RE = /\b(?:api|auth|accounts)\.x\.ai\b|\bcli-chat-proxy\.grok\.com\b/i;
+
+export function isGrokNetworkError(text: string): boolean {
+  return isProviderNetworkFailure(text, GROK_PROVIDER_RE);
 }
 
 export function isGrokUnknownSessionError(stdout: string, stderr: string): boolean {

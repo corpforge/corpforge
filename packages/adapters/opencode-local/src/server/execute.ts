@@ -813,6 +813,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         parsedError ||
         stderrLine ||
         `OpenCode exited with code ${synthesizedExitCode ?? -1}`;
+      const networkUnavailable = !attempt.proc.errorCode && (synthesizedExitCode ?? 0) !== 0 &&
+        attempt.parsed.providerNetworkError;
       const modelId = model || null;
 
       return {
@@ -826,7 +828,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         // Forward the transport-level error code from the run-disposition seam.
         // A lost duplex control channel surfaces the typed `duplex_channel_lost`
         // code; every other result carries no code here.
-        errorCode: attempt.proc.errorCode ?? null,
+        errorCode: attempt.proc.errorCode ?? (networkUnavailable ? "opencode_network_unavailable" : null),
+        errorFamily: networkUnavailable ? "network_unavailable" : null,
         usage: attempt.parsed.usageReported ? attempt.parsed.usage : undefined,
         sessionId: resolvedSessionId,
         sessionParams: resolvedSessionParams,

@@ -71,6 +71,7 @@ import {
   requiresExecutionReconciliation,
   type IssueCommentMetadata,
   type IssueCommentPresentation,
+  type IssueExecutionState,
 } from "@corpforge/shared";
 import {
   agents,
@@ -148,6 +149,7 @@ import {
 } from "../issues.js";
 import {
   applyIssueMonitorPolicyTransition,
+  buildReviewStageWakeContext,
   normalizeIssueExecutionPolicy,
   parseIssueExecutionState,
 } from "../issue-execution-policy.js";
@@ -172,9 +174,11 @@ import {
   sandboxProviderPluginRemedy,
   buildExecutionReviewParticipantRecoveryNoticeSeed,
   buildExecutionReviewParticipantUnavailableNoticeSeed,
+  buildProviderUnreachableRecoveryNoticeSeed,
   buildStrandedRecoveryEscalationNotice,
   type StrandedRecoveryNoticeSeed,
 } from "./stranded-notice.js";
+import { isProviderConnectionWaitRun, PROVIDER_UNREACHABLE_NEXT_ACTION } from "../provider-connection-wait.js";
 import {
   RECOVERY_ORIGIN_KINDS,
   isStrandedIssueRecoveryOriginKind,
@@ -300,6 +304,7 @@ export type StrandedRecoveryCause =
   | "deliberate_wait_without_target"
   | "process_lost"
   | "provider_quota"
+  | "provider_unreachable"
   | "codex_output_inactivity_monitor"
   | "workspace_validation_failed"
   | "configuration_incomplete"
@@ -366,6 +371,8 @@ function recoveryCauseTitle(cause: StrandedRecoveryCause) {
       return "reviewer recovery failed";
     case "provider_quota":
       return "provider quota unavailable";
+    case "provider_unreachable":
+      return "AI provider unreachable";
     case SUCCESSFUL_RUN_MISSING_STATE_REASON:
       return "missing disposition recovery failed";
     default:
@@ -2158,8 +2165,12 @@ export function recoveryService(
     issue: RecoveryIssue,
     agentId: string,
     blockerIssueIds: string[],
+    pendingReviewState: IssueExecutionState | null,
   ) {
     const resolvedBlockerIssueId = blockerIssueIds[0] ?? null;
+    const executionStage = pendingReviewState
+      ? buildReviewStageWakeContext(pendingReviewState)
+      : null;
     return deps.enqueueWakeup(agentId, {
       source: "automation",
       triggerDetail: "system",
@@ -2169,6 +2180,7 @@ export function recoveryService(
         resolvedBlockerIssueId,
         blockerIssueIds,
         mutation: "dependency_wait_released",
+        ...(executionStage ? { executionStage } : {}),
       },
       idempotencyKey: buildIssueBlockersResolvedWakeStateKey({
         dependentIssueId: issue.id,
@@ -2184,6 +2196,7 @@ export function recoveryService(
         source: "issue.dependency_wait_release",
         resolvedBlockerIssueId,
         blockerIssueIds,
+        ...(executionStage ? { executionStage } : {}),
       },
     });
   }
@@ -2668,6 +2681,8 @@ export function recoveryService(
             ? "Board operator: inspect the retry history, then explicitly retry the original owner, reassign, or intentionally resolve the task."
             : recoveryCause === "provider_quota"
               ? "Wait for provider quota recovery, then retry the original assignee; do not wake a takeover owner."
+              : recoveryCause === "provider_unreachable"
+                ? PROVIDER_UNREACHABLE_NEXT_ACTION
               : recoveryCause === "codex_output_inactivity_monitor"
                 ? "Board operator: inspect the inactivity evidence, then explicitly retry the original owner, reassign, or intentionally resolve the task."
                 : recoveryCause === "workspace_validation_failed"
@@ -4607,6 +4622,53 @@ export function recoveryService(
     );
   }
 
+  async function hasPendingApproval(companyId: string, issueId: string) {
+    return db
+      .select({ id: approvals.id })
+      .from(issueApprovals)
+      .innerJoin(approvals, eq(approvals.id, issueApprovals.approvalId))
+      .where(
+        and(
+          eq(issueApprovals.companyId, companyId),
+          eq(issueApprovals.issueId, issueId),
+          eq(approvals.companyId, companyId),
+          inArray(approvals.status, ["pending", "revision_requested"]),
+        ),
+      )
+      .limit(1)
+      .then((rows) => Boolean(rows[0]));
+  }
+
+  async function reconcileProviderConnectionWait(
+    issue: RecoveryIssue,
+    agentId: string,
+    run: NonNullable<LatestIssueRun>,
+  ): Promise<"requeued" | "escalated" | "operator_cancelled" | "skipped"> {
+    if (isOperatorCancelledRun(run, agentId)) return "operator_cancelled";
+    if (await hasPendingApproval(issue.companyId, issue.id)) return "skipped";
+    if (await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) return "skipped";
+    const outcome: { retryExhausted?: boolean } = {};
+    const queued = await enqueueStrandedIssueRecovery({
+      issueId: issue.id,
+      agentId,
+      reason: "issue_continuation_needed",
+      retryReason: "issue_continuation_needed",
+      source: "issue.provider_connection_recovery",
+      retryOfRunId: run.id,
+      outcome,
+    });
+    if (queued) return "requeued";
+    if (!outcome.retryExhausted || (await hasActiveExecutionPath(issue.companyId, issue.id, null))) return "skipped";
+    const updated = await escalateStrandedAssignedIssue({
+      issue,
+      previousStatus: issue.status as StrandedPreviousStatus,
+      latestRun: run,
+      notice: buildProviderUnreachableRecoveryNoticeSeed(),
+      recoveryCause: "provider_unreachable",
+    });
+    return updated ? "escalated" : "skipped";
+  }
+
   async function reconcileStrandedAssignedIssues(opts?: {
     companyId?: string;
     issueId?: string;
@@ -4840,6 +4902,16 @@ export function recoveryService(
         result.skipped += 1;
         continue;
       }
+      if (
+        agent?.status === "paused" &&
+        agent.companyId === issue.companyId &&
+        agent.lifecycleHolds.includes("manual") &&
+        latestRun?.agentId === agentId &&
+        isProviderConnectionWaitRun(latestRun)
+      ) {
+        result.skipped += 1;
+        continue;
+      }
       if (issue.status !== "in_review" && !agentInvokable) {
         const classification = classifyContinuationFailure(latestRun);
         if (
@@ -4976,7 +5048,7 @@ export function recoveryService(
         }
       }
       const dependencyWait =
-        issue.status !== "in_review" && isUnstartedDependencyWaitRun(latestRun)
+        agentInvokable && isUnstartedDependencyWaitRun(executionRecoverySource)
           ? await readDependencyWait(issue, opts?.onDeferredDeadline)
           : null;
       if (dependencyWait?.state === "waiting") {
@@ -5030,14 +5102,20 @@ export function recoveryService(
       }
       if (dependencyWait?.state === "ready") {
         const released =
-          !(await hasQueuedIssueWake(issue.companyId, issue.id)) &&
+          !(await hasQueuedIssueWake(
+            issue.companyId,
+            issue.id,
+            issue.status === "in_review" ? agentId : null,
+          )) &&
           (await enqueueDependencyWaitRelease(
             issue,
             agentId,
             dependencyWait.blockerIssueIds,
+            pendingExecutionState,
           ));
         if (released) {
           if (issue.status === "todo") result.dispatchRequeued += 1;
+          else if (issue.status === "in_review") result.reviewParticipantRequeued += 1;
           else result.continuationRequeued += 1;
           result.issueIds.push(issue.id);
         } else {
@@ -5104,6 +5182,25 @@ export function recoveryService(
           result.issueIds.push(issue.id);
         } else {
           result.skipped += 1;
+        }
+        continue;
+      }
+
+      const connectionWaitRun = issue.status === "in_review" && participantAgentId
+        ? participantLatestRunForRecovery
+        : latestRun;
+      if (
+        agentInvokable &&
+        connectionWaitRun?.agentId === agentId &&
+        isProviderConnectionWaitRun(connectionWaitRun)
+      ) {
+        const outcome = await reconcileProviderConnectionWait(issue, agentId, connectionWaitRun);
+        if (outcome === "operator_cancelled") result.operatorCancelExempted += 1;
+        else if (outcome === "skipped") result.skipped += 1;
+        else {
+          if (outcome === "requeued") result.continuationRequeued += 1;
+          else result.escalated += 1;
+          result.issueIds.push(issue.id);
         }
         continue;
       }

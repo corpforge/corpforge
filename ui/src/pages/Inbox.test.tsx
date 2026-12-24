@@ -2469,6 +2469,22 @@ describe("FailedRunInboxRow", () => {
     act(() => root.unmount());
   });
 
+  it("shows the whole provider guidance and Retry after the connection wait ends", () => {
+    const root = createRoot(container);
+    const message = "CorpForge could not reach the AI provider. Check the network, then retry the task.";
+    const issue = createIssue({ interruption: { intentId: null, responsibility: "system", state: "failed",
+      nextRetryAt: null, canRetry: true, userAction: null, sourceRunIds: ["run-1"], observedRunId: "run-1",
+      retryWait: { reason: "provider_unreachable", message } } });
+    act(() => root.render(<FailedRunInboxRow run={createFailedRun({ issueId: issue.id })}
+      issueById={new Map([[issue.id, issue]])} agentName="Worker" issueLinkState={null}
+      onDismiss={() => {}} onRetry={() => {}} isRetrying={false} />));
+    const text = [...container.querySelectorAll("span")].find(span => span.textContent === message);
+    expect(text).toBeDefined();
+    expect(text!.className).not.toContain("truncate");
+    expect(container.textContent).toContain("Retry");
+    act(() => root.unmount());
+  });
+
   it("uses task presentation instead of infrastructure errors and keeps Retry in the task", () => {
     const root = createRoot(container);
     const issue = createIssue({ interruption: { intentId: "saved-input", responsibility: "system", state: "failed",

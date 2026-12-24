@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import type { UsageSummary } from "@corpforge/adapter-utils";
 import {
   asString,
@@ -635,4 +636,20 @@ export function isClaudeProviderQuotaError(input: {
   const haystack = buildClaudeTransientHaystack(input);
   if (!haystack) return false;
   return CLAUDE_PROVIDER_QUOTA_RE.test(haystack);
+}
+
+const CLAUDE_API_CONNECTION_ERROR_RE = /^API Error\b(?![:\s(]*\d{3}\b)/i;
+const CLAUDE_CONNECTION_TEXT_RE = /\bunable to connect\b|\bconnection (?:closed|lost|interrupted)\b|\brequest timed out\b/i;
+
+export function isClaudeNetworkError(providerError: string | null | undefined): boolean {
+  return (providerError ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .some((line) =>
+      CLAUDE_API_CONNECTION_ERROR_RE.test(line) &&
+      (CLAUDE_CONNECTION_TEXT_RE.test(line) || isProviderNetworkFailure(line)));
+}
+
+export function isClaudeNetworkErrorResult(parsed: Record<string, unknown>): boolean {
+  return isClaudeNetworkError(asString(parsed.result, "").trim() || extractClaudeErrorMessages(parsed).join("\n"));
 }

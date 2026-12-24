@@ -166,8 +166,8 @@ describe("isKimiTransientNetworkError", () => {
     expect(isKimiTransientNetworkError("", "getaddrinfo EAI_AGAIN api.moonshot.cn")).toBe(true);
   });
 
-  it("matches fetch failed", () => {
-    expect(isKimiTransientNetworkError("", "TypeError: fetch failed")).toBe(true);
+  it("ignores network errors that do not name the provider", () => {
+    expect(isKimiTransientNetworkError("", "TypeError: fetch failed")).toBe(false);
   });
 
   it("does not match unrelated stderr", () => {

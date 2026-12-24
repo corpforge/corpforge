@@ -2,20 +2,41 @@ import { customType } from "drizzle-orm/pg-core";
 
 // Reserved only in the on-disk representation, never in a decoded event.
 const originalJsonKey = "$corpforgeRunEventJsonV1";
+const unsafeJsonbEscapeRe = /\\u(?:0000|[dD][89a-fA-F][0-9a-fA-F]{2})/;
 
 /** Keep JSONB routing fields queryable while retaining JSON strings containing NUL. */
 export function encodeRunEventPayload(payload: Record<string, unknown>): string {
   const originalJson = JSON.stringify(payload);
-  if (!originalJson.includes("\\u0000") && !originalJson.includes(originalJsonKey)) {
+  if (!unsafeJsonbEscapeRe.test(originalJson) && !originalJson.includes(originalJsonKey)) {
     return originalJson;
   }
 
   const original = JSON.parse(originalJson) as Record<string, unknown>;
   let needsEncoding = Object.hasOwn(original, originalJsonKey);
   function projectString(value: string): string {
-    if (!value.includes("\u0000")) return value;
+    let result = "";
+    let lastIndex = 0;
+    for (let i = 0; i < value.length; i += 1) {
+      const code = value.charCodeAt(i);
+      if (code === 0) {
+        result += `${value.slice(lastIndex, i)}\\u0000`;
+        lastIndex = i + 1;
+      } else if (code >= 0xd800 && code <= 0xdbff) {
+        const next = i + 1 < value.length ? value.charCodeAt(i + 1) : 0;
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          i += 1;
+        } else {
+          result += `${value.slice(lastIndex, i)}\\u${code.toString(16).padStart(4, "0")}`;
+          lastIndex = i + 1;
+        }
+      } else if (code >= 0xdc00 && code <= 0xdfff) {
+        result += `${value.slice(lastIndex, i)}\\u${code.toString(16).padStart(4, "0")}`;
+        lastIndex = i + 1;
+      }
+    }
+    if (lastIndex === 0) return value;
     needsEncoding = true;
-    return value.replaceAll("\u0000", "\\u0000");
+    return result + value.slice(lastIndex);
   }
   function project(value: unknown): unknown {
     if (typeof value === "string") return projectString(value);

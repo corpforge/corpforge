@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import {
   asString,
   parseObject,
@@ -346,4 +347,12 @@ export function isCodexProviderQuotaError(input: {
 }): boolean {
   const haystack = buildCodexErrorHaystack(input);
   return CODEX_PROVIDER_QUOTA_RE.test(haystack) || extractCodexRetryNotBefore(input) != null;
+}
+
+const CODEX_STREAM_CUT_RE =
+  /\bstream disconnected before completion:\s*(?:transport error|network error|error decoding response body|stream closed|idle timeout|websocket closed)/i;
+
+export function isCodexNetworkError(providerError: string | null | undefined): boolean {
+  const text = providerError ?? "";
+  return CODEX_STREAM_CUT_RE.test(text) || isProviderNetworkFailure(text);
 }
