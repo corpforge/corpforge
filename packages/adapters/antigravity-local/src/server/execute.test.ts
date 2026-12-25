@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 
 const runProcessMock = vi.hoisted(() => vi.fn());
+const loginStatusMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@corpforge/adapter-utils/execution-target", () => ({
   adapterExecutionTargetIsRemote: (target: { kind?: string } | null) => target?.kind === "remote",
@@ -13,7 +14,8 @@ vi.mock("@corpforge/adapter-utils/execution-target", () => ({
   readAdapterExecutionTarget: ({ executionTarget }: { executionTarget?: unknown }) => executionTarget ?? null,
   resolveAdapterExecutionTargetCommandForLogs: async () => "agy",
   resolveAdapterExecutionTargetCwd: (_target: unknown, configured: string, fallback: string) => configured || fallback,
-  runAdapterExecutionTargetProcess: runProcessMock,
+  runAdapterExecutionTargetProcess: (...call: unknown[]) =>
+    ((call[3] as string[]).includes("login") ? loginStatusMock : runProcessMock)(...call),
 }));
 
 import { isSupportedAntigravityVersion, parseAntigravityModelList, resolveAntigravityCommand } from "./command.js";
@@ -30,10 +32,14 @@ let root = "";
 
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-antigravity-local-"));
+  vi.stubEnv("USERPROFILE", root);
+  vi.stubEnv("HOME", root);
   runProcessMock.mockReset();
+  loginStatusMock.mockReset().mockResolvedValue(proc("Signed in as user (Google OAuth)."));
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -79,6 +85,16 @@ const runtimeMcp = {
   ],
 };
 
+const OWN_STORE = "--app_data_dir=corpforge-antigravity";
+const UNSUPPORTED_STORE = "flags provided but not defined: -app_data_dir\nUsage of agy.exe:\n  --add-dir";
+
+async function writeUserSettings(home: string): Promise<string> {
+  const settings = path.join(home, ".gemini", "antigravity-cli", "settings.json");
+  await fs.mkdir(path.dirname(settings), { recursive: true });
+  await fs.writeFile(settings, "{}");
+  return settings;
+}
+
 const savedSession = {
   runtime: { sessionId: "c-old", sessionParams: { sessionId: "c-old" }, sessionDisplayId: null, taskKey: null },
 };
@@ -92,7 +108,7 @@ describe("antigravity execute", () => {
     const [, , command, args, options] = runProcessMock.mock.calls[0]!;
     expect(command).toBe("agy");
     expect(args).toEqual([
-      "--no-server", "--dangerously-skip-permissions", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-low",
+      OWN_STORE, "--no-server", "--dangerously-skip-permissions", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-low",
     ]);
     expect(options.stdin.length).toBeGreaterThan(0);
     expect(options.env.AGY_CLI_DISABLE_AUTO_UPDATE).toBe("true");
@@ -125,7 +141,35 @@ describe("antigravity execute", () => {
 
     expect(runProcessMock).toHaveBeenCalledTimes(2);
     expect(runProcessMock.mock.calls[1]![3]).not.toContain("--conversation");
+    for (const call of runProcessMock.mock.calls) expect(call[3]).toContain(OWN_STORE);
     expect(result).toMatchObject({ sessionId: "c-new", errorMessage: null });
+  });
+
+  it("keeps the user's settings when it uses its own conversation store", async () => {
+    const settings = await writeUserSettings(root);
+    runProcessMock.mockImplementation(succeed);
+    await execute(makeContext());
+    const args: string[] = runProcessMock.mock.calls[0]![3];
+    expect(args).toContain(OWN_STORE);
+    expect(args[args.indexOf("--settings") + 1]).toBe(settings);
+  });
+
+  it("reads the settings from the home directory configured for the agent", async () => {
+    const home = path.join(root, "agent-home");
+    const settings = await writeUserSettings(home);
+    runProcessMock.mockImplementation(succeed);
+    await execute(makeContext({ env: { HOME: home, USERPROFILE: home } }));
+    const args: string[] = runProcessMock.mock.calls[0]![3];
+    expect(args[args.indexOf("--settings") + 1]).toBe(settings);
+  });
+
+  it("fails without using the shared store when agy does not accept a separate one", async () => {
+    runProcessMock.mockResolvedValue(proc("", { exitCode: 2, stderr: UNSUPPORTED_STORE }));
+    const result = await execute(makeContext({}, savedSession));
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ exitCode: 2, errorCode: "antigravity_store_unsupported" });
+    expect(result.errorMessage).toContain("--app_data_dir");
+    expect(result.errorMessage).toContain("agy update");
   });
 
   it("does not retry other failures", async () => {
@@ -133,6 +177,22 @@ describe("antigravity execute", () => {
     const result = await execute(makeContext({}, savedSession));
     expect(runProcessMock).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ exitCode: 1, errorMessage: "invalid model selection", errorCode: null });
+  });
+
+  it("does not start agy without a session, because agy would open a sign-in window", async () => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: 1, stderr: "Error: not signed in; run 'agy login' to sign in" }));
+    const result = await execute(makeContext({}, savedSession));
+    expect(loginStatusMock.mock.calls[0]![3]).toEqual([OWN_STORE, "--no-server", "login", "--status"]);
+    expect(runProcessMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ exitCode: 1, errorCode: "antigravity_auth_required", sessionId: "c-old" });
+    expect(result.errorMessage).toContain("agy login");
+  });
+
+  it("starts the run when the sign-in check fails for another reason", async () => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: 1, stderr: "network is unreachable" }));
+    runProcessMock.mockImplementation(succeed);
+    const result = await execute(makeContext());
+    expect(result).toMatchObject({ exitCode: 0, errorMessage: null });
   });
 
   it("says how to sign in when there is no session", async () => {
@@ -242,8 +302,9 @@ describe("antigravity execute", () => {
 describe("antigravity environment test", () => {
   const helloOutput = JSON.stringify({ event: "result", result: { conversation_id: "c", status: "SUCCESS", response: "hello" } });
   const check = async (version: ReturnType<typeof proc>, loginExitCode = 0) => {
+    loginStatusMock.mockResolvedValue(proc("", { exitCode: loginExitCode }));
     runProcessMock.mockImplementation(async (_id, _target, _command, args: string[]) =>
-      args[0] === "--version" ? version : args[0] === "login" ? proc("", { exitCode: loginExitCode }) : proc(helloOutput));
+      args[0] === "--version" ? version : proc(helloOutput));
     const result = await testEnvironment({ companyId: "company-1", adapterType: "antigravity_local", config: { command: "agy", cwd: root } });
     return { status: result.status, codes: result.checks.map((item) => item.code) };
   };
@@ -258,12 +319,13 @@ describe("antigravity environment test", () => {
     const result = await check(proc("1.5.31\n"));
     expect(result.status).toBe("warn");
     expect(result.codes).toContain("antigravity_version_outdated");
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
   });
 
   it("stops before the request when there is no sign-in", async () => {
     const result = await check(proc("1.6.0\n"), 1);
     expect(result.codes).toContain("antigravity_auth_missing");
-    expect(runProcessMock).toHaveBeenCalledTimes(2);
+    expect(runProcessMock).toHaveBeenCalledTimes(1);
   });
 
   it("fails when the binary does not start", async () => {
