@@ -34,6 +34,7 @@ import {
 } from "./native-failed-run-owner-release.js";
 
 import * as controllerProcess from "../controller-process-identity.js";
+import * as hotRestart from "../hot-restart.js";
 
 const LEASE_FAILURE = 'Failed to acquire lease for environment "Managed computer" (sandbox): Sandbox creation has failed';
 
@@ -498,6 +499,40 @@ describe("failed native run owner release", () => {
     } finally {
       const exited = once(live, "exit");
       live.kill("SIGKILL");
+      await exited;
+    }
+  });
+
+  it.each(["controller", "run process"])("reads a reused %s PID's start time on Windows before it locks the rows", async (holder) => {
+    const { runId } = await nativeRun({ status: "failed", errorCode: "adapter_failed",
+      coordinator: { leaseOwner: `default:resume:${randomUUID()}`, leaseExpiresAt: new Date(0) } });
+    const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1_000)"], { stdio: "ignore" });
+    await once(other, "spawn");
+    const startedAt = new Date(Date.now() - 60_000);
+    if (holder === "controller") {
+      await db.update(nativeRunFinalizations).set({ controllerPid: other.pid!, controllerBootId: randomUUID(),
+        controllerProcessStartedAt: startedAt }).where(eq(nativeRunFinalizations.runId, runId));
+    } else {
+      await db.update(heartbeatRuns).set({ processPid: other.pid!, processStartedAt: startedAt,
+        processHostHash: currentProcessSpaceHash() }).where(eq(heartbeatRuns.id, runId));
+    }
+    const lockedDuringRead: boolean[] = [];
+    const read = vi.spyOn(hotRestart, "readProcessStartedAt").mockImplementation(async () => {
+      lockedDuringRead.push(await db.transaction(tx => tx.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
+        .where(eq(heartbeatRuns.id, runId)).for("update", { noWait: true })).then(() => false, () => true));
+      return new Date().toISOString();
+    });
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+    try {
+      await expect(releaseAbandonedNativeOwners(db)).resolves.toBe(1);
+      expect(lockedDuringRead).toEqual([false]);
+      expect(await coordinator(runId)).toMatchObject({ phase: "terminal_failure", leaseOwner: null });
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+      read.mockRestore();
+      const exited = once(other, "exit");
+      other.kill("SIGKILL");
       await exited;
     }
   });

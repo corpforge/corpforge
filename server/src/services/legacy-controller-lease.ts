@@ -8,7 +8,7 @@ import {
   currentControllerProcessStamp,
   readControllerProcess,
 } from "./controller-process-identity.js";
-import { proveOwnerGone, type LocalOwnerStamp, type OwnerProof } from "./owner-proof.js";
+import { processProbeForDb, proveOwnerGone, type LocalOwnerStamp, type OwnerProof, type ProcessProbe } from "./owner-proof.js";
 import type { InProgressRecord, SettleOutcome } from "./recovery/ownership-registry.js";
 
 // A boot UUID has meaning across containers; a numeric PID does not. Legacy
@@ -171,10 +171,11 @@ export function legacyControllerOwnerStamp(
 /** True only when the shared prover proves the recorded legacy controller gone. */
 export async function legacyControllerProvenGone(
   run: Pick<Run, "runtimeMode" | "controllerBootId" | "controllerProcess">,
+  probe?: ProcessProbe,
 ): Promise<boolean> {
   if (run.runtimeMode === "native") return false;
   const stamp = legacyControllerOwnerStamp(run);
-  return stamp !== null && (await proveOwnerGone(stamp)).verdict === "gone";
+  return stamp !== null && (await proveOwnerGone(stamp, probe)).verdict === "gone";
 }
 
 /**
@@ -189,7 +190,7 @@ export async function provenGoneLegacyControllerBootId(db: Db, companyId: string
     eq(heartbeatRuns.id, runId), eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.runtimeMode, "legacy"),
     gt(heartbeatRuns.controllerLeaseExpiresAt, sql`clock_timestamp()`)));
   if (!run?.controllerBootId) return null;
-  return await legacyControllerProvenGone(run) ? run.controllerBootId : null;
+  return await legacyControllerProvenGone(run, processProbeForDb(db)) ? run.controllerBootId : null;
 }
 
 /**
