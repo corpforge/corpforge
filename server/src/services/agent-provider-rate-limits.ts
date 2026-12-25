@@ -66,10 +66,6 @@ export async function recordAgentProviderRateLimits(
 
 export const PROVIDER_USAGE_CONFIRMED_STATE_KEY = "providerUsageConfirmedAt";
 
-export function recordedProviderAccount(grantId: string | null | undefined): string {
-  return grantId || "session";
-}
-
 export function readProviderUsageConfirmations(stateJson: Record<string, unknown> | null | undefined): Record<string, number> {
   const stored = stateJson?.[PROVIDER_USAGE_CONFIRMED_STATE_KEY];
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
@@ -80,9 +76,9 @@ export function readProviderUsageConfirmations(stateJson: Record<string, unknown
 }
 
 export async function recordProviderUsageConfirmed(db: Db, input: {
-  companyId: string; confirmedAt: Date; accountsByAgent: Map<string, Set<string>>;
+  companyId: string; confirmedAt: Date; identityKey: string; agentIds: Iterable<string>;
 }): Promise<void> {
-  const agentIds = [...input.accountsByAgent.keys()].sort();
+  const agentIds = [...new Set(input.agentIds)].sort();
   await db.transaction(async (tx) => {
     for (const agentId of agentIds) {
       const [agent] = await tx.select({ adapterType: agents.adapterType }).from(agents)
@@ -95,9 +91,7 @@ export async function recordProviderUsageConfirmed(db: Db, input: {
       const [existing] = await tx.select({ stateJson: agentRuntimeState.stateJson }).from(agentRuntimeState).where(scope).for("update");
       if (!existing) continue;
       const confirmations = readProviderUsageConfirmations(existing.stateJson);
-      for (const account of input.accountsByAgent.get(agentId)!) {
-        confirmations[account] = Math.max(confirmations[account] ?? 0, input.confirmedAt.getTime());
-      }
+      confirmations[input.identityKey] = Math.max(confirmations[input.identityKey] ?? 0, input.confirmedAt.getTime());
       const patch = JSON.stringify({ [PROVIDER_USAGE_CONFIRMED_STATE_KEY]: Object.fromEntries(
         Object.entries(confirmations).map(([account, at]) => [account, new Date(at).toISOString()])) });
       await tx.update(agentRuntimeState)
@@ -105,6 +99,12 @@ export async function recordProviderUsageConfirmed(db: Db, input: {
         .where(scope);
     }
   });
+}
+
+export function withoutProviderUsageConfirmations<T extends { stateJson: Record<string, unknown> }>(state: T | null): T | null {
+  if (!state?.stateJson || !(PROVIDER_USAGE_CONFIRMED_STATE_KEY in state.stateJson)) return state;
+  const { [PROVIDER_USAGE_CONFIRMED_STATE_KEY]: _confirmations, ...stateJson } = state.stateJson;
+  return { ...state, stateJson };
 }
 
 /** Runtime state keys that describe the provider account, not the session. */

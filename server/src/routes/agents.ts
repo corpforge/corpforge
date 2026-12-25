@@ -1,3 +1,5 @@
+import { withoutProviderUsageConfirmations } from "../services/agent-provider-rate-limits.js";
+import { withoutProviderLimitIdentity } from "../services/provider-limit-identity.js";
 import { assertLoginEnvironmentTarget } from "../services/login-environment.js";
 import { assertProviderApiPlacementPolicy, managedCursorApiDefaultEnabled, resolveProviderApiPlacement } from "../services/native-runtime/provider-api-placement.js";
 import { isObjectJournalBusyError } from "../services/object-byte-journal.js";
@@ -4439,7 +4441,7 @@ export function agentRoutes(
     await assertBoardCanManageAgentsForCompany(req, agent.companyId);
 
     const state = await heartbeat.getRuntimeState(id);
-    res.json(state);
+    res.json(withoutProviderUsageConfirmations(state));
   });
 
   router.get("/agents/:id/task-sessions", async (req, res) => {
@@ -4481,7 +4483,7 @@ export function agentRoutes(
       details: { taskKey: taskKey ?? null },
     });
 
-    res.json(state);
+    res.json(withoutProviderUsageConfirmations(state));
   });
 
   // Fingerprint the whole validated hire request so a retried POST inside the
@@ -6510,7 +6512,7 @@ export function agentRoutes(
       });
     }
 
-    res.status(202).json(run);
+    res.status(202).json(withoutProviderLimitIdentity(run));
   };
 
   router.post("/agents/:id/wakeup", validate(wakeAgentSchema), async (req, res) => {
@@ -6635,7 +6637,7 @@ export function agentRoutes(
       });
     }
 
-    res.status(202).json(run);
+    res.status(202).json(withoutProviderLimitIdentity(run));
   });
 
   router.post("/agents/:id/claude-login", async (req, res) => {

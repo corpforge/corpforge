@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
-import { describeError } from "@/api/errors";
+import { classifyError, describeError } from "@/api/errors";
 import { agentsApi } from "@/api/agents";
 import { Button } from "@/components/ui/button";
 import { InlineBanner } from "@/components/InlineBanner";
+import { QueryErrorState } from "@/components/QueryView";
 import { formatMonitorAbsolute, formatMonitorEta } from "@/lib/issue-monitor";
 import { queryKeys } from "@/lib/queryKeys";
 import { useProviderLimitCheck } from "../hooks/useProviderLimitCheck";
@@ -44,12 +45,21 @@ export function ProviderLimitCheckAction({ issueId }: { issueId: string }) {
 }
 
 export function AgentProviderLimitBanner({ agentId, companyId }: { agentId: string; companyId: string }) {
-  const { data: wait } = useQuery({
+  const { data: wait, error, isFetching, refetch } = useQuery({
     queryKey: [...queryKeys.heartbeats(companyId, agentId), "provider-limit"],
     queryFn: () => agentsApi.providerLimit(agentId, companyId),
   });
   const check = useProviderLimitCheck({ kind: "agent", agentId, companyId });
   const waiting = wait?.waiting ?? 0;
+  if (error) {
+    if (classifyError(error) === "forbidden") return null;
+    return (
+      <div className="flex flex-col gap-2">
+        <QueryErrorState error={error} action="read the usage limit status" onRetry={() => void refetch()} retrying={isFetching} />
+        {check.data ? <InlineBanner tone="info" icon={Clock} title="Usage limit check"><ProviderLimitCheckMessage check={check} /></InlineBanner> : null}
+      </div>
+    );
+  }
   if (!waiting && !check.data) return null;
   if (!waiting) {
     return <InlineBanner tone="info" icon={Clock} title="Usage limit check"><ProviderLimitCheckMessage check={check} /></InlineBanner>;

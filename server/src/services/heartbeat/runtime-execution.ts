@@ -1,3 +1,4 @@
+import { withoutProviderLimitIdentity } from "../provider-limit-identity.js";
 import { readClaimedNativeStopRecovery } from "../native-runtime/native-cancellation-request.js";
 import { readContextCompactionRequest } from "../context-compaction.js";
 import { remoteWorkspaceFailureCause } from "../remote-workspace-transport.js";
@@ -800,7 +801,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       // remain on the interaction instead of being duplicated in the
       // heartbeat run snapshot.
       const adapterContext: Record<string, unknown> = {
-        ...context,
+        ...withoutProviderLimitIdentity({ contextSnapshot: context }).contextSnapshot,
         ...(legacyQuestionResponse
           ? {
               [CORPFORGE_WAKE_PAYLOAD_KEY]: {

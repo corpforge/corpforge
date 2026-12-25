@@ -82,6 +82,7 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
 
   async function prepare(agent: HarnessAgent, input: {
     responsibleUserId: string | null; actorId: string; routerTaskKey?: string; environmentId?: string | null;
+    scopedEnv?: Array<{ consumerType: "project" | "routine"; consumerId: string; env: Record<string, unknown> }>;
   }) {
     const { responsibleUserId } = input;
     const providerApi = resolveProviderApiPlacement({ agent });
@@ -124,6 +125,11 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
       const resolved = await secrets.resolveEnvBindings(agent.companyId, env,
         { ...context, consumerType: "environment", consumerId: environmentId });
       config = { ...config, env: { ...resolved.env, ...parseObject(config.env) } };
+    }
+    for (const { env, ...consumer } of input.scopedEnv ?? []) {
+      const allowed = Object.fromEntries(Object.entries(binding ? stripAiAuthBindings(env) : env).filter(([key]) => !isForbiddenConfigEnvKey(key)));
+      const resolved = await secrets.resolveEnvBindings(agent.companyId, allowed, { ...context, ...consumer });
+      config = { ...config, env: { ...parseObject(config.env), ...resolved.env } };
     }
     return { binding, config, runner, environmentId, providerApi: Boolean(providerApi), responsibleUserId };
   }

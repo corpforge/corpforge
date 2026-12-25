@@ -102,7 +102,7 @@ describe("native provider capacity failure persistence", () => {
         nativeIssueId: issueId,
         invocationSource: "assignment",
         triggerDetail: "system",
-        contextSnapshot: { issueId },
+        contextSnapshot: { issueId, providerLimitIdentity: { account: "recorded-account", model: "gpt-5.6-luna" } },
         responsibleUserId: options.responsibleUserId ?? null,
       })
       .returning();

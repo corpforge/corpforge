@@ -1893,6 +1893,7 @@ export function heartbeatService(
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
+    readRoutineEnv: getRoutineEnvForExecutionIssue,
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
@@ -1901,7 +1902,9 @@ export function heartbeatService(
     finalizeAgentStatus,
   });
 
-  const { checkProviderLimit, agentProviderLimitWait } = createProviderLimitCheck(db, {
+  const { checkProviderLimit, agentProviderLimitWait, resumeConfirmedProviderLimitWaits } = createProviderLimitCheck(db, {
+    readRoutineEnv: getRoutineEnvForExecutionIssue,
+    schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed || readTaskDrain(new Date()) !== null,
     pluginWorkerManager: options.pluginWorkerManager,
     runDispatch,
     advanceScheduledRetry,
@@ -4602,6 +4605,7 @@ export function heartbeatService(
     retryScheduledRetryNow,
     checkProviderLimit,
     agentProviderLimitWait,
+    resumeConfirmedProviderLimitWaits,
 
     resumeQueuedRuns,
 

@@ -3,7 +3,8 @@ import { and, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { agentRuntimeState, heartbeatRuns, type Db } from "@corpforge/db";
 import { readProviderFailure, type ProviderFailure } from "@corpforge/shared";
 import { logger } from "../../middleware/logger.js";
-import { readProviderUsageConfirmations, recordedProviderAccount } from "../agent-provider-rate-limits.js";
+import { readProviderUsageConfirmations } from "../agent-provider-rate-limits.js";
+import { PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentityKey, readProviderLimitIdentity, type ProviderLimitIdentity } from "../provider-limit-identity.js";
 import { infrastructureRetryDelayMs, PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS } from "../system-recovery-state.js";
 import { parseProviderQuotaClockReset } from "../provider-quota-reset.js";
 
@@ -48,19 +49,21 @@ export async function agentProviderLimitCooldown(db: Db, input: {
   /** Excluded from the evidence; the caller supplies its own failure. */
   runId?: string;
   failure?: ProviderFailure | null;
+  identity?: ProviderLimitIdentity | null;
   now: Date;
 }): Promise<AgentProviderLimitCooldown | null> {
   const now = input.now.getTime();
+  const observedAt = sql`coalesce(${heartbeatRuns.finishedAt}, ${heartbeatRuns.updatedAt})`;
+  const recordedIdentity = sql<unknown>`${heartbeatRuns.contextSnapshot} -> '${sql.raw(PROVIDER_LIMIT_IDENTITY_KEY)}'`;
   let latest = limitEvidence(input.failure ?? null, input.now, input.runId ?? null);
   const rows = await db
     .select({
       id: heartbeatRuns.id,
-      status: heartbeatRuns.status,
       errorCode: heartbeatRuns.errorCode,
       observedAt: sql<Date>`coalesce(${heartbeatRuns.finishedAt}, ${heartbeatRuns.updatedAt})`.mapWith(heartbeatRuns.updatedAt),
       providerFailure: sql<unknown>`${heartbeatRuns.resultJson} -> 'providerFailure'`,
       retryNotBefore: sql<string | null>`${heartbeatRuns.resultJson} ->> 'retryNotBefore'`,
-      grantId: sql<string | null>`${heartbeatRuns.contextSnapshot} #>> '{aiConnection,grantId}'`,
+      identity: recordedIdentity,
     })
     .from(heartbeatRuns)
     .where(and(
@@ -68,21 +71,32 @@ export async function agentProviderLimitCooldown(db: Db, input: {
       eq(heartbeatRuns.agentId, input.agentId),
       gte(heartbeatRuns.startedAt, new Date(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
       ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []),
+      ne(heartbeatRuns.status, "succeeded"),
       or(
-        eq(heartbeatRuns.status, "succeeded"),
         inArray(heartbeatRuns.errorCode, PROVIDER_LIMIT_ERROR_CODES),
         inArray(sql<string>`${heartbeatRuns.resultJson} #>> '{providerFailure,category}'`, PROVIDER_LIMIT_CATEGORIES),
       ),
     ))
     .orderBy(desc(sql`coalesce(${heartbeatRuns.finishedAt}, ${heartbeatRuns.updatedAt})`))
     .limit(LIMIT_EVIDENCE_ROWS);
+  const successes = rows.length ? await db.select({ identity: recordedIdentity, at: sql<Date>`max(${observedAt})`.mapWith(heartbeatRuns.updatedAt) })
+    .from(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, input.companyId), eq(heartbeatRuns.agentId, input.agentId),
+      gte(heartbeatRuns.startedAt, new Date(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS)), eq(heartbeatRuns.status, "succeeded"),
+      ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []))).groupBy(sql`1`) : [];
   const [state] = rows.length ? await db.select({ stateJson: agentRuntimeState.stateJson }).from(agentRuntimeState)
     .where(and(eq(agentRuntimeState.companyId, input.companyId), eq(agentRuntimeState.agentId, input.agentId))) : [];
   const usageConfirmedAt = readProviderUsageConfirmations(state?.stateJson);
+  const currentKey = providerLimitIdentityKey(input.identity);
   for (const row of rows) {
+    const limitedKey = providerLimitIdentityKey(readProviderLimitIdentity(row.identity));
+    const observed = row.observedAt.getTime();
+    const relevant = (key: string | null) => key !== null && (key === limitedKey || key === currentKey);
     // The provider accepted work after this point, so its allowance was restored.
-    if (row.status === "succeeded") break;
-    if (row.observedAt.getTime() <= (usageConfirmedAt[recordedProviderAccount(row.grantId)] ?? 0)) continue;
+    if (successes.some(success => {
+      const key = providerLimitIdentityKey(readProviderLimitIdentity(success.identity));
+      return success.at.getTime() >= observed && (key === null || limitedKey === null || relevant(key));
+    })) continue;
+    if (limitedKey && Object.entries(usageConfirmedAt).some(([key, at]) => relevant(key) && at >= observed)) continue;
     let recorded = limitEvidence(readProviderFailure(row.providerFailure), row.observedAt, row.id);
     if (recorded === null && PROVIDER_LIMIT_ERROR_CODES.includes(row.errorCode ?? "")) {
       const reset = row.retryNotBefore ? Date.parse(row.retryNotBefore) : Number.NaN;
@@ -116,13 +130,18 @@ export async function planNativeStartupRetry(input: {
 }): Promise<{ nextAttemptAt: Date | null; providerCooldownAt: Date | null }> {
   // Limit evidence only refines the schedule. A failed read must not stop the
   // failure from settling, so the retry falls back to plain backoff.
-  const providerCooldownAt = await agentProviderLimitCooldown(input.db, {
+  const providerCooldownAt = await input.db.select({
+    identity: sql<unknown>`${heartbeatRuns.contextSnapshot} -> '${sql.raw(PROVIDER_LIMIT_IDENTITY_KEY)}'`,
+  }).from(heartbeatRuns).where(and(
+    eq(heartbeatRuns.companyId, input.binding.companyId), eq(heartbeatRuns.id, input.binding.runId),
+  )).then(([run]) => agentProviderLimitCooldown(input.db, {
     companyId: input.binding.companyId,
     agentId: input.binding.agentId,
     runId: input.binding.runId,
     failure: input.failure,
+    identity: readProviderLimitIdentity(run?.identity),
     now: input.now,
-  }).then((cooldown) => cooldown?.resetAt ?? null, (error: unknown) => {
+  })).then((cooldown) => cooldown?.resetAt ?? null, (error: unknown) => {
     logger.warn({ err: error, runId: input.binding.runId }, "native provider limit evidence unavailable");
     return null;
   });

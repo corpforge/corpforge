@@ -1802,6 +1802,10 @@ async function startServerWithDatabaseTeardown(
       () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped,
       () => budgetResumeDelivery.prepareChatRetry).ready;
     if (config.heartbeatSchedulerEnabled) {
+      await timeStartupRecovery("provider_limit_waits", () => heartbeat.resumeConfirmedProviderLimitWaits(budgetResumeDelivery.prepareChatRetry))
+        .catch(err => logger.error({ err }, "startup provider limit recovery failed"));
+    }
+    if (config.heartbeatSchedulerEnabled) {
       const work = heartbeat.registerRunDispatchWork(deliveryWork,
         () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped);
       idleDeadlineOwners.retries = bindIdleDeadlineOwner(work.retries.reconciliationSnapshot, readIdleRetrySchedule,

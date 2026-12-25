@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot, type Root } from "react-dom/client";
 import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type Issue } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../api/api-error";
 import { IssueMonitorBanner, IssueMonitorComposerStrip } from "./IssueMonitorBanner";
 
 const issuesApi = vi.hoisted(() => ({ checkProviderLimitNow: vi.fn() }));
@@ -71,6 +72,13 @@ async function click(label: string) {
   });
 }
 
+async function settled(check: () => void) {
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    check();
+  });
+}
+
 describe("task waiting for the provider usage limit", () => {
   it.each(Object.entries(limitWaits))("checks the limit instead of the monitor for a %s", async (_name, issue) => {
     const onCheckNow = vi.fn();
@@ -97,7 +105,7 @@ describe("task waiting for the provider usage limit", () => {
     issuesApi.checkProviderLimitNow.mockResolvedValue({ outcome, message, resumed: 0, keptWaiting: 0 });
     await render(<IssueMonitorBanner issue={limitWaits["scheduled retry"]} />);
     await click("Check usage limit");
-    expect(container.querySelector('[role="status"]')?.textContent).toBe(message);
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe(message));
   });
 
   it("disables the button during the check and reports a failed request", async () => {
@@ -106,11 +114,8 @@ describe("task waiting for the provider usage limit", () => {
     await render(<IssueMonitorBanner issue={limitWaits["scheduled retry"]} />);
     await click("Check usage limit");
     expect(button("Checking…")?.disabled).toBe(true);
-    await act(async () => {
-      fail(new Error("offline"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy();
+    await act(async () => { fail(new Error("offline")); });
+    await settled(() => expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy());
     expect(button("Check usage limit")?.disabled).toBe(false);
   });
 
@@ -160,7 +165,7 @@ describe("agent page", () => {
     await vi.waitFor(() => expect(container.textContent).toContain("2 tasks wait"));
     await click("Check usage limit");
     expect(agentsApi.checkProviderLimitNow).toHaveBeenCalledExactlyOnceWith("agent-1", "company-1");
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Still limited.");
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe("Still limited."));
     expect(button("Check usage limit")).toBeDefined();
   });
 
@@ -171,6 +176,38 @@ describe("agent page", () => {
     await vi.waitFor(() => expect(button("Check usage limit")).toBeDefined());
     await click("Check usage limit");
     await vi.waitFor(() => expect(button("Check usage limit")).toBeUndefined());
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Usage is available.");
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe("Usage is available."));
+  });
+
+  it("shows a failed status read and reads it again on request", async () => {
+    agentsApi.providerLimit.mockRejectedValueOnce(new ApiError("Database unavailable", 500, { error: "Database unavailable" }))
+      .mockResolvedValue({ waiting: 1, resetAt: RESET_AT });
+    await renderAgent();
+    await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy());
+    expect(container.textContent).toContain("Couldn't read the usage limit status");
+    await click("Retry");
+    await vi.waitFor(() => expect(container.textContent).toContain("1 task waits"));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(agentsApi.providerLimit).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows nothing to a person who cannot wake the agent", async () => {
+    agentsApi.providerLimit.mockRejectedValue(new ApiError("Forbidden", 403, { error: "Forbidden" }));
+    await renderAgent();
+    await vi.waitFor(() => expect(agentsApi.providerLimit).toHaveBeenCalled());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(container.textContent).toBe("");
+  });
+
+  it("shows a mixed result while other work keeps waiting", async () => {
+    const message = "Usage is available. CorpForge resumed 1 task that waited for this account. 1 task keeps waiting because the provider still reports a usage limit for model-two.";
+    agentsApi.providerLimit.mockResolvedValueOnce({ waiting: 2, resetAt: RESET_AT }).mockResolvedValue({ waiting: 1, resetAt: RESET_AT });
+    agentsApi.checkProviderLimitNow.mockResolvedValue({ outcome: "usage_available", message, resumed: 1, keptWaiting: 1 });
+    await renderAgent();
+    await vi.waitFor(() => expect(container.textContent).toContain("2 tasks wait"));
+    await click("Check usage limit");
+    await vi.waitFor(() => expect(container.textContent).toContain("1 task waits"));
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe(message));
+    expect(button("Check usage limit")).toBeDefined();
   });
 });

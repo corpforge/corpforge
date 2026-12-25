@@ -45,7 +45,7 @@ describePostgres("provider account identity", () => {
     const company = await seedCompany();
     const [first, second] = [await company.connect("first"), await company.connect("second")];
     const account = await company.account(managed(first));
-    expect(account).toMatchObject({ recordedAs: first.grantId });
+    expect(account).toMatchObject({ key: expect.stringContaining(first.grantId) });
     expect(await company.account(managed(first))).toEqual(account);
     expect((await company.account(managed(second)))?.key).not.toBe(account!.key);
     expect((await company.account())?.key).not.toBe(account!.key);

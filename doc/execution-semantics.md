@@ -3172,33 +3172,65 @@ earlier release are covered too.
 
 A person can end a provider-limit wait before its reset. `Check usage limit` in
 the waiting task (`POST /api/issues/:id/provider-limit/check-now`) or on the
-agent page (`POST /api/agents/:id/provider-limit/check-now`) runs the agent's
-environment test, which sends one real request to the provider. There are three
-results:
+agent page (`POST /api/agents/:id/provider-limit/check-now`) checks all the work
+that waits for the same provider account. CorpForge runs the agent's environment
+test once for each different model that waits, with the configuration of the
+task. Each test sends one real request to the provider. There are three results
+for each model:
 
 - **Usage available.** Only a passed hello probe gives this result. CorpForge
-  records the time at which the probe started in the runtime state of each agent
-  that waits for the same account, and resumes their work. Limit evidence for
-  that account that was observed at or before that time no longer holds work. A
-  limit that is reported later holds work again.
-- **Still limited.** The test reported `usageLimited`. Nothing starts and the
-  scheduled time does not change.
+  records the time at which the probe started, for that account and model, in
+  the runtime state of each agent that the result covers. Then it resumes the
+  waits of that account and model. A limit that is reported later holds work
+  again.
+- **Still limited.** The test reported `usageLimited`. Nothing starts for that
+  model and the scheduled time does not change.
 - **Could not check.** The probe timed out, the credentials or the command did
   not work, or the test does not send a request that proves usage. Nothing starts
-  and the scheduled time does not change. The message gives the reason.
+  for that model and the scheduled time does not change. The message gives the
+  reason.
+
+When the models have different results, the message says what resumed, what keeps
+waiting, and why.
+
+Each run records the account and the model that it uses when it starts. The task
+can change the model of its agent, so the run records the model of the task. The
+account is a fingerprint: an HMAC, keyed with the instance's signing secret, of
+the account that `resolveProviderAccount`
+(`server/src/services/provider-account.ts`) returns. This function is the only
+rule for "same account". It compares the selected grant of a managed connection.
+For a local session it compares the harness, the environment and the credential
+configuration, which includes the version of each secret and the credentials that
+the project or the routine sets. API responses and adapters do not receive the
+fingerprint.
+
+A limit failure stops holding work when one of these is true:
+
+- A later run succeeded, or a later check confirmed usage, for the account and
+  the model of the failure.
+- A later run succeeded, or a later check confirmed usage, for the account and
+  the model that the new work uses. The failure then belongs to another account
+  or model.
+
+Thus a confirmation of account B does not clear a limit of account A. When the
+agent uses account A again, its limit holds work until the reset. A failure from
+a release that did not record the account, or a failure whose model CorpForge
+could not verify, holds work until its reset or until a later successful run. A
+check does not clear it, and the message does not count it as resumed.
 
 The check resumes the three forms of a provider-limit wait: a scheduled retry, a
 blocked native task with a `native_provider_usage_limit` action, and an
 `AI provider quota` monitor. It uses the existing promotion, Retry and monitor
 paths, so pause, cancellation, budget, approvals, activity hours, blockers and
 checkout still apply. It does not resume an activity-hours wait. Clicks for the
-same account share one request in a server process. `resolveProviderAccount`
-(`server/src/services/provider-account.ts`) is the only rule for "same account".
-It compares the selected grant of a managed connection. For a local session it
-compares the harness, the environment and the credential configuration. When it
-cannot prove that two agents share an account, only the checked agent resumes.
-Only a person who can change the task, or wake the agent, can start a check.
-Agents cannot start one.
+same account share one check in a server process. Only a person who can change
+the task, or wake the agent, can start a check. Agents cannot start one.
+
+The confirmation is saved before the first wait resumes. If CorpForge stops
+before the last wait resumes, startup recovery finds the waits whose limit is
+older than the confirmation of their account and model. It resumes them through
+the same paths and controls, without another request to the provider. A wait that
+already started is not in the list, so it does not start again.
 
 An ingress endpoint failure can use that same bounded retry only when the
 environment provider returns a structured HTTP 429 or 5xx failure and the

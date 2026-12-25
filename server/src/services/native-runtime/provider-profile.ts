@@ -237,6 +237,13 @@ export function validateCorpforgeRunnerGrokConfig(config: Record<string, unknown
   return bindingId;
 }
 
+type TaskConfigBackend = Parameters<typeof projectCorpforgeRunnerTaskConfig>[0];
+
+export function nativeTaskOverridesApply(backend: string, agentConfig: Record<string, unknown>): backend is TaskConfigBackend {
+  return ["cursor_cloud_api", "codex_app_server", "opencode_server"].includes(backend) || (backend === "acpx_runtime"
+    && (["claude_local", "grok_local"].includes(agentHarnessType("corpforge_runner", agentConfig)) || agentConfig.acpxAgent === "copilot"));
+}
+
 /** A task may change a Runner model (and supported effort), but not provider identity. */
 export function projectCorpforgeRunnerTaskConfig(
   backend: "codex_app_server" | "opencode_server" | "acpx_runtime" | "cursor_cloud_api",
