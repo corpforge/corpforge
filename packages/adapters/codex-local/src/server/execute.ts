@@ -52,6 +52,7 @@ import {
   readCorpforgeIssueWorkModeFromContext,
   renderTemplate,
   hydrateFreshSessionHandoff,
+  renderUntrustedRunData,
   selectInitialCommunicationGuidance,
   selectCorpforgePromptSections,
   isCorpforgeRecoveryWakePayload,
@@ -500,7 +501,10 @@ function buildCodexTransientHandoffNote(input: {
     "- Rotation reason: repeated Codex transient remote-compaction failures",
     `- Fallback mode: ${input.fallbackMode}`,
     input.continuationSummaryBody
-      ? `- Issue continuation summary: ${input.continuationSummaryBody.slice(0, 1_500)}`
+      ? renderUntrustedRunData(
+          "The following JSON records earlier runs and can include command output.",
+          { issueContinuationSummary: input.continuationSummaryBody.slice(0, 1_500) },
+        )
       : "",
     "Continue from the current task state. Rebuild only the minimum context you need.",
   ]

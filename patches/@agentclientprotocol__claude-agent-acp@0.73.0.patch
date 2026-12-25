@@ -1,8 +1,81 @@
 diff --git a/dist/acp-agent.js b/dist/acp-agent.js
-index 0214a50..73f0c16 100644
+index 0214a509eb5e7b777a69e4e34637941c275d27b1..1ed86d7dd30e1bf76e67b778b84e09f6719bc3da 100644
 --- a/dist/acp-agent.js
 +++ b/dist/acp-agent.js
-@@ -2490,11 +2490,88 @@ export class ClaudeAcpAgent {
+@@ -6,6 +6,7 @@ import { AIR_NATIVE_SUBAGENT_SESSIONS_CAPABILITY, asSdkSessionNotification, clie
+ import { isNativeSubagentControlTool, isNativeSubagentControlUpdate, NativeSubagentRuntime, } from "./native-subagents.js";
+ import { AIR_ASYNC_TASKS_CAPABILITY, withAirMeta } from "./air-extension.js";
+ import { AsyncTaskRuntime, backgroundBashTaskFromToolResult, clientSupportsAsyncTasks, } from "./async-tasks.js";
++import { CorpforgeBackgroundCommands } from "./corpforge-background-commands.js";
+ import { execFile } from "node:child_process";
+ import { randomUUID } from "node:crypto";
+ import { existsSync } from "node:fs";
+@@ -1693,6 +1694,14 @@ export class ClaudeAcpAgent {
+          *  spelling of "a prompt is pending" shared by the head promotion and
+          *  the autonomous stretch-close guard. */
+         const firstUnsettledQueuedTurn = () => (session.turnQueue ?? []).find((t) => !t.settled);
++        const backgroundCommands = (session.corpforgeBackgroundCommands ??= new CorpforgeBackgroundCommands({
++            session,
++            logger: this.logger,
++            publish: (backgroundCommand) => this.client.sessionUpdate({
++                sessionId: params.sessionId,
++                update: { sessionUpdate: "session_info_update", _meta: { corpforge: { backgroundCommand } } },
++            }),
++        }));
+         /** Whether any background subagent this turn spawned is still live —
+          *  while true, the turn's settlement stays deferred so the subagent's
+          *  output and permission requests land inside it (see
+@@ -1721,9 +1730,21 @@ export class ClaudeAcpAgent {
+         const settleDeferredIfDrained = () => {
+             const turn = session.activeTurn;
+             if (isHeldOpen(turn) && !turnAwaitingSubagents(turn)) {
++                if (backgroundCommands.tracks(turn)) {
++                    backgroundCommands.settleWhenQuiet(turn, () => {
++                        if (session.activeTurn === turn && isHeldOpen(turn) && !turnAwaitingSubagents(turn))
++                            settleActive(turn.deferredSettle);
++                    });
++                    return;
++                }
+                 settleActive(turn.deferredSettle);
+             }
+         };
++        const settleHeldCommands = () => {
++            if (backgroundCommands.tracks(session.activeTurn))
++                settleDeferredIfDrained();
++        };
++        backgroundCommands.onDrained = settleHeldCommands;
+         /** Settle the active turn with `outcome` now — unless subagents it
+          *  spawned are still live, in which case store the outcome and hold the
+          *  turn open (see Turn.deferredSettle). Every result-time settle of a
+@@ -1741,8 +1762,9 @@ export class ClaudeAcpAgent {
+             }
+             if (session.activeTurn &&
+                 !session.activeTurn.settled &&
+-                turnAwaitingSubagents(session.activeTurn)) {
++                (turnAwaitingSubagents(session.activeTurn) || backgroundCommands.tracks(session.activeTurn))) {
+                 session.activeTurn.deferredSettle = outcome;
++                void backgroundCommands.announceWaiting(session.activeTurn);
+             }
+             else {
+                 settleActive(outcome);
+@@ -1807,6 +1829,7 @@ export class ClaudeAcpAgent {
+          *  which is the canonical AIR carrier. Legacy clients keep the historical
+          *  JSON-RPC rejection path. */
+         const failActiveWithSessionFailure = async (kind, error, title) => {
++            await backgroundCommands.stopAll("turn_failed");
+             if (!supportsAirSessionFailures(this.clientCapabilities)) {
+                 failActive(error);
+                 return;
+@@ -2228,6 +2251,8 @@ export class ClaudeAcpAgent {
+                             }
+                             case "session_state_changed": {
+                                 session.lastSessionState = message.state;
++                                if (message.state !== "idle")
++                                    backgroundCommands.activity();
+                                 if (message.state === "idle") {
+                                     // A non-cancelled turn normally settled at its terminal
+                                     // `result` already (issue #773), and that result recorded an
+@@ -2490,11 +2515,88 @@ export class ClaudeAcpAgent {
                                  break;
                              }
                              case "hook_started":
@@ -93,7 +166,7 @@ index 0214a50..73f0c16 100644
                                  await asyncTasks.taskProgress({
                                      task_id: message.task_id,
                                      description: message.description,
-@@ -2503,6 +2580,7 @@ export class ClaudeAcpAgent {
+@@ -2503,6 +2605,7 @@ export class ClaudeAcpAgent {
                                      usage: message.usage,
                                  });
                                  break;
@@ -101,7 +174,12 @@ index 0214a50..73f0c16 100644
                              case "task_started":
                                  // For subagent tasks `task_id` is the subagent's agent id (the
                                  // SDK keys its task registry by agent id) and `tool_use_id` is
-@@ -2550,6 +2628,7 @@ export class ClaudeAcpAgent {
+@@ -2546,10 +2649,12 @@ export class ClaudeAcpAgent {
+                                 if (message.subagent_type && session.activeTurn && !session.activeTurn.settled) {
+                                     (session.activeTurn.spawnedTaskIds ??= new Set()).add(message.task_id);
+                                 }
++                                await backgroundCommands.taskStarted(message);
+                                 break;
                              case "task_notification":
                                  // The task settled — no further tool calls can originate
                                  // from it, so its registry entry can be dropped.
@@ -109,7 +187,16 @@ index 0214a50..73f0c16 100644
                                  await subagents.finishTask(message.task_id, message.status, sendUpdate, message.tool_use_id);
                                  await asyncTasks.taskNotification({
                                      task_id: message.task_id,
-@@ -2571,6 +2650,7 @@ export class ClaudeAcpAgent {
+@@ -2560,6 +2665,8 @@ export class ClaudeAcpAgent {
+                                 if (message.tool_use_id)
+                                     subagents.discardPending(message.tool_use_id);
+                                 session.liveBackgroundTasks.delete(message.task_id);
++                                await backgroundCommands.taskNotified(message);
++                                settleHeldCommands();
+                                 break;
+                             case "task_updated":
+                                 await asyncTasks.taskUpdated(message.task_id, message.patch);
+@@ -2571,9 +2678,12 @@ export class ClaudeAcpAgent {
                                  if (message.patch.status === "completed" ||
                                      message.patch.status === "failed" ||
                                      message.patch.status === "killed") {
@@ -117,7 +204,41 @@ index 0214a50..73f0c16 100644
                                      await subagents.finishTask(message.task_id, message.patch.status, sendUpdate);
                                      session.liveBackgroundTasks.delete(message.task_id);
                                  }
-@@ -2922,9 +3002,19 @@ export class ClaudeAcpAgent {
++                                await backgroundCommands.taskUpdated(message);
++                                settleHeldCommands();
+                                 break;
+                             case "worker_shutting_down":
+                                 // Defer until stream end. The announcement is durable and may be
+@@ -2708,6 +2818,8 @@ export class ClaudeAcpAgent {
+                                 break;
+                             case "background_tasks_changed":
+                                 await asyncTasks.backgroundTasksChanged(message.tasks);
++                                backgroundCommands.levelChanged(message.tasks);
++                                settleHeldCommands();
+                                 // A level signal: the full live background-task set on every
+                                 // membership change, with REPLACE semantics. Used only to
+                                 // reconcile `liveBackgroundTasks` — dropping (or, for
+@@ -2858,7 +2970,9 @@ export class ClaudeAcpAgent {
+                             // turn activation — so folding an autonomous result that lands
+                             // after the next turn is active (but before it settles) would leak
+                             // those tokens into that turn's PromptResponse.usage.
+-                            if (!isAutonomousResult) {
++                            const continuesHeldCommands = isAutonomousResult &&
++                                isHeldOpen(session.activeTurn) && backgroundCommands.tracks(session.activeTurn);
++                            if (!isAutonomousResult || continuesHeldCommands) {
+                                 session.accumulatedUsage.inputTokens += message.usage.input_tokens;
+                                 session.accumulatedUsage.outputTokens += message.usage.output_tokens;
+                                 session.accumulatedUsage.cachedReadTokens += message.usage.cache_read_input_tokens;
+@@ -2874,7 +2988,7 @@ export class ClaudeAcpAgent {
+                             const modelUsageReading = normalizeModelUsage(message.modelUsage);
+                             const resultModelUsage = modelUsageIncrement(modelUsageReading, session.lastModelUsageReading ?? {});
+                             session.lastModelUsageReading = modelUsageReading;
+-                            if (!isAutonomousResult) {
++                            if (!isAutonomousResult || continuesHeldCommands) {
+                                 session.accumulatedModelUsage = addModelUsage(session.accumulatedModelUsage ?? {}, resultModelUsage);
+                             }
+                             const matchingModelUsage = lastAssistantModel
+@@ -2922,9 +3036,19 @@ export class ClaudeAcpAgent {
                                              amount: message.total_cost_usd,
                                              currency: "USD",
                                          },
@@ -140,7 +261,38 @@ index 0214a50..73f0c16 100644
                                      },
                                  });
                              }
-@@ -4506,6 +4596,48 @@ export class ClaudeAcpAgent {
+@@ -2953,6 +3077,14 @@ export class ClaudeAcpAgent {
+                             // failActive a live turn (the held one, or the user's next
+                             // prompt) whose own result recorded a different outcome.
+                             if (isAutonomousResult) {
++                                if (continuesHeldCommands && isHeldOpen(session.activeTurn)) {
++                                    if (message.is_error) {
++                                        const detail = (message.subtype === "success" ? message.result : message.errors.join(", ")) || message.subtype;
++                                        await failActiveWithSessionFailure(providerFailureCategory(lastAssistantError, lastAssistantWasUsageLimit), internalErrorForClient(errorKindData(lastAssistantError), detail), lastAssistantFailureTitle ?? detail);
++                                        break;
++                                    }
++                                    session.activeTurn.deferredSettle = turnOutcome(session, session.activeTurn.deferredSettle.stopReason);
++                                }
+                                 settleDeferredIfDrained();
+                                 // With no turn in flight OR QUEUED (also after the settle
+                                 // above), the stretch holds only autonomous prose — close
+@@ -3578,6 +3710,7 @@ export class ClaudeAcpAgent {
+                             backgroundBashTask = backgroundBashTaskFromToolResult(content, message.tool_use_result, session.toolUseCache);
+                             if (backgroundBashTask)
+                                 await asyncTasks.taskBackgrounded(backgroundBashTask);
++                            await backgroundCommands.toolResult(content, backgroundBashTask);
+                         }
+                         for (const notification of toAcpNotifications(content, message.message.role, params.sessionId, session.toolUseCache, routedNotificationClient, this.logger, {
+                             clientCapabilities: this.clientCapabilities,
+@@ -3798,6 +3931,7 @@ export class ClaudeAcpAgent {
+             clearHookCallbacks(params.sessionId);
+             return;
+         }
++        await session.corpforgeBackgroundCommands?.stopAll("cancelled");
+         try {
+             await session.nativeSubagentRuntime?.finishAll("cancelled", session.nativeSubagentDeliver ??
+                 (async (notification) => this.client.sessionUpdate(asSdkSessionNotification(notification))));
+@@ -4506,6 +4640,48 @@ export class ClaudeAcpAgent {
       *  `$/cancel_request`, and our local abort race settles even if the client
       *  ignores it. A `cancelled` outcome, request rejection, and local abort all
       *  surface the same "Tool use aborted" the callers already expect. */
@@ -189,7 +341,7 @@ index 0214a50..73f0c16 100644
      async requestPermissionFromClient(params, toolName, signal, parentToolUseId, ownerSessionId = params.sessionId) {
          if (signal.aborted)
              throw new Error("Tool use aborted");
-@@ -5311,14 +5443,24 @@ export class ClaudeAcpAgent {
+@@ -5311,14 +5487,24 @@ export class ClaudeAcpAgent {
              settingSources: ["user", "project", "local"],
              ...(thinking !== undefined && { thinking }),
              ...userProvidedOptions,
@@ -215,7 +367,7 @@ index 0214a50..73f0c16 100644
                  ...mcpServers,
                  ...(fileChangeAuditSupport
                      ? { [FILE_CHANGE_AUDIT_SERVER_NAME]: fileChangeAuditSupport.mcpServer }
-@@ -5329,6 +5471,16 @@ export class ClaudeAcpAgent {
+@@ -5329,6 +5515,16 @@ export class ClaudeAcpAgent {
              allowDangerouslySkipPermissions: ALLOW_BYPASS,
              permissionMode: initialPermissionMode,
              canUseTool: this.canUseTool(sessionId),
@@ -232,8 +384,290 @@ index 0214a50..73f0c16 100644
              // Forward MCP elicitation requests onto ACP elicitation. Only attached
              // when the client advertised support, so non-supporting clients keep the
              // SDK's default (auto-decline) behavior. (AskUserQuestion is handled in
+diff --git a/dist/corpforge-background-commands.js b/dist/corpforge-background-commands.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d039f9c82e17a3f75ddd4e5a8c996520b9dfc77
+--- /dev/null
++++ b/dist/corpforge-background-commands.js
+@@ -0,0 +1,276 @@
++import { open } from "node:fs/promises";
++const DEFAULT_TIMEOUT_MS = 30 * 60_000;
++const DEFAULT_MONITOR_TIMEOUT_MS = 5 * 60_000;
++const MAX_TIMER_MS = 2_147_483_647;
++const DEADLINE_GRACE_MS = 60_000;
++const QUIET_MS = 5_000;
++const STOP_WAIT_MS = 5_000;
++const TAIL_BYTES = 16_384;
++const MAX_COMMAND_CHARS = 4_000;
++const COMMAND_TOOLS = new Set(["Bash", "PowerShell", "Monitor"]);
++const OUTPUT_FILE = /background (?:with ID: |\(ID: )([\w-]+)\)?\. Output is being written to: (.+?\.output)\b/;
++function outputFileFromContent(content, toolUses) {
++    if (!Array.isArray(content))
++        return undefined;
++    for (const block of content) {
++        if (block?.type !== "tool_result" || !COMMAND_TOOLS.has(toolUses[block.tool_use_id]?.name))
++            continue;
++        const text = typeof block.content === "string" ? block.content
++            : Array.isArray(block.content) ? block.content.map((part) => part?.text ?? "").join("\n") : "";
++        const match = OUTPUT_FILE.exec(text);
++        if (match)
++            return { taskId: match[1], outputFilePath: match[2], toolCallId: block.tool_use_id };
++    }
++    return undefined;
++}
++const positive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
++export function backgroundCommandTimeoutMs(toolName, input, maxTimeoutMs) {
++    if (toolName === "Monitor")
++        return Math.min(MAX_TIMER_MS, positive(input.timeout_ms) ?? DEFAULT_MONITOR_TIMEOUT_MS);
++    const declared = input.run_in_background === true ? positive(input.timeout) : undefined;
++    return declared ? Math.min(declared, positive(maxTimeoutMs) ?? MAX_TIMER_MS) : DEFAULT_TIMEOUT_MS;
++}
++async function readTail(filePath) {
++    if (!filePath)
++        return undefined;
++    let file;
++    try {
++        file = await open(filePath, "r");
++        const { size } = await file.stat();
++        const length = Math.min(size, TAIL_BYTES);
++        const { buffer, bytesRead } = await file.read(Buffer.alloc(length), 0, length, size - length);
++        return buffer.subarray(0, bytesRead).toString("utf8").replace(/^\ufffd+/, "");
++    }
++    catch {
++        return undefined;
++    }
++    finally {
++        await file?.close().catch(() => { });
++    }
++}
++export class CorpforgeBackgroundCommands {
++    constructor({ session, publish, logger, enabled = process.env.CORPFORGE_ACP_HOLD_BACKGROUND_COMMANDS === "1", quietMs = QUIET_MS }) {
++        this.session = session;
++        this.publish = publish;
++        this.logger = logger;
++        this.enabled = enabled;
++        this.quietMs = quietMs;
++        this.commands = new Map();
++        this.foreground = new Map();
++        this.watchers = new Set();
++        this.turns = new WeakSet();
++    }
++    tracks(turn) {
++        return this.enabled && turn != null && this.turns.has(turn);
++    }
++    hasLive(turn) {
++        return [...this.commands.values()].some((command) => command.turn === turn && !command.endedStatus);
++    }
++    async send(command, state, extra = {}) {
++        try {
++            await this.publish({
++                id: command.id,
++                state,
++                command: command.text.slice(0, MAX_COMMAND_CHARS),
++                elapsedMs: Math.max(0, Date.now() - command.startedAt),
++                remainingMs: Math.max(0, command.deadlineAt - Date.now()),
++                ...(command.outputFile ? { outputFile: command.outputFile } : {}),
++                ...extra,
++            });
++        }
++        catch (error) {
++            this.logger.error("Failed to publish background command state", error);
++        }
++    }
++    async register(id, toolUse, description, outputFile) {
++        const input = toolUse?.input ?? {};
++        if (input.persistent === true) {
++            this.watchers.add(id);
++            return;
++        }
++        const startedAt = Date.now();
++        const turn = this.session.activeTurn && !this.session.activeTurn.settled ? this.session.activeTurn : null;
++        const command = {
++            id,
++            turn,
++            text: typeof input.command === "string" && input.command ? input.command : description ?? id,
++            description,
++            startedAt,
++            deadlineAt: startedAt + backgroundCommandTimeoutMs(toolUse?.name, input, Number(process.env.BASH_MAX_TIMEOUT_MS)),
++            outputFile,
++        };
++        this.commands.set(id, command);
++        if (turn)
++            this.turns.add(turn);
++        this.armDeadline(command);
++        await this.send(command, "running");
++    }
++    armDeadline(command) {
++        const remaining = command.deadlineAt + DEADLINE_GRACE_MS - Date.now();
++        command.timer = setTimeout(() => {
++            if (command.deadlineAt + DEADLINE_GRACE_MS > Date.now())
++                this.armDeadline(command);
++            else
++                void this.stop([command], "time_limit").then(() => this.onDrained?.());
++        }, Math.min(MAX_TIMER_MS, Math.max(0, remaining)));
++        command.timer.unref?.();
++    }
++    remove(command) {
++        clearTimeout(command.timer);
++        this.commands.delete(command.id);
++    }
++    async taskStarted(message) {
++        if (!this.enabled || message.subagent_type)
++            return;
++        const toolUse = this.session.toolUseCache[message.tool_use_id];
++        if (toolUse ? !COMMAND_TOOLS.has(toolUse.name) : message.task_type !== "local_bash")
++            return;
++        this.activity();
++        if (message.ambient === true)
++            this.watchers.add(message.task_id);
++        else if (message.is_backgrounded === false)
++            this.foreground.set(message.task_id, { toolUse, description: message.description });
++        else if (!this.commands.has(message.task_id))
++            await this.register(message.task_id, toolUse, message.description);
++    }
++    async toolResult(content, bashTask) {
++        if (!this.enabled)
++            return;
++        const task = bashTask ?? outputFileFromContent(content, this.session.toolUseCache);
++        if (!task || this.watchers.has(task.taskId))
++            return;
++        const command = this.commands.get(task.taskId);
++        if (!command) {
++            const known = this.foreground.get(task.taskId);
++            this.foreground.delete(task.taskId);
++            await this.register(task.taskId, known?.toolUse ?? this.session.toolUseCache[task.toolCallId], known?.description ?? task.description, task.outputFilePath);
++        }
++        else if (task.outputFilePath && !command.outputFile) {
++            command.outputFile = task.outputFilePath;
++            await this.send(command, "running");
++        }
++    }
++    async taskUpdated(message) {
++        if (!this.enabled)
++            return;
++        const { status, is_backgrounded: isBackgrounded } = message.patch;
++        const ended = status === "completed" || status === "failed" || status === "killed";
++        const known = this.foreground.get(message.task_id);
++        if (known && (ended || isBackgrounded === true))
++            this.foreground.delete(message.task_id);
++        if (known && isBackgrounded === true && !ended)
++            await this.register(message.task_id, known.toolUse, known.description);
++        if (!ended)
++            return;
++        this.watchers.delete(message.task_id);
++        const command = this.commands.get(message.task_id);
++        if (command)
++            command.endedStatus ??= status;
++    }
++    async taskNotified(message) {
++        this.watchers.delete(message.task_id);
++        this.foreground.delete(message.task_id);
++        const command = this.commands.get(message.task_id);
++        if (!command)
++            return;
++        command.outputFile = message.output_file || command.outputFile;
++        await this.finish(command, message.status, message.summary);
++    }
++    levelChanged(tasks) {
++        const live = new Map(tasks.map((task) => [task.task_id, task]));
++        for (const command of [...this.commands.values()]) {
++            if (live.get(command.id)?.ambient === true) {
++                this.remove(command);
++                this.watchers.add(command.id);
++            }
++            else if (live.has(command.id))
++                command.seenLive = true;
++            else if (command.seenLive)
++                command.endedStatus ??= "unknown";
++        }
++    }
++    async finish(command, status, summary) {
++        this.remove(command);
++        if (status !== "stopped" && status !== "killed") {
++            await this.send(command, "finished");
++            return;
++        }
++        const expired = Date.now() >= command.deadlineAt || /background time limit/i.test(summary ?? "");
++        const stoppedByAgent = !expired && (summary === undefined || summary === command.description || summary === command.text);
++        if (stoppedByAgent)
++            await this.send(command, "finished");
++        else
++            await this.send(command, "stopped", {
++                stopCause: expired ? "time_limit" : "provider",
++                outputTail: await readTail(command.outputFile),
++            });
++    }
++    async announceWaiting(turn) {
++        for (const command of this.commands.values()) {
++            if (command.turn !== turn || command.endedStatus || command.announced)
++                continue;
++            command.announced = true;
++            await this.send(command, "waiting");
++        }
++    }
++    activity() {
++        clearTimeout(this.quietTimer);
++        this.quietTimer = undefined;
++    }
++    settleWhenQuiet(turn, settle) {
++        const quiet = () => !this.hasLive(turn) &&
++            (this.session.lastSessionState === undefined || this.session.lastSessionState === "idle");
++        if (this.hasLive(turn)) {
++            void this.announceWaiting(turn);
++            return;
++        }
++        if (!quiet() || this.quietTimer)
++            return;
++        this.quietTimer = setTimeout(async () => {
++            this.quietTimer = undefined;
++            if (!quiet())
++                return;
++            for (const command of [...this.commands.values()])
++                if (command.turn === turn)
++                    await this.finish(command, command.endedStatus);
++            if (quiet())
++                settle();
++        }, this.quietMs);
++    }
++    async stop(commands, stopCause) {
++        await Promise.all(commands.map(async (command) => {
++            this.remove(command);
++            await this.send(command, "stopped", { stopCause, outputTail: await readTail(command.outputFile) });
++            await this.stopTask(command.id);
++        }));
++    }
++    async stopTask(id) {
++        let timer;
++        const expired = new Promise((_, reject) => {
++            timer = setTimeout(() => reject(new Error("Timed out")), STOP_WAIT_MS);
++        });
++        try {
++            await Promise.race([this.session.query.stopTask(id), expired]);
++        }
++        catch (error) {
++            this.logger.error(`Failed to stop background command ${id}`, error);
++        }
++        finally {
++            clearTimeout(timer);
++        }
++    }
++    async stopAll(stopCause) {
++        if (!this.enabled)
++            return;
++        this.activity();
++        const commands = [...this.commands.values()];
++        const live = commands.filter((command) => !command.endedStatus);
++        const ended = commands.filter((command) => command.endedStatus);
++        const watchers = [...this.watchers];
++        this.watchers.clear();
++        const work = Promise.all([this.stopping, this.stop(live, stopCause),
++            ...ended.map((command) => this.finish(command, command.endedStatus)), ...watchers.map((id) => this.stopTask(id))]);
++        this.stopping = work;
++        await work;
++    }
++}
 diff --git a/dist/settings.js b/dist/settings.js
-index fff1f03..2d98307 100644
+index fff1f038c7233faac01575765b16ca47d52cf3e6..2d98307133ee2b3ac39589a5aabad56a7b99db4f 100644
 --- a/dist/settings.js
 +++ b/dist/settings.js
 @@ -88,6 +88,12 @@ export class SettingsManager {
