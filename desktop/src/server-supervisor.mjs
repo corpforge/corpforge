@@ -1,6 +1,7 @@
 import { fork, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import { classifyServerFailure } from "./restart-policy.mjs";
 
 const WILDCARD_HOSTS = new Set(["", "0.0.0.0", "::", "[::]", "localhost"]);
 
@@ -51,6 +52,8 @@ export const STARTUP_STALLED = "STARTUP_STALLED";
 
 // The host's heartbeat pipe: stdio slot 4, after stdin, stdout, stderr and IPC.
 const HEARTBEAT_FD = 4;
+const STDERR_TAIL_CHARS = 4000;
+const OUTPUT_DRAIN_MS = 1000;
 
 const PHASE_DESCRIPTIONS = {
   loading: "loading its code",
@@ -74,6 +77,7 @@ export function createServerSupervisor({
   hostScript,
   onLog = () => {},
   onProgress = () => {},
+  onDatabaseStatus = () => {},
   onUnexpectedExit = () => {},
   forkImpl = fork,
   fetchImpl = fetch,
@@ -86,11 +90,32 @@ export function createServerSupervisor({
   let child = null;
   let exited = null;
   let stopRequested = false;
+  let stderrTail = "";
+  let databaseStatus = null;
+
+  function failureCause(failure) {
+    return classifyServerFailure({
+      ...failure,
+      stderr: stderrTail,
+      databaseWaiting: databaseStatus?.state === "waiting_for_memory",
+      databaseError: databaseStatus?.state === "failed" ? databaseStatus.message : null,
+    });
+  }
 
   async function start() {
+    try {
+      return await launch();
+    } catch (error) {
+      error.failureCause ??= failureCause({ errorCode: error.code, message: error.message });
+      throw error;
+    }
+  }
+
+  async function launch() {
     if (await probeServer(config.expectedUrl, { fetchImpl })) {
       return { url: config.expectedUrl, owned: false, ui: await probeUi(config.expectedUrl, { fetchImpl }) };
     }
+    if (stopRequested) throw new Error("The server was stopped before it was launched.");
     if (!config.serverMode) {
       throw new Error(
         `No CorpForge server found under ${config.repoRoot}. Install dependencies there or set CORPFORGE_DESKTOP_REPO_ROOT.`,
@@ -121,7 +146,10 @@ export function createServerSupervisor({
       onLog(chunk.toString());
     };
     child.stdout?.on("data", handleOutput);
-    child.stderr?.on("data", handleOutput);
+    child.stderr?.on("data", (chunk) => {
+      stderrTail = (stderrTail + chunk.toString()).slice(-STDERR_TAIL_CHARS);
+      handleOutput(chunk);
+    });
     let heartbeatBuffer = "";
     child.stdio?.[HEARTBEAT_FD]?.on("data", (chunk) => {
       const lines = (heartbeatBuffer + chunk.toString()).split("\n");
@@ -135,6 +163,13 @@ export function createServerSupervisor({
       }
     });
     exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve({ code, signal })));
+    const closed = new Promise((resolve) => child.once("close", resolve));
+    const drained = exited.then(async (status) => {
+      let timer;
+      await Promise.race([closed, new Promise((resolve) => { timer = setTimeout(resolve, OUTPUT_DRAIN_MS); })]);
+      clearTimeout(timer);
+      return status;
+    });
 
     const ready = new Promise((resolve, reject) => {
       let phase = null;
@@ -178,7 +213,9 @@ export function createServerSupervisor({
       armStallTimer();
 
       child.once("error", (error) => {
-        fail(new Error(`Could not launch Node (${config.nodePath}): ${error.message}`));
+        const failure = new Error(`Could not launch Node (${config.nodePath}): ${error.message}`);
+        failure.code = error.code;
+        fail(failure);
       });
       child.on("message", (message) => {
         if (message?.type === "ready") {
@@ -187,22 +224,36 @@ export function createServerSupervisor({
           // Vite middleware when no built UI exists.
           resolve({ url: localUrlFor(message.host, message.listenPort), owned: true, ui: true });
         } else if (message?.type === "error") {
-          fail(new Error(message.message));
+          const failure = new Error(message.message);
+          failure.code = message.code;
+          fail(failure);
+        } else if (message?.type === "database") {
+          databaseStatus = message.status;
+          if (!stopRequested) onDatabaseStatus(databaseStatus);
         } else if (message?.type === "progress" && message.phase !== phase) {
           phase = message.phase;
           noteProgress();
           onProgress({ phase });
         }
       });
-      void exited.then(({ code, signal }) => {
-        fail(new Error(`The server process exited during startup (code ${code ?? "none"}, signal ${signal ?? "none"}).`));
+      void drained.then(({ code, signal }) => {
+        const failure = new Error(
+          `The server process exited during startup (code ${code ?? "none"}, signal ${signal ?? "none"}).`,
+        );
+        failure.failureCause = failureCause({ exitCode: code });
+        fail(failure);
       });
     });
 
     try {
       const result = await ready;
-      void exited.then((status) => {
-        if (!stopRequested) onUnexpectedExit(status);
+      void drained.then((status) => {
+        if (stopRequested) return;
+        onUnexpectedExit({
+          ...status,
+          cause: failureCause({ exitCode: status.code }),
+          databaseError: databaseStatus?.state === "failed" ? databaseStatus.message : null,
+        });
       });
       return result;
     } catch (error) {
@@ -212,8 +263,8 @@ export function createServerSupervisor({
   }
 
   async function stop({ kill = false } = {}) {
-    if (!child || !exited) return;
     stopRequested = true;
+    if (!child || !exited) return;
     const running = child;
     if (running.exitCode === null && running.signalCode === null) {
       if (running.connected && !kill) running.send({ type: "shutdown" });

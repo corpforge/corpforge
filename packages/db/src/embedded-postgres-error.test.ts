@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createEmbeddedPostgresLogBuffer, formatEmbeddedPostgresError } from "./embedded-postgres-error.js";
+import {
+  classifyEmbeddedPostgresFailure,
+  createEmbeddedPostgresLogBuffer,
+  EMBEDDED_POSTGRES_OUT_OF_MEMORY,
+  formatEmbeddedPostgresError,
+} from "./embedded-postgres-error.js";
 
 describe("formatEmbeddedPostgresError", () => {
   it("identifies semaphore exhaustion without recommending SQL lock changes", () => {
@@ -33,5 +38,49 @@ describe("formatEmbeddedPostgresError", () => {
     buffer.append("line three");
 
     expect(buffer.getRecentLogs()).toEqual(["line two", "line three"]);
+  });
+});
+
+describe("classifyEmbeddedPostgresFailure", () => {
+  it.each([
+    ["Windows commit limit", ["FATAL:  could not create shared memory segment: error code 1455", "DETAIL:  Failed system call was CreateFileMapping(size=151388160, name=Global\\PostgreSQL:D:/db)."]],
+    ["Windows out of memory", ["FATAL:  out of memory", "DETAIL:  Failed on request of size 8192 in memory context \"TopMemoryContext\"."]],
+    ["Windows fork", ["LOG:  CreateProcess() call failed: Not enough space (error code 1455)", "LOG:  could not fork \"startup\" process: Not enough space"]],
+    ["localized system text with a stable code", ["LOG:  CreateProcess() call failed: El archivo de paginación es demasiado pequeño (error code 1455)"]],
+    ["reserved region", ["LOG:  could not reserve shared memory region (addr=0000000000A40000) for child 0000000000000C38: error code 8"]],
+    ["Linux fork", ["LOG:  could not fork new process for connection: Cannot allocate memory"]],
+    ["Linux shared memory", ["FATAL:  could not map anonymous shared memory: Cannot allocate memory", "HINT:  This error usually means that PostgreSQL's request for a shared memory segment exceeded available memory."]],
+    ["timestamped lines", ["2026-12-24 02:26:56.120 CET [4120] FATAL:  out of memory"]],
+    ["memory failure behind rejected clients", ["LOG:  could not fork \"checkpointer\" process: No error", "FATAL:  the database system is starting up"]],
+  ])("recognizes %s", (_name, logs) => {
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs })).toBe("out_of_memory");
+  });
+
+  it.each([
+    ["damaged data", ["LOG:  invalid primary checkpoint record", "PANIC:  could not locate a valid checkpoint record at 0/1A2B3C8"]],
+    ["damaged data after a memory warning", ["LOG:  could not fork \"io worker\" process: No error", "PANIC:  could not locate a valid checkpoint record at 0/1A2B3C8"]],
+    ["an orphan block", ["FATAL:  pre-existing shared memory block is still in use", "HINT:  Check if there are any old server processes still running, and terminate them."]],
+    ["a blocked child process", ["LOG:  CreateProcess() call failed: Permission denied (error code 5)", "LOG:  could not fork \"startup\" process: Permission denied"]],
+    ["a full disk", ["FATAL:  could not write lock file \"postmaster.pid\": No space left on device"]],
+    ["quoted user text", ["FATAL:  invalid value for parameter \"application_name\": \"out of memory\""]],
+  ])("does not take %s for a memory failure", (_name, logs) => {
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs })).toBe("other");
+  });
+
+  it("uses the error and exit code when PostgreSQL wrote nothing", () => {
+    const spawnError = (code: string) => Object.assign(new Error(`spawn ${code}`), { code, syscall: "spawn postgres.exe" });
+    expect(classifyEmbeddedPostgresFailure({ error: spawnError("ENOMEM"), logs: [] })).toBe("out_of_memory");
+    expect(classifyEmbeddedPostgresFailure({ error: spawnError("UNKNOWN"), logs: [] })).toBe("unclear");
+    expect(classifyEmbeddedPostgresFailure({ error: spawnError("ENOENT"), logs: [] })).toBe("other");
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs: [], exitCode: 0xc000012d })).toBe("out_of_memory");
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs: [], exitCode: 0xc0000142 })).toBe("unclear");
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs: ["LOG:  starting PostgreSQL 18.1"], exitCode: 1 })).toBe("unclear");
+    expect(classifyEmbeddedPostgresFailure({ error: new Error("Refusing embedded PostgreSQL recovery"), logs: [] })).toBe("other");
+  });
+
+  it("marks a formatted memory error with a stable code", () => {
+    const format = (line: string) => formatEmbeddedPostgresError(undefined, { fallbackMessage: "start failed", recentLogs: [line] });
+    expect(format("FATAL:  out of memory")).toMatchObject({ code: EMBEDDED_POSTGRES_OUT_OF_MEMORY });
+    expect(format("PANIC:  could not locate a valid checkpoint record")).not.toHaveProperty("code");
   });
 });

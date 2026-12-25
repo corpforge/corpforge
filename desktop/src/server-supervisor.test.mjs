@@ -146,7 +146,7 @@ test("reports an exit that happens after startup, but not a requested stop", asy
   });
   await crashing.start();
   await new Promise((resolve) => setTimeout(resolve, 1000));
-  assert.deepEqual(exits, [{ code: 3, signal: null }]);
+  assert.deepEqual(exits, [{ code: 3, signal: null, cause: "unclear", databaseError: null }]);
 
   const stopped = createServerSupervisor({
     config: configFor("ready"),
@@ -223,4 +223,62 @@ test("gives up at the overall limit even while the host keeps logging", async ()
     assert.match(error.message, /did not become ready within 1s/);
     return true;
   });
+});
+
+test("reports the cause of an exit from the last database status", async () => {
+  const exitOf = async (mode) => {
+    const statuses = [];
+    const exit = await new Promise((resolve, reject) => {
+      createServerSupervisor({
+        config: configFor(mode),
+        hostScript: fakeHost,
+        onDatabaseStatus: (status) => statuses.push(status.state),
+        onUnexpectedExit: resolve,
+      }).start().catch(reject);
+    });
+    return { ...exit, statuses };
+  };
+  assert.deepEqual(await exitOf("exit-zero-after-ready"), {
+    code: 0, signal: null, cause: "unclear", databaseError: null, statuses: [],
+  });
+  assert.deepEqual(await exitOf("database-waiting"), {
+    code: 1, signal: null, cause: "memory", databaseError: null, statuses: ["waiting_for_memory"],
+  });
+  assert.deepEqual(await exitOf("database-recovered"), {
+    code: 1, signal: null, cause: "unclear", databaseError: null, statuses: ["waiting_for_memory", "recovered"],
+  });
+  assert.deepEqual(await exitOf("database-failed"), {
+    code: 1, signal: null, cause: "other", databaseError: "damaged data", statuses: ["waiting_for_memory", "failed"],
+  });
+});
+
+test("reports the cause of a failed start", async () => {
+  const causeOf = async (mode, overrides = {}) => {
+    const supervisor = createServerSupervisor({ config: configFor(mode), hostScript: fakeHost, ...overrides });
+    return supervisor.start().then(() => assert.fail("must not start"), (error) => error.failureCause);
+  };
+  assert.equal(await causeOf("error"), "other");
+  assert.equal(await causeOf("error-memory"), "memory");
+  assert.equal(await causeOf("crash"), "unclear");
+  const failingFork = (code) => () => {
+    throw Object.assign(new Error(`spawn ${code}`), { code });
+  };
+  assert.equal(await causeOf("ready", { forkImpl: failingFork("ENOMEM") }), "memory");
+  assert.equal(await causeOf("ready", { forkImpl: failingFork("UNKNOWN") }), "unclear");
+});
+
+test("does not launch a server when it is stopped while it looks for a running one", async () => {
+  let answer;
+  const supervisor = createServerSupervisor({
+    config: configFor("ready"),
+    hostScript: fakeHost,
+    fetchImpl: () => new Promise((_, reject) => {
+      answer = () => reject(new Error("ECONNREFUSED"));
+    }),
+    forkImpl: () => assert.fail("must not spawn"),
+  });
+  const starting = supervisor.start();
+  await supervisor.stop();
+  answer();
+  await assert.rejects(starting, /stopped before it was launched/);
 });

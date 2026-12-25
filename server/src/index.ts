@@ -118,6 +118,7 @@ import {
   getPostgresDataDirectory,
   inspectMigrations,
   applyPendingMigrations,
+  classifyEmbeddedPostgresFailure,
   createEmbeddedPostgresLogBuffer,
   prepareEmbeddedPostgresNativeRuntime,
   reconcilePendingMigrationHistory,
@@ -265,6 +266,15 @@ export interface StartedServer {
   shutdown: (signal?: "SIGINT" | "SIGTERM") => Promise<void>;
 }
 
+export type EmbeddedDatabaseStatus =
+  | { state: "waiting_for_memory"; attempt: number; nextAttemptAt: number }
+  | { state: "recovered" }
+  | { state: "failed"; message: string };
+
+export interface StartServerOptions {
+  onDatabaseStatus?: (status: EmbeddedDatabaseStatus) => void;
+}
+
 // Set by the boot sequence once the primary pool exists. A boot that fails
 // after that point (a bootstrap query that throws, for example) must end the
 // pool before the caller exits: the driver keeps idle connections open until
@@ -295,10 +305,10 @@ function initializeRuntimeConfigConsumers(config: ReturnType<typeof loadConfig>)
   }
 }
 
-export async function startServer(): Promise<StartedServer> {
+export async function startServer(options: StartServerOptions = {}): Promise<StartedServer> {
   const startupDatabase: StartupDatabaseTeardown = { close: null };
   try {
-    return await startServerWithDatabaseTeardown(startupDatabase);
+    return await startServerWithDatabaseTeardown(startupDatabase, options);
   } catch (error) {
     if (startupDatabase.close) {
       await startupDatabase.close().catch((closeError) => {
@@ -311,6 +321,7 @@ export async function startServer(): Promise<StartedServer> {
 
 async function startServerWithDatabaseTeardown(
   startupDatabase: StartupDatabaseTeardown,
+  options: StartServerOptions,
 ): Promise<StartedServer> {
   setStartupRecoveryPhase("starting");
   warnIfUnsupportedNodeVersion(process.versions.node, (message) => logger.warn(message));
@@ -555,10 +566,10 @@ async function startServerWithDatabaseTeardown(
     const dataDir = resolve(config.embeddedPostgresDataDir);
     const configuredPort = config.embeddedPostgresPort;
     let port = configuredPort;
-    const logBuffer = createEmbeddedPostgresLogBuffer(120);
+    let logBuffer = createEmbeddedPostgresLogBuffer(120);
     const verboseEmbeddedPostgresLogs = process.env.CORPFORGE_EMBEDDED_POSTGRES_VERBOSE === "true";
-    const appendEmbeddedPostgresLog = (message: unknown) => {
-      logBuffer.append(message);
+    const appendEmbeddedPostgresLog = (buffer: typeof logBuffer, message: unknown) => {
+      buffer.append(message);
       if (!verboseEmbeddedPostgresLogs) {
         return;
       }
@@ -645,16 +656,20 @@ async function startServerWithDatabaseTeardown(
         }
         port = detectedPort;
         logger.info(`Using embedded PostgreSQL because no DATABASE_URL set (dataDir=${dataDir}, port=${port})`);
-        const createEmbeddedPostgres = () => new EmbeddedPostgres({
-          databaseDir: dataDir,
-          user: "corpforge",
-          password: "corpforge",
-          port,
-          persistent: true,
-          initdbFlags: ["--encoding=UTF8", "--locale=C", "--lc-messages=C"],
-          onLog: appendEmbeddedPostgresLog,
-          onError: appendEmbeddedPostgresLog,
-        });
+        const createEmbeddedPostgres = () => {
+          const buffer = createEmbeddedPostgresLogBuffer(120);
+          logBuffer = buffer;
+          return Object.assign(new EmbeddedPostgres({
+            databaseDir: dataDir,
+            user: "corpforge",
+            password: "corpforge",
+            port,
+            persistent: true,
+            initdbFlags: ["--encoding=UTF8", "--locale=C", "--lc-messages=C"],
+            onLog: (message) => appendEmbeddedPostgresLog(buffer, message),
+            onError: (message) => appendEmbeddedPostgresLog(buffer, message),
+          }), { recentLogs: () => buffer.getRecentLogs() });
+        };
         embeddedPostgres = createEmbeddedPostgres();
 
         if (!clusterAlreadyInitialized) {
@@ -688,6 +703,7 @@ async function startServerWithDatabaseTeardown(
         embeddedPostgresSupervisor = createEmbeddedPostgresSupervisor({
           initialInstance: embeddedPostgres,
           createInstance: createEmbeddedPostgres,
+          classifyFailure: classifyEmbeddedPostgresFailure,
           beforeRestart: () => {
             const runningPostgresPid = getRunningPid();
             if (runningPostgresPid) {
@@ -703,15 +719,27 @@ async function startServerWithDatabaseTeardown(
             { err, attempt, recentLogs: logBuffer.getRecentLogs() },
             "Embedded PostgreSQL recovery attempt failed",
           ),
-          onRestarted: (attempt) => logger.info(
-            { attempt, port },
-            "Embedded PostgreSQL recovered after unexpected exit",
-          ),
+          onWaitingForMemory: ({ attempt, delayMs, nextAttemptAt }) => {
+            logger.warn({ attempt, delayMs }, "Embedded PostgreSQL is waiting for free memory");
+            options.onDatabaseStatus?.({ state: "waiting_for_memory", attempt, nextAttemptAt });
+          },
+          onRestarted: (attempt) => {
+            logger.info({ attempt, port }, "Embedded PostgreSQL recovered after unexpected exit");
+            options.onDatabaseStatus?.({ state: "recovered" });
+          },
           onRecoveryExhausted: (err) => {
+            const recentLogs = logBuffer.getRecentLogs();
             logger.fatal(
-              { err, recentLogs: logBuffer.getRecentLogs() },
+              { err, recentLogs },
               "Embedded PostgreSQL recovery exhausted; stopping the unhealthy server",
             );
+            options.onDatabaseStatus?.({
+              state: "failed",
+              message: formatEmbeddedPostgresError(err, {
+                fallbackMessage: `Failed to restart embedded PostgreSQL on port ${port}`,
+                recentLogs,
+              }).message,
+            });
             process.kill(process.pid, "SIGTERM");
           },
         });
