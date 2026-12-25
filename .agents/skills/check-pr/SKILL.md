@@ -78,7 +78,7 @@ gh api "repos/$OWNER_REPO/pulls/<PR_NUMBER>/comments"
 gh api --paginate "repos/$OWNER_REPO/issues/<PR_NUMBER>/comments?per_page=100"
 ```
 
-GitHub PRs are also issues, so general PR comments live on the issue comments endpoint. CodeRabbit edits a single general PR comment on each review cycle. Always inspect the latest CodeRabbit-authored general comment by `updated_at` before concluding that the PR is clear.
+GitHub PRs are also issues, so general PR comments live on the issue comments endpoint. CodeRabbit edits a single general PR comment on each review cycle. Inspect every CodeRabbit-authored general comment, because a short command reply can be newer than the summary that holds the findings, before concluding that the PR is clear.
 
 **GitLab:**
 ```bash
@@ -112,7 +112,7 @@ Key Perforce CL fields:
 
 ### 3. Wait for pending checks
 
-Before analyzing, ensure all status checks have completed. If any checks are `PENDING` or `IN_PROGRESS` (GitHub) / `running` or `pending` (GitLab), poll every 30 seconds until all checks reach a terminal state.
+Before analyzing, ensure all status checks except CodeRabbit have completed. CodeRabbit has its own time limit in step 4, so leave its check out of this poll. If any checks are `PENDING` or `IN_PROGRESS` (GitHub) / `running` or `pending` (GitLab), poll every 30 seconds until all checks reach a terminal state.
 
 **GitHub:** poll `statusCheckRollup` from `gh pr view`.
 
@@ -142,7 +142,7 @@ gh api --paginate "repos/$OWNER_REPO/pulls/<PR_NUMBER>/reviews?per_page=100" \
 - **No response, a rate limit, or a failed review:** report it and continue. A missing CodeRabbit review does not block the PR.
 - **Completed review:** a `success` conclusion means that the review ran, not that it found nothing. Read the inline comments, the review body, and the summary comment. Every finding must be fixed or answered before the PR is ready.
 
-For GitLab, apply the same steps to the MR's current head SHA and its discussions. For Perforce, use the review tied to the CL's current shelf.
+For GitLab, check the MR's current head SHA and its CodeRabbit discussions. Do not treat a passing status as proof that a review ran: read the status description and report what it says. For Perforce, use the review tied to the CL's current shelf.
 
 ### 5. Analyze the PR/MR
 

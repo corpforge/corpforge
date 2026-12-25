@@ -37,8 +37,7 @@ work belongs to the harness, and user-facing detail must support an outcome or a
 real decision. This applies to orchestration as well as UI.
 
 See the [CodeRabbit configuration reference](https://docs.coderabbit.ai/reference/configuration)
-for the file format. `.greptile/` remains from the earlier Greptile setup and is
-not used.
+for the file format.
 
 Background execution is covered by
 [`sleep-aware-background-work.mdc`](sleep-aware-background-work.mdc): new or

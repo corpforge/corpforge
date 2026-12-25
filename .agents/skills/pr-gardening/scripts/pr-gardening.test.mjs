@@ -10,7 +10,7 @@ import {
   resolveAuthorAllowlist,
   summarizePullRequestBody,
 } from "./lib.mjs";
-import { renderReport } from "./render-report.mjs";
+import { codeRabbitLabel, renderReport } from "./render-report.mjs";
 
 test("extracts only pull requests from the requested repository", () => {
   assert.equal(extractPullRequestNumber("https://github.com/corpforge/corpforge/pull/9507", "corpforge/corpforge"), 9507);
@@ -232,12 +232,21 @@ test("CodeRabbit is assessed apart from CI and a skipped run is not a review", (
   const checks = assessChecks([
     { __typename: "CheckRun", name: "CodeRabbit", status: "IN_PROGRESS", conclusion: null },
     { __typename: "CheckRun", name: "build", status: "COMPLETED", conclusion: "SUCCESS" },
+    { __typename: "CheckRun", name: "CodeRabbit config lint", status: "COMPLETED", conclusion: "FAILURE" },
   ]);
-  assert.deepEqual(checks.checks.map((check) => check.name), ["build"]);
+  assert.deepEqual(checks.checks.map((check) => check.name), ["build", "CodeRabbit config lint"]);
+  assert.equal(checks.failing.length, 1);
   assert.equal(checks.pending.length, 0);
   assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "skipped" }]).present, false);
   assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "success" }]).clean, true);
   assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "failure" }]).clean, false);
+});
+
+test("the report separates failed, pending, and missing CodeRabbit reviews", () => {
+  assert.equal(codeRabbitLabel({ present: true, pending: false, clean: true }), "reviewed");
+  assert.equal(codeRabbitLabel({ present: true, pending: true, clean: false }), "not completed");
+  assert.equal(codeRabbitLabel({ present: true, pending: false, clean: false }), "failed");
+  assert.equal(codeRabbitLabel({ present: false, pending: false, clean: false }), "missing");
 });
 
 test("unresolved nullable mergeability is reported instead of crashing", () => {

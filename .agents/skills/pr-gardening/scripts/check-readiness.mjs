@@ -12,7 +12,7 @@ import {
   writeJson,
 } from "./lib.mjs";
 
-const CODERABBIT_CHECK = /coderabbit/i;
+const CODERABBIT_CHECK = /^coderabbit$/i;
 
 export function assessChecks(contexts) {
   const checks = contexts.map(normalizeCheck).filter((check) => !CODERABBIT_CHECK.test(check.name));

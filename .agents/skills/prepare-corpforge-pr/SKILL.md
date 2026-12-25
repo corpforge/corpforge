@@ -70,7 +70,8 @@ each one).
 * Then run the **/prcheckloop** company skill and address any verification /
   CI failures you can.
 * Do not stop until every CodeRabbit finding is fixed or answered, all tests
-  pass, all verification checks pass, and there are no merge conflicts.
+  pass, all CI checks pass, and there are no merge conflicts. The `CodeRabbit`
+  check is not a CI check: report its state separately.
 
 ## 6. Report back and hand off
 
