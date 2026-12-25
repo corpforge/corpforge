@@ -80,7 +80,7 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", "2048,3072");
     onTestFinished(() => { vi.stubEnv("CORPFORGE_WINDOWS_MEMORY_LIMIT_MB", undefined); });
     const { context } = await execute(await seed(), {});
-    const note = "one process can use up to 2.0 GB, and all processes of this run together up to 3.0 GB";
+    const note = "Memory limit configured on this computer: 2.0 GB for one process and 3.0 GB for the processes of a run.";
     for (const key of ["corpforgeTaskMarkdown", "corpforgeTaskMarkdownAssignment", "corpforgeTaskMarkdownCompact", "corpforgeTaskMarkdownAssignmentCompact"]) {
       expect(String(context[key]).split(note)).toHaveLength(process.platform === "win32" ? 2 : 1);
     }

@@ -62,6 +62,8 @@ function fakeHelper(body: string) {
   `], { stdio: ["pipe", "pipe", "pipe"] }) as ChildProcessWithoutNullStreams;
 }
 
+const runNotices = (notify: (notice: MemoryLimitNotice) => void) => ({ notify, reached: 0 });
+
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe("memory limit configuration", () => {
@@ -87,7 +89,7 @@ describe("memory limit configuration", () => {
     const local = { corpforgeTaskMarkdown: "Task", corpforgeTaskMarkdownAssignment: "Assignment", corpforgeTaskMarkdownCompact: "Compact" };
     appendMemoryLimitNote(local, null);
     for (const [key, original] of Object.entries({ corpforgeTaskMarkdown: "Task", corpforgeTaskMarkdownAssignment: "Assignment", corpforgeTaskMarkdownCompact: "Compact" })) {
-      expect(local[key as keyof typeof local]).toMatch(new RegExp(`^${original}\\n.*one process can use up to 2\\.0 GB.*together up to 3\\.0 GB`));
+      expect(local[key as keyof typeof local]).toMatch(new RegExp(`^${original}\\n.*limit configured on this computer: 2\\.0 GB for one process and 3\\.0 GB for the processes of a run.*do not repeat it unchanged`));
     }
     const remote = {};
     appendMemoryLimitNote(remote, { kind: "remote", transport: "sandbox", remoteCwd: "/workspace" } as Parameters<typeof appendMemoryLimitNote>[1]);
@@ -103,8 +105,8 @@ describe("memory limit helper supervision", () => {
     const launch = vi.fn(() => spawn(process.execPath, ["-e", "console.error('Add-Type is not allowed'); process.exit(1)"], { stdio: ["pipe", "pipe", "pipe"] }) as ChildProcessWithoutNullStreams);
     const limiter = createWindowsMemoryLimiter(launch);
     const notices: MemoryLimitNotice[] = [];
-    for (const runId of ["run-a", "run-b"]) {
-      await limiter.limit({ runId, pid: 1, startedAt: "a", limits: LIMITS, notify: notice => notices.push(notice) });
+    for (let run = 0; run < 2; run++) {
+      await limiter.limit({ run: runNotices(notice => notices.push(notice)), pid: 1, startedAt: "a", limits: LIMITS });
     }
     expect(notices).toEqual(Array(2).fill({ kind: "unavailable", reason: "Add-Type is not allowed" }));
     expect(launch).toHaveBeenCalledTimes(1);
@@ -117,17 +119,32 @@ describe("memory limit helper supervision", () => {
     `));
     onTestFinished(() => limiter.dispose());
     const notices: MemoryLimitNotice[] = [];
-    await limiter.limit({ runId: "run", pid: 1, startedAt: "a", limits: LIMITS, notify: notice => notices.push(notice) });
+    await limiter.limit({ run: runNotices(notice => notices.push(notice)), pid: 1, startedAt: "a", limits: LIMITS });
     expect(notices).toHaveLength(10);
     expect(notices.map(notice => notice.kind === "reached" && notice.last)).toEqual([...Array(9).fill(false), true]);
     expect(describeMemoryLimitNotice(notices[0]!)).toBe("tool.exe (PID 1) reached the 300 MB memory limit for one process.");
+  });
+
+  it("counts the notices of one run across consecutive groups", async () => {
+    const limiter = createWindowsMemoryLimiter(fakeHelper(`
+      for (let index = 1; index <= 6; index++) send("reached", group, "process", index, "tool.exe");
+      send("empty", group);
+      send("limited", id, 0);
+    `));
+    onTestFinished(() => limiter.dispose());
+    const notices: MemoryLimitNotice[] = [];
+    const run = runNotices(notice => notices.push(notice));
+    for (const pid of [1, 2]) {
+      await limiter.limit({ run, pid, startedAt: "a", limits: LIMITS });
+    }
+    expect(notices.map(notice => notice.kind === "reached" && notice.last)).toEqual([...Array(9).fill(false), true]);
   });
 
   it("says nothing when the process has already ended", async () => {
     const limiter = createWindowsMemoryLimiter(fakeHelper(`send("failed", id, "gone", "no process");`));
     onTestFinished(() => limiter.dispose());
     const notify = vi.fn();
-    await limiter.limit({ runId: "run", pid: 1, startedAt: "a", limits: LIMITS, notify });
+    await limiter.limit({ run: runNotices(notify), pid: 1, startedAt: "a", limits: LIMITS });
     expect(notify).not.toHaveBeenCalled();
   });
 });
@@ -165,7 +182,7 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
       const limiter = realLimiter();
       const cli = await startCli(viaCommandFile);
       const notices: MemoryLimitNotice[] = [];
-      await limiter.limit({ runId: "run", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify: notice => notices.push(notice) });
+      await limiter.limit({ run: runNotices(notice => notices.push(notice)), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
       const hog = await cli.runHog();
       expect(hog.result).toBe("failed");
       expect(cli.child.exitCode).toBeNull();
@@ -178,7 +195,7 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     const limiter = realLimiter();
     const cli = await startCli();
     const notices: MemoryLimitNotice[] = [];
-    await limiter.limit({ runId: "run", pid: cli.pid, startedAt: cli.startedAt, limits: { processBytes: 300 * MIB, runBytes: 280 * MIB }, notify: notice => notices.push(notice) });
+    await limiter.limit({ run: runNotices(notice => notices.push(notice)), pid: cli.pid, startedAt: cli.startedAt, limits: { processBytes: 300 * MIB, runBytes: 280 * MIB } });
     expect((await cli.runHog()).result).toBe("failed");
     await vi.waitFor(() => expect(notices).toContainEqual(expect.objectContaining({ kind: "reached", scope: "run", limitBytes: 280 * MIB })));
   });
@@ -188,8 +205,8 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     const cli = await startCli();
     const first = vi.fn();
     const second = vi.fn();
-    await limiter.limit({ runId: "first", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify: first });
-    await limiter.limit({ runId: "second", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify: second });
+    await limiter.limit({ run: runNotices(first), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
+    await limiter.limit({ run: runNotices(second), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
     const hog = await cli.runHog();
     await vi.waitFor(() => expect(second).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "reached", pid: hog.pid })));
     expect(first).not.toHaveBeenCalled();
@@ -200,11 +217,11 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     const cli = await startCli();
     const first = vi.fn();
     const second = vi.fn();
-    await limiter.limit({ runId: "first", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify: first });
+    await limiter.limit({ run: runNotices(first), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
     process.kill(limiter.helperPid()!);
     await vi.waitFor(() => expect(first).toHaveBeenCalledExactlyOnceWith({ kind: "watch_lost" }));
     expect((await cli.runHog()).result).toBe("failed");
-    await limiter.limit({ runId: "second", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify: second });
+    await limiter.limit({ run: runNotices(second), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
     const hog = await cli.runHog();
     expect(hog.result).toBe("failed");
     await vi.waitFor(() => expect(second).toHaveBeenCalledWith(expect.objectContaining({ kind: "reached", pid: hog.pid })));
@@ -214,21 +231,31 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     const limiter = realLimiter();
     const cli = await startCli();
     const notify = vi.fn();
-    await limiter.limit({ runId: "warm-up", pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS, notify });
+    await limiter.limit({ run: runNotices(notify), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
     const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_000);
     const ended = start(process.execPath, ["-e", ""]);
     pause();
-    const limited = limiter.limit({ runId: "run", pid: ended.child.pid!, startedAt: ended.startedAt, limits: LIMITS, notify });
+    const limited = limiter.limit({ run: runNotices(notify), pid: ended.child.pid!, startedAt: ended.startedAt, limits: LIMITS });
     for (let turn = 0; turn < 10; turn++) await null;
     pause();
     await limited;
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("does not limit another child of this server that has the PID of an ended process", async () => {
+    const limiter = realLimiter();
+    const cli = await startCli();
+    const notify = vi.fn();
+    const startedAt = new Date(Date.parse(cli.startedAt) - 10_000).toISOString();
+    await limiter.limit({ run: runNotices(notify), pid: cli.pid, startedAt, limits: LIMITS });
+    expect((await cli.runHog()).result).toBe("reached 600");
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ kind: "unavailable", reason: "Another process now uses the PID of the agent." });
+  });
+
   it("does not touch a process that this server did not start", async () => {
     const limiter = realLimiter();
     const notify = vi.fn();
-    await limiter.limit({ runId: "run", pid: process.ppid, startedAt: new Date().toISOString(), limits: LIMITS, notify });
+    await limiter.limit({ run: runNotices(notify), pid: process.ppid, startedAt: new Date().toISOString(), limits: LIMITS });
     expect(notify).toHaveBeenCalledExactlyOnceWith({ kind: "unavailable", reason: "The process does not belong to this server." });
   });
 });

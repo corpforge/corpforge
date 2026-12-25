@@ -13,6 +13,7 @@ const MIB = 2 ** 20;
 const GIB = 2 ** 30;
 const MAX_NOTICES_PER_RUN = 10;
 const SPAWN_WAIT_MS = 5_000;
+const CREATION_TOLERANCE_MS = 1_000;
 const HELPER_START_TIMEOUT_MS = 60_000;
 const HELPER_RETRY_MS = 10 * 60_000;
 
@@ -28,7 +29,8 @@ export type MemoryLimitNotice =
 
 type Notify = (notice: MemoryLimitNotice) => void;
 type Outcome = { state: "limited"; outside: number } | { state: "gone" } | { state: "failed"; reason: string };
-type Group = MemoryLimits & { id: number; runId: string; notify: Notify; roots: Set<string>; notices: number };
+type RunNotices = { notify: Notify; reached: number };
+type Group = MemoryLimits & { id: number; run: RunNotices; roots: Set<string> };
 type Helper = {
   child: ChildProcessWithoutNullStreams;
   ready: Promise<void>;
@@ -90,13 +92,13 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
     if (!group) return;
     if (type === "empty") {
       groups.delete(group.id);
-    } else if (type === "reached" && group.notices < MAX_NOTICES_PER_RUN) {
+    } else if (type === "reached" && group.run.reached < MAX_NOTICES_PER_RUN) {
       const scope = fields[0] === "process" ? "process" : "run";
-      group.notices += 1;
-      group.notify({
+      group.run.reached += 1;
+      group.run.notify({
         kind: "reached", scope, pid: Number(fields[1]), program: fields[2] || null,
         limitBytes: scope === "process" ? group.processBytes : group.runBytes,
-        last: group.notices === MAX_NOTICES_PER_RUN,
+        last: group.run.reached === MAX_NOTICES_PER_RUN,
       });
     }
   }
@@ -124,7 +126,7 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
       for (const settle of current.pending.values()) settle({ state: "failed", reason });
       if (isReady) {
         helperRestarts += 1;
-        for (const group of watched) group.notify({ kind: "watch_lost" });
+        for (const group of watched) group.run.notify({ kind: "watch_lost" });
       }
     };
     child.on("error", error => { stderr ||= error.message; end(); });
@@ -141,7 +143,7 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
     return current;
   }
 
-  async function request(group: Group, pid: number): Promise<Outcome> {
+  async function request(group: Group, pid: number, startedAt: string): Promise<Outcome> {
     if (!helper && blocked && blocked.until > Date.now()) return { state: "failed", reason: blocked.reason };
     try {
       helper ??= start();
@@ -152,7 +154,7 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
       const belowOrphanedLimit = helperRestarts * MIB;
       return await new Promise<Outcome>(resolve => {
         current.pending.set(id, resolve);
-        current.child.stdin.write(`${[id, group.id, pid, group.processBytes - belowOrphanedLimit, group.runBytes - belowOrphanedLimit, process.pid].join("\t")}\n`);
+        current.child.stdin.write(`${[id, group.id, pid, group.processBytes - belowOrphanedLimit, group.runBytes - belowOrphanedLimit, process.pid, Date.parse(startedAt) + CREATION_TOLERANCE_MS].join("\t")}\n`);
       });
     } catch (error) {
       return { state: "failed", reason: error instanceof Error ? error.message : String(error) };
@@ -160,27 +162,25 @@ export function createWindowsMemoryLimiter(launch: () => ChildProcessWithoutNull
   }
 
   return {
-    async limit(input: { runId: string; pid: number; startedAt: string; limits: MemoryLimits; notify: Notify }) {
+    async limit(input: { run: RunNotices; pid: number; startedAt: string; limits: MemoryLimits }) {
       const root = `${input.pid}:${input.startedAt}`;
       const reused = [...groups.values()].find(group => group.roots.has(root));
       if (reused) {
-        if (reused.runId !== input.runId) reused.notices = 0;
-        reused.runId = input.runId;
-        reused.notify = input.notify;
+        reused.run = input.run;
         return;
       }
-      const group = [...groups.values()].find(candidate => candidate.runId === input.runId)
-        ?? { ...input.limits, id: ++lastId, runId: input.runId, notify: input.notify, roots: new Set<string>(), notices: 0 };
+      const group = [...groups.values()].find(candidate => candidate.run === input.run)
+        ?? { ...input.limits, id: ++lastId, run: input.run, roots: new Set<string>() };
       group.roots.add(root);
       groups.set(group.id, group);
-      const applied = request(group, input.pid).then(outcome => {
+      const applied = request(group, input.pid, input.startedAt).then(outcome => {
         if (outcome.state === "limited") {
-          if (outcome.outside > 0) group.notify({ kind: "incomplete", outsideProcesses: outcome.outside });
+          if (outcome.outside > 0) group.run.notify({ kind: "incomplete", outsideProcesses: outcome.outside });
           return;
         }
         group.roots.delete(root);
         if (group.roots.size === 0) groups.delete(group.id);
-        if (outcome.state === "failed") group.notify({ kind: "unavailable", reason: outcome.reason });
+        if (outcome.state === "failed") group.run.notify({ kind: "unavailable", reason: outcome.reason });
       });
       let timer: NodeJS.Timeout | undefined;
       await Promise.race([applied, new Promise<void>(resolve => { timer = setTimeout(resolve, SPAWN_WAIT_MS); })]);
@@ -212,8 +212,8 @@ export function appendMemoryLimitNote(context: Record<string, unknown>, target: 
   const limits = limitsForTarget(target);
   if (!limits) return;
   appendTaskMarkdownNote(context,
-    `Memory limit on this computer: one process can use up to ${formatBytes(limits.processBytes)}, and all processes of this run together up to ${formatBytes(limits.runBytes)}. ` +
-    "A command that reaches a limit gets an out-of-memory error. Do not repeat it unchanged: reduce its memory use or split the work.");
+    `Memory limit configured on this computer: ${formatBytes(limits.processBytes)} for one process and ${formatBytes(limits.runBytes)} for the processes of a run. ` +
+    "If a command fails because it has no more memory, do not repeat it unchanged: reduce its memory use or split the work.");
 }
 
 export function describeMemoryLimitNotice(notice: MemoryLimitNotice): string {
@@ -235,17 +235,14 @@ export function describeMemoryLimitNotice(notice: MemoryLimitNotice): string {
   }
 }
 
-export async function limitRunMemory(input: {
+export function createRunMemoryLimit(input: {
   run: typeof heartbeatRuns.$inferSelect;
   target: AdapterExecutionContext["executionTarget"];
-  process: { pid: number; startedAt: string };
   appendRunEvent: ReturnType<typeof createHeartbeatLifecycle>["appendRunEvent"];
-}): Promise<void> {
+}): (process: { pid: number; startedAt: string }) => Promise<void> {
   const { run, appendRunEvent } = input;
-  const limits = limitsForTarget(input.target);
-  if (!limits) return;
-  await limiter.limit({
-    runId: run.id, pid: input.process.pid, startedAt: input.process.startedAt, limits,
+  const notices: RunNotices = {
+    reached: 0,
     notify: notice => {
       void Promise.resolve().then(() => appendRunEvent(run, {
         eventType: "lifecycle", stream: "system", level: "warn",
@@ -253,5 +250,9 @@ export async function limitRunMemory(input: {
         payload: { reason: "windows_memory_limit", ...notice },
       })).catch(err => logger.warn({ err, runId: run.id }, "failed to record a memory limit notice"));
     },
-  });
+  };
+  return async ({ pid, startedAt }) => {
+    const limits = limitsForTarget(input.target);
+    if (limits) await limiter.limit({ run: notices, pid, startedAt, limits });
+  };
 }

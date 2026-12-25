@@ -140,33 +140,44 @@ public static class CorpForgeMemoryLimit {
     } finally { CloseHandle(process); }
   }
 
-  static bool Join(Group group, uint pid) {
+  static IntPtr OpenForAssignment(uint pid) {
     IntPtr process = OpenProcess(AssignAccess, false, pid);
     if (process == IntPtr.Zero) throw new Win32Exception();
-    try {
-      bool inside;
-      foreach (IntPtr job in group.Jobs.Values) if (IsProcessInJob(process, job, out inside) && inside) return false;
-      foreach (IntPtr job in group.Jobs.Values) if (AssignProcessToJobObject(job, process)) return true;
-      long key = ++lastJob;
-      IntPtr created = CreateJob(key, group);
-      if (!AssignProcessToJobObject(created, process)) {
-        Win32Exception error = new Win32Exception();
-        CloseHandle(created);
-        throw error;
-      }
-      group.Jobs[key] = created;
-      GroupsByJob[key] = group;
-      return true;
-    } finally { CloseHandle(process); }
+    return process;
+  }
+
+  static bool Join(Group group, IntPtr process) {
+    bool inside;
+    foreach (IntPtr job in group.Jobs.Values) if (IsProcessInJob(process, job, out inside) && inside) return false;
+    foreach (IntPtr job in group.Jobs.Values) if (AssignProcessToJobObject(job, process)) return true;
+    long key = ++lastJob;
+    IntPtr created = CreateJob(key, group);
+    if (!AssignProcessToJobObject(created, process)) {
+      Win32Exception error = new Win32Exception();
+      CloseHandle(created);
+      throw error;
+    }
+    group.Jobs[key] = created;
+    GroupsByJob[key] = group;
+    return true;
+  }
+
+  static bool Join(Group group, uint pid) {
+    IntPtr process = OpenForAssignment(pid);
+    try { return Join(group, process); }
+    finally { CloseHandle(process); }
+  }
+
+  static long ReadCreated(IntPtr process) {
+    long created, exited, kernel, user;
+    return GetProcessTimes(process, out created, out exited, out kernel, out user) && exited == 0 ? created : 0;
   }
 
   static long ReadCreated(uint pid) {
     IntPtr process = OpenProcess(QueryAccess, false, pid);
     if (process == IntPtr.Zero) return 0;
-    try {
-      long created, exited, kernel, user;
-      return GetProcessTimes(process, out created, out exited, out kernel, out user) && exited == 0 ? created : 0;
-    } finally { CloseHandle(process); }
+    try { return ReadCreated(process); }
+    finally { CloseHandle(process); }
   }
 
   static List<ProcessEntry> ReadProcesses() {
@@ -235,16 +246,26 @@ public static class CorpForgeMemoryLimit {
       if (!Groups.TryGetValue(id, out group)) {
         group = new Group { Id = id, ProcessLimit = ulong.Parse(fields[3]), JobLimit = ulong.Parse(fields[4]) };
       }
+      IntPtr process = IntPtr.Zero;
       try {
-        if (ReadCreated(pid) != 0 && !IsDescendant(pid, uint.Parse(fields[5]))) {
+        long latestCreated = DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(fields[6])).ToFileTime();
+        process = OpenForAssignment(pid);
+        long created = ReadCreated(process);
+        if (created > latestCreated) {
+          Send("failed", fields[0], "error", "Another process now uses the PID of the agent.");
+          return;
+        }
+        if (created != 0 && !IsDescendant(pid, uint.Parse(fields[5]))) {
           Send("failed", fields[0], "error", "The process does not belong to this server.");
           return;
         }
-        Join(group, pid);
+        Join(group, process);
         Groups[id] = group;
         Send("limited", fields[0], JoinDescendants(group, pid));
       } catch (Exception error) {
         Send("failed", fields[0], ReadCreated(pid) == 0 ? "gone" : "error", error.Message);
+      } finally {
+        if (process != IntPtr.Zero) CloseHandle(process);
       }
     }
   }

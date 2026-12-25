@@ -90,7 +90,7 @@ import {
   isRunnerGoalActionCompleted,
   settleLiveRunnerGoalBeforeInterrupt,
 } from "../runner-goals.js";
-import { limitRunMemory } from "./windows-memory-limit.js";
+import { createRunMemoryLimit } from "./windows-memory-limit.js";
 import type { Db, agents, executionWorkspaces } from "@corpforge/db";
 import type { AdapterExecutionContext, ServerAdapterModule } from "../../adapters/index.js";
 import type { HeartbeatRuntimeSelectionInput, HeartbeatRuntimeSelectionResult } from "./runtime-selection.js";
@@ -265,6 +265,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
   };
   const { identityRedactor, appendIdentityRedactedLog, onLog, onAdapterEvent, onAdapterMeta } = input.output;
   const { executionWorkspacesSvc, instanceSettings, envOrchestrator, upsertTaskSession, getRun, cancelRunInternal, enqueueWakeup, appendRunEvent, persistRunProcessMetadata, recordCurrentHeartbeatRunRuntimeProgress, dispatchPendingNativeStatusWakeups } = input.services;
+  const limitMemory = createRunMemoryLimit({ run, target: executionTarget, appendRunEvent });
   const localAgentJwtScope =
     issueRef?.workMode === "skill_test"
       ? { kind: "skill_test" as const, issueId: issueRef.id }
@@ -769,7 +770,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               }).syncIssueSafely,
               onSpawn: async (meta) => {
                 markDispatchStarted();
-                const memoryLimited = limitRunMemory({ run, target: executionTarget, process: meta, appendRunEvent });
+                const memoryLimited = limitMemory(meta);
                 await persistRunProcessMetadata(run.id, { ...meta, targetKind: executionTarget?.kind ?? "local" });
                 await memoryLimited;
               },
@@ -933,7 +934,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               },
               onSpawn: async (meta) => {
                 markDispatchStarted();
-                const memoryLimited = limitRunMemory({ run, target: executionTarget, process: meta, appendRunEvent });
+                const memoryLimited = limitMemory(meta);
                 await persistRunProcessMetadata(run.id, {
                   pid: meta.pid,
                   processGroupId:
