@@ -1395,7 +1395,21 @@ watchdog fired. A live subagent's Task call keeps receiving heartbeats, so only
 a call that itself went silent trips the watchdog. A background subagent's Task
 call completes when the subagent starts, so the watchdog watches that subagent's
 own tool calls instead. Other ACP agents are watched only when
-`stalledToolTimeoutSec` is set.
+`stalledToolTimeoutSec` is set. CorpForge launches Claude with
+`BASH_MAX_TIMEOUT_MS=2147483647` when the agent's `env` sets no value. That default
+does not raise the watchdog bound. A foreground command that declares a longer
+`timeout` is watched until 15 minutes after that timeout.
+
+A Claude ACP turn that ends with background commands still running stays open
+until they end. The run log names each awaited command and its limit when the
+wait starts, and repeats it every 3 minutes until the limit passes. Those lines
+count as run output, so a legitimate wait does not raise the silent-run alarm; a
+command that outlives its limit does. If a command is cut, the run records
+`unmanagedBackgroundTask` in its result with `kind`
+`acp_background_command_stopped`. Each job has the redacted command, the cause
+(`time_limit`, `run_stopped`, `run_timeout`, `tool_stalled`, `channel_lost`,
+`turn_failed`, `provider` or `session_closed`) and up to 4,000 characters from the
+end of its redacted output.
 
 The engine also observes ACP permission requests without deciding them; ACPX's
 permission mode still decides each one. A stalled run records

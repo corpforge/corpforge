@@ -53,6 +53,12 @@ import {
   classifyThrownErrorClass,
   logSandboxProbeDiagnostic,
 } from "./probe-diagnostics.js";
+import {
+  CLAUDE_BACKGROUND_COMMANDS_NOTE,
+  CLAUDE_BACKGROUND_LAUNCH_ENV,
+  readClaudeBackgroundCommandUpdate,
+  readClaudeDeclaredToolTimeoutMs,
+} from "./background-commands.js";
 import { createWorkspaceRestoreTeardown } from "@corpforge/adapter-utils/workspace-restore-teardown";
 import { buildLocalAdapterTestProbeEnv } from "./probe-env.js";
 import { CLAUDE_HELLO_PROBE_PROMPT } from "./probe-prompt.js";
@@ -398,6 +404,10 @@ function withClaudeAcpDefaults(options: ClaudeAcpExecutorOptions): AcpxEngineExe
     resolveBillingIdentity: resolveClaudeAcpBillingIdentity,
     prepareRemoteManagedHome: prepareClaudeRemoteManagedHome,
     classifyTerminalSessionFailure: classifyClaudeTerminalSessionFailure,
+    launchEnvDefaults: CLAUDE_BACKGROUND_LAUNCH_ENV,
+    turnNote: CLAUDE_BACKGROUND_COMMANDS_NOTE,
+    readBackgroundCommandUpdate: readClaudeBackgroundCommandUpdate,
+    readDeclaredToolTimeoutMs: readClaudeDeclaredToolTimeoutMs,
     ...options,
     adapterType: "claude_local",
     moduleDir,

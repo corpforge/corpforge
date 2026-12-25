@@ -87,7 +87,8 @@ ACP fields (only when engine="acp"):
 - stateDir (string, optional): ACP session state directory; defaults to Corpforge-managed company/agent scoped storage
 - nonInteractivePermissions (string, optional, default "deny"): fallback when the ACP agent asks for input outside an interactive session
 - warmHandleIdleMs (number, optional, default 0): keep the ACP process warm for this many ms after a successful run
-- stalledToolTimeoutSec (number, optional, default 1800): end the turn as failed ("acpx_tool_stalled") when a pending tool call gets no ACP update for this many seconds; 0 disables it. The default stays at least 15 minutes above MCP_TOOL_TIMEOUT and BASH_MAX_TIMEOUT_MS
+- stalledToolTimeoutSec (number, optional, default 1800): end the turn as failed ("acpx_tool_stalled") when a pending tool call gets no ACP update for this many seconds; 0 disables it. The default stays at least 15 minutes above MCP_TOOL_TIMEOUT, a BASH_MAX_TIMEOUT_MS that you set in env, and the timeout that a foreground command declares
+- background commands (ACP engine only): when a turn ends with a background command still running, the run stays open until the command ends and the agent receives its result. The command's own timeout sets the limit (30 minutes without one). CorpForge launches Claude with BASH_MAX_TIMEOUT_MS=2147483647 (about 24 days) unless env sets another value. A command that is cut is recorded in resultJson.unmanagedBackgroundTask with its cause and the end of its output
 
 Operational fields:
 - timeoutSec (number, optional): run timeout in seconds
