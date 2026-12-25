@@ -266,6 +266,32 @@ describe.skipIf(!support.supported)("native run log source watermarks", () => {
     await cold.finalize(resumed);
   });
 
+  it("cold-recovers a log archived before split secrets were hidden and hides them in new records", async () => {
+    const f = await fixture(), store = f.store(), handle = await store.begin(f.binding);
+    const token = ["gh", "p_"].join("") + "A1b2C3d4".repeat(4);
+    const text = `${token.slice(0, 12)}\u0000${token.slice(12)}`;
+    const insert = async (event: PrpEvent, seq: number) => {
+      await db.insert(heartbeatRunEvents).values({ companyId: f.binding.companyId, runId: f.binding.runId,
+        agentId: f.binding.agentId, seq, eventType: event.eventType, payload: { prpEvent: event },
+        sourceInstanceId: event.sourceInstanceId, sourceEventId: event.sourceEventId, sourceSeq: event.sourceSeq,
+        sourcePayloadSha256: nativeSha256(event), protocolSchemaVersion: event.schemaVersion });
+    };
+    const archived: PrpEvent = { ...f.event(1), payload: { text } };
+    await insert(archived, 2);
+    await store.append(handle, { stream: "stdout", ts: "earlier", seq: 1, chunk: formatNativeRunLogEvent(archived) });
+    await store.finalize(handle);
+    const prefix = await readAll(store, handle);
+    await insert({ ...f.event(2), payload: { text } }, 5);
+    await f.settle(handle.logRef);
+    const cold = f.store();
+    await recoverSettledNativeRunLog(db, cold, handle.logRef, async () => ({ enabled: false }));
+    const content = await readAll(cold, handle);
+    expect(content.startsWith(prefix)).toBe(true);
+    const lines = content.trim().split("\n").map(line => JSON.parse(line));
+    expect(lines).toHaveLength(2);
+    expect(JSON.parse(lines[1].chunk).event.payload.text).toBe("***REDACTED***");
+  });
+
   it("scrubs private canaries and image data before lossless canonical publication and recovery", async () => {
     const f = await fixture(), canary = "fixture-private-bearer-canary";
     const event = { ...f.event(1), payload: { header: `Authorization: Bearer ${canary}`, api_key: canary,

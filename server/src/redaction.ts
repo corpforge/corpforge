@@ -1,5 +1,6 @@
 import { redactCommandText } from "@corpforge/adapter-utils";
 import { isPublicExecutorToolSelector, looksLikeCredentialJwt } from "@corpforge/adapter-utils/command-redaction";
+import { redactAcrossSeparators, withoutSeparators, type SeparatorRedactionOptions } from "./separator-redaction.js";
 
 const SECRET_FIELD_NAME_PATTERN = String.raw`[A-Za-z0-9_-]*(?:api[-_]?key|access[-_]?token|auth(?:_?token)?|token|authorization(?:[-_]?code)?|bearer|secrets?|passwd|passwords?|credentials?|jwt|private[-_]?key|cookie|connectionstring|browser[-_]?code|login[-_]?url)(?:[-_]?(?:value|header|prod(?:uction)?|dev(?:elopment)?|test|staging|primary|secondary))*`;
 const SECRET_FIELD_NAME_START = String.raw`(?<![A-Za-z0-9_-])`;
@@ -755,19 +756,35 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-function sanitizeValue(value: unknown): unknown {
+function redactTextOrJwt(value: string): string {
+  return looksLikeCredentialJwt(value) && !isPublicExecutorToolSelector(value)
+    ? REDACTED_EVENT_VALUE
+    : redactPlainSensitiveText(value);
+}
+
+function redactText(
+  value: string,
+  redact: (text: string) => string,
+  options: SeparatorRedactionOptions,
+): string {
+  return options.acrossSeparators === false
+    ? redact(value)
+    : redactAcrossSeparators(value, redact, REDACTED_EVENT_VALUE);
+}
+
+function detectionName(name: string, options: SeparatorRedactionOptions): string {
+  return options.acrossSeparators === false ? name : withoutSeparators(name);
+}
+
+function sanitizeValue(value: unknown, options: SeparatorRedactionOptions): unknown {
   if (value === null || value === undefined) return value;
   // Adapter diagnostics are provider-controlled text. Secret-bearing header or
   // command fragments can appear under otherwise innocuous keys such as
   // `message`, `reason`, or inside arrays, so apply the text scanner at every
   // string leaf after validated protocol discriminators have had a chance to
   // opt in above in sanitizeRecord.
-  if (typeof value === "string") {
-    return looksLikeCredentialJwt(value) && !isPublicExecutorToolSelector(value)
-      ? REDACTED_EVENT_VALUE
-      : redactSensitiveText(value);
-  }
-  if (Array.isArray(value)) return value.map(sanitizeValue);
+  if (typeof value === "string") return redactText(value, redactTextOrJwt, options);
+  if (Array.isArray(value)) return value.map((entry) => sanitizeValue(entry, options));
   if (isSecretRefBinding(value)) {
     const version = safeSecretVersion(value.version);
     return {
@@ -803,9 +820,9 @@ function sanitizeValue(value: unknown): unknown {
     };
   }
   if (isPlainBinding(value))
-    return { type: "plain", value: sanitizeValue(value.value) };
+    return { type: "plain", value: sanitizeValue(value.value, options) };
   if (!isPlainObject(value)) return value;
-  return sanitizeRecord(value);
+  return sanitizeRecord(value, options);
 }
 
 const SECRET_REFERENCE_ID_RE =
@@ -859,19 +876,19 @@ function isPlainBinding(
   return value.type === "plain" && "value" in value;
 }
 
-function sanitizeCommandArgs(args: unknown[]): unknown[] {
+function sanitizeCommandArgs(args: unknown[], options: SeparatorRedactionOptions): unknown[] {
   let redactNext = false;
   return args.map((arg) => {
     if (redactNext) {
       redactNext = false;
       return REDACTED_EVENT_VALUE;
     }
-    if (typeof arg !== "string") return sanitizeValue(arg);
-    if (CLI_SECRET_FLAG_RE.test(arg.trim())) {
+    if (typeof arg !== "string") return sanitizeValue(arg, options);
+    if (CLI_SECRET_FLAG_RE.test(detectionName(arg, options).trim())) {
       redactNext = true;
       return arg;
     }
-    return redactSensitiveText(arg);
+    return redactText(arg, redactPlainSensitiveText, options);
   });
 }
 
@@ -905,28 +922,30 @@ function isCorpforgeSchemaDiscriminator(
 
 export function sanitizeRecord(
   record: Record<string, unknown>,
+  options: SeparatorRedactionOptions = {},
 ): Record<string, unknown> {
   const redacted: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(record)) {
-    if (COMMAND_ARGS_PAYLOAD_KEY_RE.test(key) && Array.isArray(value)) {
-      redacted[key] = sanitizeCommandArgs(value);
+    const name = detectionName(key, options);
+    if (COMMAND_ARGS_PAYLOAD_KEY_RE.test(name) && Array.isArray(value)) {
+      redacted[key] = sanitizeCommandArgs(value, options);
       continue;
     }
     if (COMMAND_PAYLOAD_KEY_RE.test(key) && typeof value === "string") {
-      redacted[key] = redactSensitiveText(value);
+      redacted[key] = redactText(value, redactPlainSensitiveText, options);
       continue;
     }
     if (
-      (SECRET_PAYLOAD_KEY_RE.test(key) || AUDIT_COUNT_PAYLOAD_KEYS.has(key)) &&
+      (SECRET_PAYLOAD_KEY_RE.test(name) || AUDIT_COUNT_PAYLOAD_KEYS.has(name)) &&
       !AUDIT_REASON_PAYLOAD_KEY_RE.test(key) &&
       !isAuditCountField(key, value)
     ) {
       if (isSecretRefBinding(value)) {
-        redacted[key] = sanitizeValue(value);
+        redacted[key] = sanitizeValue(value, options);
         continue;
       }
       if (isUserSecretRefBinding(value)) {
-        redacted[key] = sanitizeValue(value);
+        redacted[key] = sanitizeValue(value, options);
         continue;
       }
       if (isPlainBinding(value)) {
@@ -946,7 +965,7 @@ export function sanitizeRecord(
       continue;
     }
     if (AUDIT_SURFACE_PAYLOAD_KEY_RE.test(key) && typeof value === "string") {
-      redacted[key] = redactSensitiveText(value);
+      redacted[key] = redactText(value, redactPlainSensitiveText, options);
       continue;
     }
     if (
@@ -958,7 +977,7 @@ export function sanitizeRecord(
       redacted[key] = REDACTED_EVENT_VALUE;
       continue;
     }
-    redacted[key] = sanitizeValue(value);
+    redacted[key] = sanitizeValue(value, options);
   }
   return redacted;
 }
@@ -987,7 +1006,7 @@ export function redactEventPayload(
 
 function redactAgentEnvBinding(value: unknown): unknown {
   if (isSecretRefBinding(value) || isUserSecretRefBinding(value)) {
-    return sanitizeValue(value);
+    return sanitizeValue(value, {});
   }
   if (typeof value === "string" || isPlainBinding(value)) {
     return { type: "plain", value: REDACTED_EVENT_VALUE };
@@ -1014,7 +1033,11 @@ export function redactAgentAdapterConfig(
   return { ...(redactEventPayload(rest) ?? {}), env: redactedEnv };
 }
 
-export function redactSensitiveText(input: string): string {
+export function redactSensitiveText(input: string, options: SeparatorRedactionOptions = {}): string {
+  return redactText(input, redactPlainSensitiveText, options);
+}
+
+function redactPlainSensitiveText(input: string): string {
   if (!maybeContainsSecretText(input)) return input;
   return redactCommandText(
     redactStandaloneBearerCredentials(redactAuthorizationCredentials(input))
