@@ -39,7 +39,7 @@ Core fields:
 - promptTemplate (string, optional): run prompt template
 - model (string, optional): model id from \`agy models\`. Defaults to "${DEFAULT_ANTIGRAVITY_LOCAL_MODEL}". The id includes the reasoning effort.
 - command (string, optional): defaults to "agy". On Windows, falls back to %LOCALAPPDATA%\\agy\\bin\\agy.exe when it is not on PATH.
-- extraArgs (string[], optional): additional CLI args
+- extraArgs (string[], optional): additional CLI args. --app_data_dir, --gemini_dir, --server and --no-server=false are refused, because they change the conversation store.
 - env (object, optional): KEY=VALUE environment variables
 
 Operational fields:

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareAntigravityStore } from "./store.js";
 
 const TOKEN = "antigravity-oauth-token-unified";
@@ -31,7 +31,7 @@ describe("antigravity conversation store sign-in", () => {
     if (!canLink) return ctx.skip();
     await fs.writeFile(path.join(userStore, TOKEN), "first");
     await fs.writeFile(path.join(userStore, MARKER), "");
-    await prepare();
+    expect((await prepare()).sessionLinkError).toBeNull();
     await fs.writeFile(path.join(userStore, TOKEN), "refreshed");
 
     expect((await fs.lstat(path.join(ownStore, TOKEN))).isSymbolicLink()).toBe(true);
@@ -47,6 +47,19 @@ describe("antigravity conversation store sign-in", () => {
     await Promise.all([prepare(), prepare()]);
     expect(await fs.readFile(path.join(ownStore, TOKEN), "utf8")).toBe("current account");
     expect(await fs.readdir(ownStore)).toEqual([TOKEN]);
+  });
+
+  it("returns the error when it cannot link the session", async () => {
+    await fs.writeFile(path.join(userStore, TOKEN), "");
+    vi.spyOn(fs, "symlink").mockRejectedValueOnce(new Error("EPERM: operation not permitted"));
+    expect((await prepare()).sessionLinkError).toContain("EPERM");
+    expect(await fs.readdir(ownStore)).toEqual([]);
+  });
+
+  it("returns the error when it cannot create its store", async () => {
+    await fs.writeFile(path.join(userStore, TOKEN), "");
+    await fs.writeFile(ownStore, "");
+    expect((await prepare()).sessionLinkError).not.toBeNull();
   });
 
   it("drops the session when the user signs out and keeps the conversations", async () => {

@@ -12,7 +12,6 @@ import {
 import {
   asNumber,
   asString,
-  asStringArray,
   buildCorpforgeEnv,
   buildInvocationEnvForLogs,
   buildRuntimeToolsEnv,
@@ -28,11 +27,19 @@ import {
   readCorpforgeIssueWorkModeFromContext,
   refreshCorpforgeWorkspaceEnvForExecution,
   renderTemplate,
+  runningProcesses,
   selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
+  signalRunningProcess,
 } from "@corpforge/adapter-utils/server-utils";
 import { DEFAULT_ANTIGRAVITY_LOCAL_MODEL } from "../index.js";
 import { ANTIGRAVITY_DEFAULT_ENV, resolveAntigravityCommand } from "./command.js";
+import {
+  EXTRA_ARGS_UNSUPPORTED_CODE,
+  findSharedStoreOption,
+  readAntigravityExtraArgs,
+  sharedStoreOptionMessage,
+} from "./extra-args.js";
 import {
   createAntigravityUsageCounter,
   extractAntigravityRuntimeEvents,
@@ -47,6 +54,13 @@ import {
   type AntigravityRunDirectory,
 } from "./run-directory.js";
 import {
+  AUTH_REQUIRED_CODE,
+  NETWORK_UNAVAILABLE_CODE,
+  readAntigravitySignInProblem,
+  SIGN_IN_CHECK_TIMEOUT_SEC,
+  SIGN_IN_HINT,
+} from "./sign-in.js";
+import {
   buildAntigravityLoginStatusArgs,
   isAntigravityStoreUnsupportedError,
   prepareAntigravityStore,
@@ -56,7 +70,7 @@ import {
 } from "./store.js";
 import { firstNonEmptyLine } from "./utils.js";
 
-const AUTH_REQUIRED_MESSAGE = "Antigravity CLI is not signed in. Run `agy login` on the CorpForge host.";
+const AUTH_REQUIRED_MESSAGE = `Antigravity CLI is not signed in. ${SIGN_IN_HINT}`;
 
 function createEventForwardingLog(
   onLog: AdapterExecutionContext["onLog"],
@@ -158,7 +172,22 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     };
   }
 
-  const { runId, agent, runtime, config, context, onLog, onMeta, onEvent, onSpawn, authToken } = ctx;
+  const { runId, agent, runtime, config, context, onLog, onMeta, onEvent, authToken } = ctx;
+  const extraArgs = readAntigravityExtraArgs(config);
+  const failBeforeRun = (errorCode: string, errorMessage: string, exitCode: number | null = 1): AdapterExecutionResult => ({
+    exitCode,
+    signal: null,
+    timedOut: false,
+    errorCode,
+    errorMessage,
+    errorFamily: errorCode === NETWORK_UNAVAILABLE_CODE ? "network_unavailable" : null,
+    sessionId: asString(parseObject(runtime.sessionParams).sessionId, runtime.sessionId ?? "") || null,
+    sessionParams: runtime.sessionParams,
+    sessionDisplayId: runtime.sessionDisplayId,
+  });
+  const sharedStoreOption = findSharedStoreOption(extraArgs);
+  if (sharedStoreOption) return failBeforeRun(EXTRA_ARGS_UNSUPPORTED_CODE, sharedStoreOptionMessage(sharedStoreOption));
+
   const providerStop = createProviderStoppedBoundary(ctx.onProviderStopped);
   const promptTemplate = asString(
     config.promptTemplate,
@@ -244,10 +273,6 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const command = await resolveAntigravityCommand(config, runtimeEnv);
   await ensureAdapterExecutionTargetCommandResolvable(command, executionTarget, cwd, runtimeEnv);
   const resolvedCommand = await resolveAdapterExecutionTargetCommandForLogs(command, executionTarget, cwd, runtimeEnv);
-  const extraArgs = (() => {
-    const fromExtraArgs = asStringArray(config.extraArgs);
-    return fromExtraArgs.length > 0 ? fromExtraArgs : asStringArray(config.args);
-  })();
 
   const runtimeSessionParams = parseObject(runtime.sessionParams);
   const runtimeSessionId = asString(runtimeSessionParams.sessionId, runtime.sessionId ?? "");
@@ -293,32 +318,60 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     run: { id: runId, source: "on_demand" },
     context,
   };
-  const storeArgs = await prepareAntigravityStore(runtimeEnv);
-  const login = await runAdapterExecutionTargetProcess(
-    runId,
-    executionTarget,
-    command,
-    buildAntigravityLoginStatusArgs(storeArgs),
-    { cwd, env, timeoutSec: 30, graceSec: 5, onLog: async () => {} },
-  );
-  if (!login.timedOut && login.exitCode !== 0 && isAntigravityAuthRequiredError(`${login.stdout}\n${login.stderr}`)) {
-    return {
-      exitCode: login.exitCode,
-      signal: login.signal,
-      timedOut: false,
-      errorCode: "antigravity_auth_required",
-      errorMessage: AUTH_REQUIRED_MESSAGE,
-      sessionId: runtimeSessionId || null,
-      sessionParams: runtime.sessionParams,
-      sessionDisplayId: runtime.sessionDisplayId,
-    };
-  }
+  const { args: storeArgs, sessionLinkError } = await prepareAntigravityStore(runtimeEnv);
+  let runDirectory: AntigravityRunDirectory | null = null;
 
-  const runDirectory = await prepareAntigravityRunDirectory({
-    config,
-    servers: ctx.runtimeMcp?.getServers() ?? [],
-    onLog,
+  const cancelled = (result = failBeforeRun("cancelled", "", null)): AdapterExecutionResult => ({
+    ...result,
+    errorCode: "cancelled",
+    errorMessage: "Antigravity execution was cancelled",
+    errorFamily: null,
+    resultJson: {
+      ...result.resultJson,
+      executionCancellation: { state: "acknowledged", acknowledgedAt: new Date().toISOString() },
+    },
   });
+
+  const runAgy = async (
+    args: string[],
+    options: Pick<
+      Parameters<typeof runAdapterExecutionTargetProcess>[4],
+      "stdin" | "timeoutSec" | "graceSec" | "onLog" | "onRuntimeProgress"
+    >,
+  ) => {
+    let spawnRecorded = Promise.resolve();
+    let killTimer: NodeJS.Timeout | undefined;
+    const kill = () => {
+      const running = runningProcesses.get(runId);
+      if (running) signalRunningProcess(running, "SIGKILL");
+    };
+    const killAfterGrace = () => {
+      killTimer = setTimeout(kill, options.graceSec * 1000);
+    };
+    ctx.signal?.addEventListener("abort", killAfterGrace, { once: true });
+    try {
+      return await runAdapterExecutionTargetProcess(runId, executionTarget, command, args, {
+        ...options,
+        onProcessStopped: providerStop.beginInvocation(),
+        cwd,
+        env,
+        onSpawn: (meta) => {
+          spawnRecorded = (async () => {
+            try {
+              await ctx.onSpawn?.(meta);
+            } finally {
+              if (ctx.signal?.aborted) kill();
+            }
+          })();
+          return spawnRecorded;
+        },
+      });
+    } finally {
+      ctx.signal?.removeEventListener("abort", killAfterGrace);
+      clearTimeout(killTimer);
+      await spawnRecorded.catch(() => undefined);
+    }
+  };
 
   const buildArgs = (resumeSessionId: string | null) => {
     const args = [
@@ -397,14 +450,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
     const usageCounter = createAntigravityUsageCounter();
     const forwarder = createEventForwardingLog(onLog, onEvent, usageCounter.push);
-    const proc = await runAdapterExecutionTargetProcess(runId, executionTarget, command, args, {
-      onProcessStopped: providerStop.beginInvocation(),
-      cwd,
-      env,
+    if (ctx.signal?.aborted) return null;
+    const proc = await runAgy(args, {
       stdin: prompt,
       timeoutSec,
       graceSec,
-      onSpawn,
       onRuntimeProgress: ctx.onRuntimeProgress,
       onLog: forwarder.log,
     });
@@ -413,7 +463,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
 
   const toResult = (
-    { proc, parsed, usage }: Awaited<ReturnType<typeof runAttempt>>,
+    { proc, parsed, usage }: NonNullable<Awaited<ReturnType<typeof runAttempt>>>,
     isRetry = false,
   ): AdapterExecutionResult => {
     const failed = proc.exitCode !== 0 || parsed.errorMessage !== null;
@@ -425,9 +475,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       : storeUnsupported
         ? STORE_UNSUPPORTED_CODE
         : authRequired
-          ? "antigravity_auth_required"
+          ? AUTH_REQUIRED_CODE
           : failed && !proc.timedOut && isAntigravityNetworkError(parsed.errorMessage ?? proc.stderr)
-            ? "antigravity_network_unavailable"
+            ? NETWORK_UNAVAILABLE_CODE
             : null;
     const resolvedSessionId = parsed.sessionId ?? (isRetry ? null : sessionId);
     return {
@@ -444,7 +494,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             (proc.signal ? `Antigravity was terminated by signal ${proc.signal}` : `Antigravity exited with code ${proc.exitCode ?? -1}`)
           : null,
       errorCode,
-      errorFamily: errorCode === "antigravity_network_unavailable" ? "network_unavailable" : null,
+      errorFamily: errorCode === NETWORK_UNAVAILABLE_CODE ? "network_unavailable" : null,
       sessionId: resolvedSessionId,
       sessionDisplayId: resolvedSessionId,
       sessionParams: resolvedSessionId
@@ -476,10 +526,32 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
 
   try {
+    await ctx.onCancellationReady?.();
+    if (ctx.signal?.aborted) return cancelled();
+    const signInCheck = await runAgy(buildAntigravityLoginStatusArgs(storeArgs), {
+      timeoutSec: SIGN_IN_CHECK_TIMEOUT_SEC,
+      graceSec: 5,
+      onLog: async () => {},
+    });
+    if (ctx.signal?.aborted) return cancelled();
+    const problem = readAntigravitySignInProblem(signInCheck, sessionLinkError);
+    if (problem) {
+      return failBeforeRun(problem.code, [problem.message, problem.hint].filter(Boolean).join(" "), signInCheck.exitCode);
+    }
+    runDirectory = await prepareAntigravityRunDirectory({
+      config,
+      servers: ctx.runtimeMcp?.getServers() ?? [],
+      onLog,
+    });
+
     const initial = await runAttempt(sessionId);
+    if (!initial) return cancelled();
+    if (ctx.signal?.aborted) return cancelled(toResult(initial));
     if (sessionId && !initial.proc.timedOut && isAntigravitySessionUnrecoverableError(initial.parsed, initial.proc.stderr)) {
       await onLog("stdout", `[corpforge] Antigravity conversation "${sessionId}" is unavailable; retrying with a fresh session.\n`);
-      return toResult(await runAttempt(null), true);
+      const retry = await runAttempt(null);
+      if (!retry) return cancelled();
+      return ctx.signal?.aborted ? cancelled(toResult(retry, true)) : toResult(retry, true);
     }
     return toResult(initial);
   } finally {

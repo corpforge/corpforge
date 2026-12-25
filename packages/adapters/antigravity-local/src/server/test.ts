@@ -24,7 +24,14 @@ import {
   parseAntigravityVersion,
   resolveAntigravityCommand,
 } from "./command.js";
+import {
+  EXTRA_ARGS_UNSUPPORTED_CODE,
+  findSharedStoreOption,
+  readAntigravityExtraArgs,
+  sharedStoreOptionMessage,
+} from "./extra-args.js";
 import { isAntigravityAuthRequiredError, parseAntigravityStream } from "./parse.js";
+import { AUTH_REQUIRED_CODE, readAntigravitySignInProblem, SIGN_IN_CHECK_TIMEOUT_SEC, SIGN_IN_HINT } from "./sign-in.js";
 import {
   buildAntigravityLoginStatusArgs,
   isAntigravityStoreUnsupportedError,
@@ -34,8 +41,6 @@ import {
   STORE_UNSUPPORTED_MESSAGE,
 } from "./store.js";
 import { firstNonEmptyLine } from "./utils.js";
-
-const AUTH_HINT = "Run `agy login` on the CorpForge host.";
 
 function summarizeStatus(checks: AdapterEnvironmentCheck[]): AdapterEnvironmentTestResult["status"] {
   if (checks.some((check) => check.level === "error")) return "fail";
@@ -80,6 +85,16 @@ export async function testEnvironment(
       level: "error",
       message: err instanceof Error ? err.message : "Invalid working directory",
       detail: cwd,
+    });
+    return finish();
+  }
+
+  const sharedStoreOption = findSharedStoreOption(readAntigravityExtraArgs(config));
+  if (sharedStoreOption) {
+    checks.push({
+      code: EXTRA_ARGS_UNSUPPORTED_CODE,
+      level: "error",
+      message: sharedStoreOptionMessage(sharedStoreOption),
     });
     return finish();
   }
@@ -140,24 +155,18 @@ export async function testEnvironment(
 
   if (!supportedVersion) return finish();
 
-  const storeArgs = await prepareAntigravityStore(runtimeEnv);
-  const storeUnsupported: AdapterEnvironmentCheck = {
-    code: STORE_UNSUPPORTED_CODE,
-    level: "error",
-    message: STORE_UNSUPPORTED_MESSAGE,
-    hint: STORE_UNSUPPORTED_HINT,
-  };
-  const login = await run(buildAntigravityLoginStatusArgs(storeArgs), 30);
-  if (isAntigravityStoreUnsupportedError(login.stderr)) {
-    checks.push(storeUnsupported);
-    return finish();
-  }
-  if (login.timedOut || login.exitCode !== 0) {
+  const { args: storeArgs, sessionLinkError } = await prepareAntigravityStore(runtimeEnv);
+  const problem = readAntigravitySignInProblem(
+    await run(buildAntigravityLoginStatusArgs(storeArgs), SIGN_IN_CHECK_TIMEOUT_SEC),
+    sessionLinkError,
+  );
+  if (problem) {
+    const signedOut = problem.code === AUTH_REQUIRED_CODE;
     checks.push({
-      code: "antigravity_auth_missing",
-      level: "warn",
-      message: "Antigravity CLI is not signed in.",
-      hint: AUTH_HINT,
+      code: signedOut ? "antigravity_auth_missing" : problem.code,
+      level: signedOut ? "warn" : "error",
+      message: clip(problem.message),
+      hint: problem.hint,
     });
     return finish();
   }
@@ -182,7 +191,12 @@ export async function testEnvironment(
       ...(parsed.summary ? { detail: clip(parsed.summary) } : {}),
     });
   } else if (isAntigravityStoreUnsupportedError(probe.stderr)) {
-    checks.push(storeUnsupported);
+    checks.push({
+      code: STORE_UNSUPPORTED_CODE,
+      level: "error",
+      message: STORE_UNSUPPORTED_MESSAGE,
+      hint: STORE_UNSUPPORTED_HINT,
+    });
   } else {
     const authRequired = isAntigravityAuthRequiredError(`${parsed.errorMessage ?? ""}\n${probe.stderr}`);
     checks.push({
@@ -190,7 +204,7 @@ export async function testEnvironment(
       level: authRequired ? "warn" : "error",
       message: authRequired ? "Antigravity CLI is installed, but authentication is not ready." : "Antigravity hello probe failed.",
       ...(failureText ? { detail: clip(failureText) } : {}),
-      ...(authRequired ? { hint: AUTH_HINT } : {}),
+      ...(authRequired ? { hint: SIGN_IN_HINT } : {}),
     });
   }
   return finish();

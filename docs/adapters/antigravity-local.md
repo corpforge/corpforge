@@ -26,7 +26,7 @@ This is not the **Google Antigravity** choice of the CorpForge Runner, which use
 | `instructionsFilePath` | string | No | Markdown instructions file prepended to the prompt. |
 | `promptTemplate` | string | No | Prompt used for all runs. |
 | `command` | string | No | CLI command override. Defaults to `agy`. |
-| `extraArgs` | string[] | No | Additional CLI arguments. |
+| `extraArgs` | string[] | No | Additional CLI arguments. The options that change the conversation store are refused: see [Where conversations are stored](#where-conversations-are-stored). |
 | `env` | object | No | Environment variables (supports secret refs). |
 | `timeoutSec` | number | No | Process timeout (0 = no timeout). |
 | `graceSec` | number | No | Grace period before force-kill. |
@@ -52,11 +52,15 @@ If the saved conversation no longer exists, the adapter starts a new one.
 Runs and the environment test keep their conversations and logs in `~/.gemini/corpforge-antigravity`. Your own `agy` uses `~/.gemini/antigravity-cli`. The shared `agy` server resumes every interrupted conversation that it finds in its store. With a separate store, the server that your `agy` starts never resumes a CorpForge run. Only CorpForge continues it, in the next run.
 
 - **Your settings still apply.** If `~/.gemini/antigravity-cli/settings.json` exists, the adapter passes its path with `--settings`, so your permission rules stay in force. CorpForge does not copy the file. If the file is not valid JSON, the run fails and shows the error from `agy`. A `--settings` value in `extraArgs` replaces it.
-- **You do not sign in again.** The runs use the account of your `agy`. `agy` keeps the session in the system keyring, or in a file in its store when there is no keyring. For the second case, the adapter links the session file from your store. It does not copy the file.
-- **A run never opens a sign-in window.** The adapter first runs `agy login --status`. If there is no session, the run fails with `antigravity_auth_required`. Run `agy login` to correct this.
+- **You do not sign in again.** The runs use the account of your `agy`. `agy` keeps the session in the system keyring, or in a file in its store when there is no keyring. For the second case, the adapter links the session file from your store. It does not copy the file. If the system does not permit the link, the run continues when `agy` still has a session. If `agy` has no session, the run fails with `antigravity_session_link_failed`. To correct this, let the user that runs CorpForge create symbolic links. On Windows, turn on Developer Mode.
+- **A run never opens a sign-in window.** The adapter first runs `agy login --status`. The run starts only if that command succeeds:
+  - If there is no session, the run fails with `antigravity_auth_required`. Run `agy login` to correct this.
+  - If there is no network, the run fails with `antigravity_network_unavailable`, and CorpForge tries again automatically.
+  - If the command fails for a different reason, or does not answer in 30 seconds, the run fails with `antigravity_sign_in_check_failed` and shows the error from `agy`.
 - **`~/.gemini/config` is shared.** The runs use the same MCP servers as your `agy`.
 - **To see a CorpForge conversation**, run `agy --app_data_dir=corpforge-antigravity --no-server`. Do not start a server on that store: it resumes the interrupted runs.
-- **`--app_data_dir` is not in `agy --help`.** If your version does not accept it, the run and the environment test fail with `antigravity_store_unsupported`. CorpForge does not use the shared store instead. Do not set this option in `extraArgs`: it replaces the CorpForge store.
+- **`--app_data_dir` is not in `agy --help`.** If your version does not accept it, the run and the environment test fail with `antigravity_store_unsupported`. CorpForge does not use the shared store instead.
+- **`extraArgs` cannot change the store.** The run and the environment test fail with `antigravity_extra_args_unsupported` if `extraArgs` contains `--app_data_dir`, `--gemini_dir`, `--server`, or `--no-server=false`. Remove the option from the agent's extra arguments.
 
 **After you update from an earlier CorpForge version**, the old conversations stay in `~/.gemini/antigravity-cli`. Each agent starts a new conversation in its next run. Your `agy` can still resume a run that was interrupted before the update. To prevent this, delete those conversations with `agy conversations clean <id>` before you open `agy`.
 
