@@ -1989,7 +1989,7 @@ A review can also wait for other tasks. If the participant's latest run was canc
 
 An issue monitor is a one-shot deferred action path for agent-owned issues in `in_progress` or `in_review`.
 
-Use a monitor when the current assignee owns a future check against an async system or external service. Examples include Greptile review loops, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
+Use a monitor when the current assignee owns a future check against an async system or external service. Examples include CodeRabbit reviews, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
 
 Native runners in standard execution use `set_task_monitor({ taskId?, idempotencyKey, monitor })`. Omit `taskId` for the current task. An explicit target must be accessible, in the same company, assigned to the caller with no human assignee, and `in_progress` or `in_review`. Runtime-management permission still applies. Ask, planning, and review-only runs cannot use this tool. Generic `call_api` lifecycle restrictions remain in force.
 

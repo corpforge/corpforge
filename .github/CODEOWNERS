@@ -12,6 +12,7 @@ doc/RELEASE-AUTOMATION-SETUP.md @cryppadotta @devinfoley @nickyleach @forgottend
 skills/** @cryppadotta @devinfoley @nickyleach @forgottendev
 
 # Review configuration and repository rules
+/.coderabbit.yaml @cryppadotta @devinfoley @nickyleach @forgottendev
 /.greptile/ @cryppadotta @devinfoley @nickyleach @forgottendev
 /rules/ @cryppadotta @devinfoley @nickyleach @forgottendev
 

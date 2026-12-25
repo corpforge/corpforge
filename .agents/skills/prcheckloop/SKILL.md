@@ -3,7 +3,7 @@ name: prcheckloop
 description: >
   Iterate on a GitHub PR until latest-head checks are green or a precise blocker
   is named. Use when a PR still has failing or pending checks after review fixes,
-  including after greploop.
+  including after a CodeRabbit review.
 ---
 
 # PRCheckloop
@@ -202,5 +202,4 @@ When the skill completes, report:
 
 - This skill is intentionally narrower than `check-pr`: it is a repair loop for
   PR checks.
-- This skill complements `greploop`: Greptile can be perfect while CI is still
-  red.
+- A clean CodeRabbit review does not mean that CI is green.

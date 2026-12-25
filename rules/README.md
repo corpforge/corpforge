@@ -15,18 +15,19 @@ first. This directory is a repository convention: Cursor does not
 automatically load it as `.cursor/rules/`, and the `.mdc` extension alone does not
 make a tool apply a rule.
 
-Greptile reads matching rule files through `.greptile/files.json` and receives
-loading instructions from `.greptile/rules.md`. The rule body remains here as
-the single source of truth. Repository configuration takes effect when the
-files are available on the reviewed branch; local files alone are not visible
-to the hosted reviewer.
+CodeRabbit reads matching rule files through
+`knowledge_base.code_guidelines.filePatterns` in `.coderabbit.yaml`. The rule body
+remains here as the single source of truth. Repository configuration takes effect
+when the files are available on the reviewed branch; local files alone are not
+visible to the hosted reviewer.
 
 When adding or changing a rule:
 
 1. State the scope, required behavior, examples, exceptions, and review criteria.
-2. Add its path to `.greptile/files.json`. Copy its `globs` into that entry's
-   `scope` array, one pattern per element. For `alwaysApply: true`, omit `scope`.
-3. Keep the rule's frontmatter and the Greptile scope synchronized. Verify that
+2. Add an entry to `filePatterns` in `.coderabbit.yaml`. Set `files` to the rule's
+   path and copy its `globs` into `applyTo`, separated by commas. For
+   `alwaysApply: true`, set `applyTo` to `**`.
+3. Keep the rule's frontmatter and the CodeRabbit scope synchronized. Verify that
    the scope covers representative files and excludes unrelated directories.
 4. Keep detailed policy in the rule file instead of copying it into tool settings.
 
@@ -35,8 +36,9 @@ Product behavior is covered by
 work belongs to the harness, and user-facing detail must support an outcome or a
 real decision. This applies to orchestration as well as UI.
 
-See the [Greptile file-reference documentation](https://www.greptile.com/docs/code-review/greptile-config-reference)
-for the manifest format.
+See the [CodeRabbit configuration reference](https://docs.coderabbit.ai/reference/configuration)
+for the file format. `.greptile/` remains from the earlier Greptile setup and is
+not used.
 
 Background execution is covered by
 [`sleep-aware-background-work.mdc`](sleep-aware-background-work.mdc): new or
