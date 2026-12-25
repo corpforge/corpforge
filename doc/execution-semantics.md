@@ -4140,7 +4140,8 @@ In these cases CorpForge should leave a visible issue/comment trail instead of s
 A pause by a person does not make assigned work abandoned. While the `manual`
 hold lasts, `todo` and `in_progress` tasks of that agent, and `in_review` tasks
 whose current review participant is that agent, keep their status and wait.
-The same is true when the person has already resumed the agent but the pause operation has not finished: the agent is `pausing` with no holds, and the
+The same is true when the person has already resumed the agent but the pause
+operation has not finished: the agent is `pausing` with no holds, and the
 saved cause of that pause includes `manual`. Other pauses with no holds, such as
 an automatic environment change or a budget hold that was removed, still
 escalate. The rule applies to the periodic sweep and to the release of a run
@@ -4151,14 +4152,15 @@ as a failed delivery. The status change at the end of the resume signals the rec
 sweeps, which then start the waiting work.
 
 The pause cancels every active run of the agent, including runs that only wait
-for a retry time, a usage limit, the provider connection, a workspace or storage. A cancelled run counts
-as a wait only when it is a legacy run, the stop came from a person's pause, and
+for a retry time, a usage limit, the provider connection, a workspace or
+storage. A cancelled run counts as a wait only when it is a legacy run, the stop came from a person's pause, and
 the run has no retained execution authority, session, resources or execution
 events. The `agent_paused` code alone is not that proof. After the resume, the
 recovery sweep schedules one successor with the original wake context and the
 retry reason `agent_pause_lifted`. This successor spends no failure and passes
 the normal gates again, so a usage limit that is still active makes it wait
-again. A pending approval on the task holds the successor until the decision. A run that started before the pause keeps its reconciliation hold.
+again. A pending approval on the task holds the successor until the decision. A
+run that started before the pause keeps its reconciliation hold.
 
 A paused reviewer keeps the review stage. After the resume, the sweep restarts
 the review of that stage, or starts it when the reviewer has no run yet. A
