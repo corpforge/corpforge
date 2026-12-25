@@ -162,12 +162,6 @@ public static class CorpForgeMemoryLimit {
     return true;
   }
 
-  static bool Join(Group group, uint pid) {
-    IntPtr process = OpenForAssignment(pid);
-    try { return Join(group, process); }
-    finally { CloseHandle(process); }
-  }
-
   static long ReadCreated(IntPtr process) {
     long created, exited, kernel, user;
     return GetProcessTimes(process, out created, out exited, out kernel, out user) && exited == 0 ? created : 0;
@@ -197,6 +191,7 @@ public static class CorpForgeMemoryLimit {
     List<uint> found = new List<uint> { root };
     for (int index = 0; index < found.Count; index++) {
       long parentCreated = ReadCreated(found[index]);
+      if (parentCreated == 0) continue;
       foreach (ProcessEntry entry in processes) {
         if (entry.ParentPid != found[index] || found.Contains(entry.Pid)) continue;
         long created = ReadCreated(entry.Pid);
@@ -222,6 +217,12 @@ public static class CorpForgeMemoryLimit {
     return false;
   }
 
+  static bool JoinDescendant(Group group, uint pid, uint root) {
+    IntPtr process = OpenForAssignment(pid);
+    try { return IsDescendant(pid, root) && Join(group, process); }
+    finally { CloseHandle(process); }
+  }
+
   static int JoinDescendants(Group group, uint root) {
     HashSet<uint> failed = new HashSet<uint>();
     bool changed = true;
@@ -229,12 +230,12 @@ public static class CorpForgeMemoryLimit {
       changed = false;
       foreach (uint pid in ReadDescendants(root)) {
         if (failed.Contains(pid)) continue;
-        try { if (Join(group, pid)) changed = true; }
+        try { if (JoinDescendant(group, pid, root)) changed = true; }
         catch (Win32Exception) { failed.Add(pid); }
       }
     }
     int outside = 0;
-    foreach (uint pid in failed) if (ReadCreated(pid) != 0) outside++;
+    foreach (uint pid in failed) if (IsDescendant(pid, root)) outside++;
     return outside;
   }
 
@@ -256,7 +257,7 @@ public static class CorpForgeMemoryLimit {
           return;
         }
         if (created != 0 && !IsDescendant(pid, uint.Parse(fields[5]))) {
-          Send("failed", fields[0], "error", "The process does not belong to this server.");
+          Send("failed", fields[0], ReadCreated(process) == 0 ? "gone" : "error", "The process does not belong to this server.");
           return;
         }
         Join(group, process);

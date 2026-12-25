@@ -8,6 +8,7 @@ import {
   appendMemoryLimitNote, createWindowsMemoryLimiter, describeMemoryLimitNotice, resolveMemoryLimits,
   WINDOWS_MEMORY_LIMIT_ENV, type MemoryLimitNotice,
 } from "./windows-memory-limit.js";
+import { HELPER_BOOTSTRAP, HELPER_SOURCE, HELPER_SOURCE_END } from "./windows-memory-limit-helper.js";
 
 const MIB = 2 ** 20;
 const GIB = 2 ** 30;
@@ -164,9 +165,9 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     onTestFinished(() => limiter.dispose());
     return limiter;
   }
-  async function startCli(viaCommandFile = false) {
-    const cli = viaCommandFile
-      ? start("cmd.exe", ["/d", "/c", join(folder, "cli.cmd")])
+  async function startCli(commandFiles = 0) {
+    const cli = commandFiles > 0
+      ? start("cmd.exe", [...Array(commandFiles).fill(["/d", "/c", "cmd.exe"]).flat().slice(0, -1), join(folder, "cli.cmd")])
       : start(process.execPath, [join(folder, "cli.cjs")]);
     expect(await cli.nextLine()).toMatch(/^cli \d+$/);
     const runHog = async () => {
@@ -177,10 +178,10 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     return { ...cli, pid: cli.child.pid!, runHog };
   }
 
-  it.each([["a direct process", false], ["a CLI already running behind a .cmd file", true]])(
-    "fails only the runaway command of %s and reports it once", async (_name, viaCommandFile) => {
+  it.each([["a direct process", 0], ["a CLI already running behind a .cmd file", 1], ["a CLI already running as a grandchild", 2]])(
+    "fails only the runaway command of %s and reports it once", async (_name, commandFiles) => {
       const limiter = realLimiter();
-      const cli = await startCli(viaCommandFile);
+      const cli = await startCli(commandFiles);
       const notices: MemoryLimitNotice[] = [];
       await limiter.limit({ run: runNotices(notice => notices.push(notice)), pid: cli.pid, startedAt: cli.startedAt, limits: LIMITS });
       const hog = await cli.runHog();
@@ -250,6 +251,31 @@ describe.runIf(process.platform === "win32")("memory limit on real Windows proce
     await limiter.limit({ run: runNotices(notify), pid: cli.pid, startedAt, limits: LIMITS });
     expect((await cli.runHog()).result).toBe("reached 600");
     expect(notify).toHaveBeenCalledExactlyOnceWith({ kind: "unavailable", reason: "Another process now uses the PID of the agent." });
+  });
+
+  it("does not limit a live process whose parent has ended", async () => {
+    const cli = await startCli();
+    const parent = start(process.execPath, ["-e", `
+      const orphan = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "ignore" });
+      orphan.unref();
+      console.log(orphan.pid);
+    `]);
+    const orphan = Number(await parent.nextLine());
+    onTestFinished(() => { process.kill(orphan); });
+    await vi.waitFor(() => expect(parent.child.exitCode).toBe(0));
+    const helper = start("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", `${HELPER_BOOTSTRAP}
+      $type = [CorpForgeMemoryLimit]
+      foreach ($root in ${cli.pid}, ${parent.child.pid}) {
+        $group = [Activator]::CreateInstance($type.GetNestedType('Group', 'NonPublic'), $true)
+        $group.ProcessLimit = [uint64]${LIMITS.processBytes}
+        $group.JobLimit = [uint64]${LIMITS.runBytes}
+        $outside = $type.GetMethod('JoinDescendants', [Reflection.BindingFlags]'NonPublic, Static').Invoke($null, @($group, [uint32]$root))
+        [Console]::Out.WriteLine("jobs $($group.Jobs.Count) outside $outside")
+      }`]);
+    helper.child.stdin.end(`${HELPER_SOURCE}\n${HELPER_SOURCE_END}\n`);
+    expect([await helper.nextLine(), await helper.nextLine(), await helper.nextLine()])
+      .toEqual(["ready", expect.stringMatching(/^jobs [1-9]\d* outside 0$/), "jobs 0 outside 0"]);
+    expect(process.kill(orphan, 0)).toBe(true);
   });
 
   it("does not touch a process that this server did not start", async () => {
