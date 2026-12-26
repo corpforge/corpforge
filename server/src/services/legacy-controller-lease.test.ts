@@ -144,6 +144,17 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       expect((await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, run.id)))[0]).toEqual(before);
     } finally { watch.stop(); }
   });
+  it("never takes back a lease that this process already gave up", async () => {
+    const run = await seed();
+    const controller = new AbortController();
+    const watch = watchLegacyControllerLease(db, run, controller);
+    try {
+      await sleepFor(run.id, 11);
+      controller.abort(new LegacyControllerLeaseLostError("renewal_deadline"));
+      expect(await renewLegacyControllerLease(db, run, "dispatching")).toBe(false);
+      expect(await revokeExpiredLegacyController(db, run)).toBe(true);
+    } finally { watch.stop(); }
+  });
   it("has one winner when the owner and a recovery sweep wake together", async () => {
     const winners = new Set<string>();
     for (let round = 0; round < 12; round++) {

@@ -56,6 +56,7 @@ async function renewLegacyControllerLeaseInTransaction(
   run: Pick<Run, "id" | "companyId" | "controllerBootId">,
   stage?: "dispatching",
 ): Promise<boolean> {
+  if (watchedRuns.get(run.id)?.reason instanceof LegacyControllerLeaseLostError) return false;
   await notifyActiveExecutionRecovery(tx, { companyId: run.companyId, runId: run.id });
   const [renewed] = await tx.update(heartbeatRuns).set({
     controllerLeaseExpiresAt: sql`clock_timestamp() + interval '60 seconds'`,

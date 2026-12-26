@@ -2169,7 +2169,8 @@ do not. Time asleep is not evidence that an owner is gone.
   in one conditional update: the run is still `running` and the lease still has
   the server's `controllerBootId`. Revocation replaces that id under the same row
   lock, so either the owner or the recovery sweep wins, never both. A run that
-  ended or that another owner revoked is lost at once.
+  ended or that another owner revoked is lost at once. A server that already gave up a
+  lease never takes it back.
 - **Bounded loss.** The server counts awake time since its last successful
   renewal and loses the lease after 60 seconds of it. A gap of more than
   10 seconds between two checks counts as 10 seconds and starts a renewal
