@@ -23,6 +23,16 @@ export const RUNNER_REVISION_WAIT_RETRY_REASON = "runner_revision_wait";
 export const STORAGE_UNAVAILABLE_WAIT_RETRY_REASON = "storage_unavailable_wait";
 export const PROVIDER_CONNECTION_WAIT_RETRY_REASON = "provider_connection_wait";
 export const AGENT_PAUSE_LIFTED_RETRY_REASON = "agent_pause_lifted";
+export const PAUSED_RETRY_REASON_KEY = "pausedRetryReason";
+
+export function resumesMaxTurnContinuation(run: { retryReason: string | null; scheduledRetryReason: string | null | undefined;
+  contextSnapshot: Record<string, unknown> | null | undefined }): boolean {
+  if (run.retryReason !== AGENT_PAUSE_LIFTED_RETRY_REASON) return false;
+  return run.scheduledRetryReason === MAX_TURN_CONTINUATION_RETRY_REASON
+    || (run.scheduledRetryReason === AGENT_PAUSE_LIFTED_RETRY_REASON
+      && run.contextSnapshot?.[PAUSED_RETRY_REASON_KEY] === MAX_TURN_CONTINUATION_RETRY_REASON);
+}
+
 export const INTERACTION_CONTINUATION_INFRA_RETRY_REASON = "interaction_continuation_infra_retry";
 export const INTERACTION_CONTINUATION_INFRA_WAKE_REASON = "interaction_continuation_infra_retry";
 export const WAKE_COMMENT_IDS_KEY = "wakeCommentIds";

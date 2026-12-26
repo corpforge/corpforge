@@ -28,7 +28,7 @@ import { notifyChatRunMilestones } from "../chat-run-milestone-notifications.js"
 import { assertTaskRetryConversationAllowed, readTaskRetryIntent, readTaskRetryBoardMessageOrigin, retireSupersededTaskRetry, taskRetryMutationAllowed } from "../task-retry.js";
 import { insertIssueComment } from "../issue-comment-writes.js";
 import { withExternalAdmissionGuard, assertNoExternalOverlap } from "../../modules/external-agents/index.js";
-import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
+import { isAgentAwaitingSetup, isAgentPausedOnlyByPerson } from "../../modules/agent-lifecycle/index.js";
 import { AGENT_PAUSED_ERROR_CODE } from "../pre-dispatch-pause-wait.js";
 import { normalizeAgentNameKey } from "./retries.js";
 import { publishActiveDotComment } from "../dot-assignment-follow-up.js";
@@ -2180,7 +2180,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
         if (attachSetupRequest) await attachQueuedSetupRequest(agent);
         if (shouldCancelRunsForNonInvokableAgent(invokability)) {
           cancellationReason = `Cancelled because the agent is not invokable: ${invokability.reason}`;
-          if (agent.status === "paused" && isAgentPausedByPerson(agent)) cancellationErrorCode = AGENT_PAUSED_ERROR_CODE;
+          if (isAgentPausedOnlyByPerson(agent)) cancellationErrorCode = AGENT_PAUSED_ERROR_CODE;
         }
         return [];
       }

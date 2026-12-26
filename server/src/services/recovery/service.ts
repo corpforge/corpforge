@@ -20,7 +20,9 @@ import { RUNNER_REVISION_MISMATCH_CODE } from "../runner-revision-mismatch.js";
 import { recoveryRunContextColumn, recoveryRunVersionColumn } from "./run-context-read.js";
 import { recoveryRunResultColumn } from "./run-result-read.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
-import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
+import { isAgentAwaitingSetup, isAgentPausedByPerson, isAgentPausedOnlyByPerson } from "../../modules/agent-lifecycle/index.js";
+import { AGENT_PAUSE_LIFTED_RETRY_REASON, resumesMaxTurnContinuation } from "../../modules/run-dispatch/index.js";
+import { hasDeliveredReviewDecision, hasPendingIssueCard } from "./review-round.js";
 import { onboardingFirstTaskAwaitingUserSql } from "./onboarding-first-task-wait.js";
 import { isAiAuthenticationBlocked } from "../ai-auth-failure.js";
 import { RESTRICTED_WORKSPACE_SOURCE_REASON } from "../workspace-source-restriction.js";
@@ -30,7 +32,7 @@ import { isNativeWorkspaceExportRepairCause } from "@corpforge/shared";
 import { pendingExternalConversationSettlement, settleSlackConversation } from "../slack-conversation-lifecycle.js";
 import { externalConversationStateSql } from "../slack-conversation-state.js";
 import { isIssueReviewPathRecoveryRun } from "./review-path-recovery.js";
-import { readUnstartedStop } from "../pre-dispatch-pause-wait.js";
+import { readUnstartedPauseStop } from "../pre-dispatch-pause-wait.js";
 import { escalateExhaustedIssueReviewPathRecovery } from "./review-path-recovery-escalation.js";
 import { executionRetryAccounting } from "../execution-recovery-attempt.js";
 import { isExplicitContinuationRetryClaim } from "../explicit-continuation-retry-claim.js";
@@ -2261,6 +2263,15 @@ export function recoveryService(
         "normal_model",
       ),
     });
+  }
+
+  async function isFirstDispatchHeld(issue: RecoveryIssue, agent: typeof agents.$inferSelect) {
+    return !isHeartbeatWakeOnDemandEnabled(agent) ||
+      (await hasActiveExecutionPath(issue.companyId, issue.id, null)) ||
+      (await hasQueuedIssueWake(issue.companyId, issue.id, agent.id)) ||
+      (await hasPendingApproval(issue.companyId, issue.id)) ||
+      (await hasPendingIssueCard(db, { companyId: issue.companyId, issueId: issue.id })) ||
+      (await readDependencyWait(issue)).state !== "ready";
   }
 
   // The onboarding first task (origin `onboarding_first_task`) is created with
@@ -4929,7 +4940,17 @@ export function recoveryService(
       if (
         agent?.status === "paused" &&
         agent.companyId === issue.companyId &&
-        isAgentPausedByPerson(agent)
+        (issue.status === "in_review" ? isAgentPausedOnlyByPerson(agent) : isAgentPausedByPerson(agent))
+      ) {
+        result.skipped += 1;
+        continue;
+      }
+      if (
+        agent?.status === "paused" &&
+        agent.companyId === issue.companyId &&
+        agent.lifecycleHolds.includes("manual") &&
+        latestRun?.agentId === agentId &&
+        isProviderConnectionWaitRun(latestRun)
       ) {
         result.skipped += 1;
         continue;
@@ -5007,7 +5028,7 @@ export function recoveryService(
         continue;
       }
 
-      const participantLatestRunForRecovery =
+      const participantLatestRunOfAnyRound =
         issue.status === "in_review" && participantAgentId
           ? await getLatestIssueRunForAgent(
               issue.companyId,
@@ -5015,6 +5036,16 @@ export function recoveryService(
               participantAgentId,
             )
           : null;
+      const participantLatestRunForRecovery =
+        participantLatestRunOfAnyRound &&
+        isTerminalIssueRun(participantLatestRunOfAnyRound) &&
+        (await hasDeliveredReviewDecision(db, {
+          companyId: issue.companyId,
+          issueId: issue.id,
+          run: participantLatestRunOfAnyRound,
+        }))
+          ? null
+          : participantLatestRunOfAnyRound;
       const executionRecoverySource =
         issue.status === "in_review"
           ? participantLatestRunForRecovery
@@ -5146,8 +5177,8 @@ export function recoveryService(
         continue;
       }
       const withoutParticipant = issue.status === "in_review" && !participantAgentId;
-      const stoppedRun = withoutParticipant && !pendingExecutionState
-        ? await getLatestIssueRunForAgent(issue.companyId, issue.id, agentId)
+      const stoppedRun = withoutParticipant
+        ? pendingExecutionState ? null : latestRun
         : executionRecoverySource;
       if (
         agentInvokable &&
@@ -5155,11 +5186,33 @@ export function recoveryService(
         stoppedRun.agentId === agentId &&
         !readDispositionRepairAttempt(stoppedRun)
       ) {
-        const stop = await readUnstartedStop(db, { companyId: issue.companyId, runId: stoppedRun.id });
-        if (stop === "pause" || (stop === "resource_wait" && withoutParticipant)) {
-          const resumed = !(await hasPendingApproval(issue.companyId, issue.id)) &&
-            !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) &&
-            (await deps.resumeUnstartedStop?.(stoppedRun.id));
+        const stop = await readUnstartedPauseStop(db, { companyId: issue.companyId, runId: stoppedRun.id });
+        if (stop) {
+          const heldWithoutParticipant = withoutParticipant && (
+            issue.monitorNextCheckAt !== null ||
+            isInteractionDeliveryDeniedRun(stoppedRun) ||
+            isOperatorCancelledRun(stoppedRun, agentId) ||
+            (await readChatControlRecoveryStop(db, {
+              companyId: issue.companyId,
+              issueId: issue.id,
+              agentId,
+              sourceRunId: stoppedRun.id,
+            })).kind !== "clear"
+          );
+          const continuationEnded = issue.status !== "in_progress" &&
+            resumesMaxTurnContinuation({ ...stop, retryReason: AGENT_PAUSE_LIFTED_RETRY_REASON });
+          let resumed: unknown = null;
+          if (heldWithoutParticipant) {
+            resumed = null;
+          } else if (!continuationEnded) {
+            resumed = !(await hasPendingApproval(issue.companyId, issue.id)) &&
+              !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) &&
+              (await deps.resumeUnstartedStop?.(stoppedRun.id));
+          } else if (!withoutParticipant && !(await isFirstDispatchHeld(issue, agent!))) {
+            resumed = pendingExecutionState
+              ? await enqueueInitialReviewDispatch(issue, agentId, pendingExecutionState)
+              : await enqueueInitialAssignedTodoDispatch(issue, agentId);
+          }
           if (resumed) {
             if (issue.status === "todo") result.dispatchRequeued += 1;
             else if (participantAgentId) result.reviewParticipantRequeued += 1;
@@ -5491,7 +5544,7 @@ export function recoveryService(
             }
           } else if (
             !participantLatestRun &&
-            !(await hasQueuedIssueWake(issue.companyId, issue.id, participantAgentId)) &&
+            !(await isFirstDispatchHeld(issue, agent!)) &&
             (await enqueueInitialReviewDispatch(issue, participantAgentId, pendingExecutionState))
           ) {
             result.reviewParticipantRequeued += 1;

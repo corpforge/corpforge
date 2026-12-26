@@ -696,6 +696,34 @@ describeEmbeddedPostgres("issue monitor scheduler", () => {
     expect(wakes.filter(wake => wake.reason === "issue_monitor_due")).toHaveLength(1);
   });
 
+  it.each([
+    ["timeout_exceeded", { timeoutAt: "2026-04-11T12:40:00.000Z" }, 0],
+    ["max_attempts_exhausted", { maxAttempts: 1 }, 1],
+  ] as const)("applies the monitor limits when the agent resumes (%s)", async (clearReason, limit, monitorAttemptCount) => {
+    const { agentId, issueId, nextCheckAt } = await seedFixture({ agentStatus: "paused", issueStatus: "in_review",
+      monitorAttemptCount, monitor: { ...limit, recoveryPolicy: "wake_owner" } });
+    await db.update(agents).set({ lifecycleState: "paused", lifecycleHolds: ["manual"], pauseReason: "manual" }).where(eq(agents.id, agentId));
+    const heartbeat = heartbeatService(db);
+    expect(await heartbeat.tickIssueMonitors(new Date("2026-04-11T12:45:00.000Z"))).toMatchObject({ triggered: 0, skipped: 0 });
+    expect((await db.select().from(issues).where(eq(issues.id, issueId)))[0]!.monitorNextCheckAt).toEqual(nextCheckAt);
+    await db.update(agents).set({ status: "idle", lifecycleState: "ready", lifecycleHolds: [], pauseReason: null }).where(eq(agents.id, agentId));
+    expect(await heartbeat.tickIssueMonitors(new Date("2026-04-11T12:50:00.000Z"))).toMatchObject({ triggered: 0, skipped: 1 });
+    await heartbeat.drainActiveRunExecutions();
+    const [cleared] = await db.select().from(issues).where(eq(issues.id, issueId));
+    expect(cleared!.monitorNextCheckAt).toBeNull();
+    expect(parseIssueExecutionState(cleared!.executionState)?.monitor).toMatchObject({ status: "cleared", clearReason });
+    const reasons = (await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.agentId, agentId))).map(wake => wake.reason);
+    expect(reasons).toContain("issue_monitor_recovery");
+    expect(reasons).not.toContain("issue_monitor_due");
+  });
+
+  it("checks a due monitor when its agent has another hold besides the pause by a person", async () => {
+    const { agentId, issueId } = await seedFixture({ agentStatus: "paused", issueStatus: "in_review" });
+    await db.update(agents).set({ lifecycleState: "paused", lifecycleHolds: ["manual", "budget"], pauseReason: "manual" }).where(eq(agents.id, agentId));
+    expect(await heartbeatService(db).tickIssueMonitors(new Date("2026-04-11T12:31:00.000Z"))).toMatchObject({ triggered: 0, skipped: 1 });
+    expect((await db.select().from(issues).where(eq(issues.id, issueId)))[0]!.monitorNextCheckAt).toBeNull();
+  });
+
   it("clears exhausted monitors and queues bounded owner recovery instead of another due check", async () => {
     const { issueId, agentId } = await seedFixture({
       monitorAttemptCount: 1,

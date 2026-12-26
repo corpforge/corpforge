@@ -74,6 +74,7 @@ import type {
 } from "../domain/policy.js";
 import {
   AGENT_PAUSE_LIFTED_RETRY_REASON,
+  resumesMaxTurnContinuation,
   MAX_TURN_CONTINUATION_RETRY_REASON,
   PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
@@ -362,6 +363,8 @@ export function createPostgresRunDispatchAdapter(
       runAgentId: input.agentId,
       issueId,
       retryReasonKind,
+      resumesMaxTurnContinuation: resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: input.scheduledRetryReason,
+        contextSnapshot: input.contextSnapshot }),
       enforceIssueExecutionLock: retryReasonKind === "max_turn_continuation" || retryReasonKind === "ai_connection_wait",
       isNonAssigneeWorkspaceBusyRetry: isNonAssigneeWorkspaceBusyRetry(retryReason, input.contextSnapshot),
       budgetBlock: null,
@@ -690,6 +693,8 @@ export function createPostgresRunDispatchAdapter(
       runAgentId: input.agentId,
       issueId,
       retryReasonKind,
+      resumesMaxTurnContinuation: resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: input.scheduledRetryReason,
+        contextSnapshot: context }),
       dependenciesBlocked: readiness && !readiness.isDependencyReady ? {
         unresolvedBlockerIssueIds: readiness.unresolvedBlockerIssueIds,
         unresolvedBlockerCount: readiness.unresolvedBlockerCount,

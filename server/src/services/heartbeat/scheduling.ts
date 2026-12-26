@@ -57,7 +57,7 @@ import {
 } from "../legacy-execution-recovery.js";
 import { logger } from "../../middleware/logger.js";
 import { failRunnerGoalAction } from "../runner-goals.js";
-import { agentPausedByPersonSql } from "../../modules/agent-lifecycle/index.js";
+import { agentPausedOnlyByPersonSql } from "../../modules/agent-lifecycle/index.js";
 import { evaluateAgentInvokability } from "../agent-invokability.js";
 import { supportsUnscopedTimerHeartbeat } from "../heartbeat-policy.js";
 import type { Db } from "@corpforge/db";
@@ -928,7 +928,7 @@ export function createHeartbeatScheduling(
             and ${issues.executionPolicy}->'monitor'->>'serviceName' = ${PROVIDER_QUOTA_MONITOR_SERVICE_NAME}
           then ${issues.executionState}->'currentParticipant'->>'agentId'
           else ${issues.assigneeAgentId}::text end
-        and ${agentPausedByPersonSql(sql`monitor_agent`)})`;
+        and ${agentPausedOnlyByPersonSql(sql`monitor_agent`)})`;
   }
 
   function noActiveNativeMonitorRun() {

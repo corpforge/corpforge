@@ -4148,9 +4148,11 @@ Examples:
 In these cases CorpForge should leave a visible issue/comment trail instead of silently retrying.
 
 A pause by a person does not make assigned work abandoned. While the `manual`
-hold lasts, `todo` and `in_progress` tasks of that agent, and `in_review` tasks
-whose current review participant is that agent, keep their status and wait.
-The same is true when the person has already resumed the agent but the pause
+hold lasts, `todo` and `in_progress` tasks of that agent keep their status and
+wait. An `in_review` task whose current review participant is that agent also
+waits, but only when `manual` is the only hold. With another hold, such as
+`budget` or `company_paused`, or a terminated agent, the review escalates.
+The task also waits when the person has already resumed the agent but the pause
 operation has not finished: the agent is `pausing` with no holds, and the
 saved cause of that pause includes `manual`. Other pauses with no holds, such as
 an automatic environment change or a budget hold that was removed, still
@@ -4163,23 +4165,51 @@ sweeps, which then start the waiting work.
 
 The pause cancels every active run of the agent, including runs that only wait
 for a retry time, a usage limit, the provider connection, a workspace or
-storage. A cancelled run counts as a wait only when it is a legacy run, the stop came from a person's pause, and
-the run has no retained execution authority, session, resources or execution
-events. The `agent_paused` code alone is not that proof. After the resume, the
-recovery sweep schedules one successor with the original wake context and the
-retry reason `agent_pause_lifted`. This successor spends no failure and passes
-the normal gates again, so a usage limit that is still active makes it wait
-again. A pending approval on the task holds the successor until the decision. A
-run that started before the pause keeps its reconciliation hold.
+storage. A cancelled run counts as a wait only when it is a legacy run, the stop
+came from a person's pause, and the run has no retained execution authority,
+session, resources or execution events. The `agent_paused` code alone is not
+that proof, and a wait that ended for another reason is not resumed here.
+
+After the resume, the recovery sweep schedules one successor with the original wake context and the
+retry reason `agent_pause_lifted`. This successor spends no failure. The
+issue gates run before the successor is created, and the dispatch gates run
+again, so a usage limit that is still active makes it wait again. A gate that
+rejects the successor on several sweeps records its reason once. A pending
+approval on the task holds the successor until the decision. A run that started
+before the pause keeps its reconciliation hold.
+
+A successor that resumes a `max_turns_continuation` keeps the rule of that
+continuation: it runs only while the task is `in_progress`. In `todo` or
+`in_review` the sweep starts the normal first dispatch of that status instead.
+
+An `in_review` task without a review participant resumes only the latest run of
+the task. It does not resume when a person cancelled that run, a chat stopped it,
+another agent ran later, or an issue monitor is scheduled. The monitor owns the
+next check.
+
+Between the resume and the next sweep, the task shows that it still waits and
+starts automatically. It does not offer Retry. A run without the proof above
+still shows as a failure.
 
 A paused reviewer keeps the review stage. After the resume, the sweep restarts
-the review of that stage, or starts it when the reviewer has no run yet. A
-reviewer that is held by a reached budget hard stop, or that is terminated,
-still escalates.
+the review of that stage, or starts it when the reviewer has no run in this
+round. A run that already delivered its decision belongs to an earlier round. It
+is not a failure to retry, so the next round starts as a new review request.
+
+The sweep starts a first review only when nothing else decides or holds the
+task: no active run or queued wake, no pending approval or card, no open
+dependency, no budget stop, and a reviewer that accepts on-demand wakes. While
+one of these holds the task, the sweep creates no wake.
+
+A retry looks for its successor only among runs of the same agent. A live
+successor is reused. A finished successor is not live work, and the source run
+does not get a second one.
 
 An issue monitor that becomes due while a person has paused its agent stays
-scheduled. It does not spend an attempt. The resume signals the monitor
-scheduler, which then runs the check once.
+scheduled when `manual` is the only hold. It does not spend an attempt. The
+resume, and each change of the holds, signals the monitor scheduler. After a
+resume the scheduler runs the check once. With another hold, the monitor follows
+its normal rules. `timeoutAt` and `maxAttempts` still apply after the resume.
 
 ## 14. What This Does Not Mean
 

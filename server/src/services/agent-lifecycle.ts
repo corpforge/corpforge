@@ -57,6 +57,7 @@ export function createAgentLifecycleEffects(_hooks: BudgetServiceHooks = {}): li
     beforeConnectionEligibilityRestore: async (tx, companyId, agentId) => {
       await notifyMuseContactVerification(tx, { companyId, agentId });
     },
+    beforeHoldsChange: tx => notifyDeliveryWork(tx, DELIVERY_QUEUES.issueMonitors),
     async beforeStatusChange(tx, companyId, agentId, before, after) {
       await notifyAttentionRetentionWork(tx, { companyId });
       if (before !== after) {

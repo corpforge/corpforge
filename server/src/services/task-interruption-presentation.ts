@@ -23,9 +23,10 @@ import { logger } from "../middleware/logger.js";
 import { canonicalExecutionUuid } from "./execution-identity.js";
 import { chatActionDeadline } from "./chat-action-work.js";
 import { NATIVE_CLEANUP_SETTLING_MESSAGE, NATIVE_SESSION_CLEANUP_QUARANTINED } from "./native-runtime/completed-turn-cleanup.js";
+import { unstartedPauseStopPredicate } from "./pre-dispatch-pause-wait.js";
 import { isQueuedDependencyWait } from "./run-cancellation.js";
 import { exhaustedNativeFinalizationCondition, savedResultRetryPendingCondition } from "./native-runtime/exhausted-finalization-retry.js";
-import { AGENT_PAUSE_LIFTED_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON, AI_CONNECTION_POOL_WAIT_RETRY_REASON, RUNNER_REVISION_WAIT_RETRY_REASON,
+import { AGENT_PAUSE_LIFTED_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON, AI_CONNECTION_POOL_WAIT_RETRY_REASON, MAX_TURN_CONTINUATION_RETRY_REASON, PAUSED_RETRY_REASON_KEY, RUNNER_REVISION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON } from "../modules/run-dispatch/index.js";
 
 // These scheduled runs wait for a shared resource; none records a failed
@@ -34,6 +35,8 @@ import { AGENT_PAUSE_LIFTED_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON, AI_CO
 const resourceWaitRetryReasons = new Set<string>([WORKSPACE_BUSY_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON,
   AI_CONNECTION_POOL_WAIT_RETRY_REASON, RUNNER_REVISION_WAIT_RETRY_REASON, STORAGE_UNAVAILABLE_WAIT_RETRY_REASON,
   AGENT_PAUSE_LIFTED_RETRY_REASON]);
+
+const AGENT_PAUSE_LIFTED_MESSAGE = "The task is waiting to continue after a pause of the agent. It starts automatically.";
 
 // A due same-run resume dispatches within seconds; past this, offer Retry.
 const NATIVE_RESUME_DISPATCH_GRACE_MS = 2 * 60_000;
@@ -54,6 +57,7 @@ type ProjectionRun = Pick<typeof heartbeatRuns.$inferSelect,
   nativeFinalizationRetry?: boolean;
   /** A saved-result Retry of this succeeded run is still being applied. */
   nativeFinalizationRetryPending?: boolean;
+  waitingAfterPause?: boolean;
   /** The configured model id the provider rejected (native_provider_model_rejected only). */
   rejectedModel?: string | null;
   /** A cleanup-gate refusal after this run's own provider turn completed; its work is saved. */
@@ -296,6 +300,8 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
       return { ...base, state: "retry_scheduled", nextRetryAt: new Date(deadline).toISOString() };
     if (!pending) return { ...base, state: "failed", canRetry: retryWait.preparationStatus !== "cancelled" };
   }
+  if (run.waitingAfterPause && !action && !preparationPending && !(retryWait?.sourceRunId === run.id && retryWait.executionWaitReason))
+    return { ...base, state: "working", retryWait: { reason: AGENT_PAUSE_LIFTED_RETRY_REASON, message: AGENT_PAUSE_LIFTED_MESSAGE } };
   if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system)
     return { ...base, state: "working" };
   if (run.status === "scheduled_retry" && run.scheduledRetryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON && !system) {
@@ -429,6 +435,15 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       rejectedModel: sql<string | null>`case when ${heartbeatRuns.errorCode} = 'native_provider_model_rejected'
         then ${boundedJsonString(sql`${heartbeatRuns.runnerProfileJson}->'nativeExecutionInput'->'provider'->'model'`, 200)} end`,
       scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+      waitingAfterPause: sql<boolean>`coalesce(${unstartedPauseStopPredicate()}
+        and coalesce(${heartbeatRuns.resultJson}->>'cancelledByActorType', '') not in ('user', 'board')
+        and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}
+          and ${issues.status} in ('todo', 'in_progress', 'in_review')
+          and not (${issues.status} = 'in_review' and ${issues.executionState}->>'status' is distinct from 'pending'
+            and ${MAX_TURN_CONTINUATION_RETRY_REASON} in (coalesce(${heartbeatRuns.scheduledRetryReason}, ''),
+              coalesce(${heartbeatRuns.contextSnapshot}->>${sql.raw(`'${PAUSED_RETRY_REASON_KEY}'`)}, '')))
+          and ${heartbeatRuns.agentId}::text = case when ${issues.status} = 'in_review' and ${issues.executionState}->>'status' = 'pending'
+            then ${issues.executionState}->'currentParticipant'->>'agentId' else ${issues.assigneeAgentId}::text end), false)`,
       // Candidate only: the coordinator also pushes nextAttemptAt forward while
       // it defers an ineligible run. The scheduler's own admission check below
       // decides whether this resume is real.

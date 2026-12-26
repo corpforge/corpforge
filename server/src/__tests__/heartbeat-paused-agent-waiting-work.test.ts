@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, approvals, authUsers, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRunEvents, heartbeatRuns, issueApprovals, issueComments, issueRecoveryActions, issues } from "@corpforge/db";
+import { agents, agentWakeupRequests, approvals, authUsers, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRunEvents, heartbeatRuns, issueApprovals, issueComments, issueExecutionDecisions, issueRecoveryActions, issueRelations, issues, issueThreadInteractions } from "@corpforge/db";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { createLifecycleDriver } from "../services/agent-lifecycle-driver.js";
 import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent-lifecycle.js";
+import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
 import { settleUnrecoverableExecutions } from "../services/execution-recovery-resolution.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { applyIssueExecutionPolicyTransition, normalizeIssueExecutionPolicy, parseIssueExecutionState } from "../services/issue-execution-policy.js";
@@ -282,14 +283,191 @@ describePostgres("work that waits while a person pauses its agent", () => {
     expect((await readIssue(f.issueId)).executionState).toMatchObject({ status: "completed", lastDecisionOutcome: "approved" });
   }, 180_000);
 
+  const readWakes = (f: Fixture) => db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.companyId, f.companyId));
+  const readEvents = (f: Fixture) => db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.companyId, f.companyId));
+  const ago = (seconds: number) => new Date(Date.now() - seconds * 1_000);
+
+  async function requestChanges(f: Fixture) {
+    const verdict = await insertRun(f, { status: "cancelled", agentId: f.reviewerId, errorCode: "issue_reassigned", createdAt: ago(300),
+      startedAt: ago(300), finishedAt: ago(280), resultJson: { reassignmentStopConfirmed: true,
+        executionCancellation: { state: "acknowledged", acknowledgedAt: ago(280).toISOString() },
+        executionRecovery: { kind: "bootstrap", providerWorkStarted: false } } }, { wakeReason: "execution_review_requested" });
+    await db.insert(issueExecutionDecisions).values({ companyId: f.companyId, issueId: f.issueId, stageId: f.stageId, stageType: "review",
+      actorAgentId: f.reviewerId, outcome: "changes_requested", body: "Please change this", createdByRunId: verdict.id, createdAt: ago(285) });
+    return verdict;
+  }
+
+  it("starts a new review for a reviewer that already asked for changes in an earlier round", async () => {
+    const f = await seed("in_review", "other");
+    const verdict = await requestChanges(f);
+    const stopped = await insertRun(f, { status: "cancelled", errorCode: "provider_limit_wait", createdAt: ago(270), finishedAt: ago(260),
+      retryOfRunId: verdict.id, resultJson: { executionRecovery: { kind: "ai_connection_wait", providerWorkStarted: false } } },
+      { wakeReason: "issue_continuation_needed" });
+    await insertRun(f, { status: "succeeded", createdAt: ago(200), startedAt: ago(200), finishedAt: ago(100) });
+    await pause(f.reviewerId);
+    await sweep(f);
+    await expectWaiting(f, "in_review", 3);
+    await resume(f.reviewerId);
+    await sweep(f);
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]).toMatchObject({ agentId: f.reviewerId, stageId: f.stageId, context: { wakeReason: "execution_review_requested" } });
+    const started = (await readRuns(f)).find(run => run.id === startsOf(f.issueId)[0]!.runId)!;
+    expect(started).toMatchObject({ scheduledRetryReason: null, retryOfRunId: null });
+    expect((await readRuns(f)).filter(run => run.retryOfRunId === verdict.id)).toMatchObject([{ id: stopped.id }]);
+  }, 180_000);
+
+  it.each(["a pending approval", "a pending card", "an open dependency", "another agent at work", "on-demand wakes disabled"] as const)(
+    "does not start a review with %s, and does not record a notice on each pass", async hold => {
+    const f = await seed("in_review", "other");
+    let release: () => Promise<unknown>;
+    if (hold === "a pending approval") {
+      const [approval] = await db.insert(approvals).values({ companyId: f.companyId, type: "request_board_approval", status: "pending", payload: {} }).returning();
+      await db.insert(issueApprovals).values({ companyId: f.companyId, issueId: f.issueId, approvalId: approval!.id });
+      release = () => db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, approval!.id));
+    } else if (hold === "a pending card") {
+      const [card] = await db.insert(issueThreadInteractions).values({ companyId: f.companyId, issueId: f.issueId, kind: "request_confirmation",
+        continuationPolicy: "none", createdByAgentId: f.agentId, payload: { version: 1, prompt: "Accept this result?" } }).returning();
+      release = () => db.update(issueThreadInteractions).set({ status: "accepted", resolvedAt: new Date() }).where(eq(issueThreadInteractions.id, card!.id));
+    } else if (hold === "an open dependency") {
+      const [blocker] = await db.insert(issues).values({ companyId: f.companyId, title: "Open dependency", status: "backlog", issueNumber: 2 }).returning();
+      await db.insert(issueRelations).values({ companyId: f.companyId, issueId: blocker!.id, relatedIssueId: f.issueId, type: "blocks" });
+      release = () => db.update(issues).set({ status: "done", completedAt: new Date() }).where(eq(issues.id, blocker!.id));
+    } else if (hold === "another agent at work") {
+      const run = await insertWait(f, "ai_connection_pool_wait");
+      release = () => db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, run.id));
+    } else {
+      await db.update(agents).set({ runtimeConfig: { heartbeat: { wakeOnDemand: false } } }).where(eq(agents.id, f.reviewerId));
+      release = () => db.update(agents).set({ runtimeConfig: {} }).where(eq(agents.id, f.reviewerId));
+    }
+    const before = (await readRuns(f)).length;
+    await sweep(f, 4);
+    await expectWaiting(f, "in_review", before);
+    expect((await readWakes(f)).filter(wake => wake.agentId === f.reviewerId)).toHaveLength(0);
+    await release();
+    await sweep(f);
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]!.agentId).toBe(f.reviewerId);
+  }, 180_000);
+
+  it.each(["a person cancelled it", "another agent worked later", "a monitor is scheduled", "it was not a pause"] as const)(
+    "does not resume a stopped wait of a task in review without a reviewer when %s", async reason => {
+    const f = await seed("in_review");
+    await insertRun(f, { status: "cancelled", createdAt: ago(300), finishedAt: ago(200),
+      ...(reason === "it was not a pause"
+        ? { errorCode: "provider_limit_wait", resultJson: { executionRecovery: { kind: "ai_connection_wait", providerWorkStarted: false } } }
+        : { errorCode: "agent_paused", resultJson: reason === "a person cancelled it" ? { cancelledByActorType: "user" } : {} }) });
+    if (reason === "another agent worked later") await insertRun(f, { status: "succeeded", agentId: f.otherId, createdAt: ago(100), startedAt: ago(100), finishedAt: ago(50) });
+    if (reason === "a monitor is scheduled") await db.update(issues).set({ monitorNextCheckAt: new Date(Date.now() + 7_200_000) }).where(eq(issues.id, f.issueId));
+    const before = [(await readRuns(f)).length, (await readWakes(f)).length, (await readEvents(f)).length];
+    await sweep(f, 4);
+    await expectWaiting(f, "in_review", before[0]!);
+    expect([(await readRuns(f)).length, (await readWakes(f)).length, (await readEvents(f)).length]).toEqual(before);
+  }, 180_000);
+
+  it.each(["an open dependency", "a pending card"] as const)("checks the task gates before it creates a resumed run (%s)", async hold => {
+    const f = await seed("in_progress");
+    await insertWait(f, "ai_connection_pool_wait");
+    await pause(f.agentId);
+    if (hold === "a pending card") await db.insert(issueThreadInteractions).values({ companyId: f.companyId, issueId: f.issueId,
+      kind: "request_confirmation", continuationPolicy: "none", createdByAgentId: f.agentId, payload: { version: 1, prompt: "Accept this result?" } });
+    else {
+      const [blocker] = await db.insert(issues).values({ companyId: f.companyId, title: "Open dependency", status: "backlog", issueNumber: 2 }).returning();
+      await db.insert(issueRelations).values({ companyId: f.companyId, issueId: blocker!.id, relatedIssueId: f.issueId, type: "blocks" });
+    }
+    await resume(f.agentId);
+    const wakes = (await readWakes(f)).length;
+    await sweep(f, 1);
+    const events = (await readEvents(f)).length;
+    await sweep(f, 3);
+    await expectWaiting(f, "in_progress", 1);
+    expect(await readWakes(f)).toHaveLength(wakes);
+    expect(await readEvents(f)).toHaveLength(events);
+    if (hold === "a pending card") await db.update(issueThreadInteractions).set({ status: "accepted", resolvedAt: new Date() }).where(eq(issueThreadInteractions.issueId, f.issueId));
+    else await db.update(issues).set({ status: "done", completedAt: new Date() }).where(and(eq(issues.companyId, f.companyId), eq(issues.issueNumber, 2)));
+    await sweep(f);
+    await expectStartedOnce(f);
+  }, 180_000);
+
   it.each([
+    ["in_progress", "none", 1], ["in_progress", "none", 2], ["todo", "none", 1], ["todo", "none", 2], ["in_review", "none", 1], ["in_review", "assignee", 1],
+  ] as const)("keeps the rules of a max-turn continuation when the task is %s after the pause (reviewer: %s, pauses: %s)", async (status, reviewer, pauses) => {
+    const f = await seed("in_progress", reviewer);
+    await insertWait(f, "max_turns_continuation", { wakeReason: "max_turns_continuation" });
+    await pause(f.agentId);
+    if (pauses === 2) {
+      await resume(f.agentId);
+      await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
+      expect((await readRuns(f)).filter(run => run.status === "scheduled_retry")).toHaveLength(1);
+      await pause(f.agentId);
+    }
+    await db.update(issues).set({ status }).where(eq(issues.id, f.issueId));
+    await resume(f.agentId);
+    await sweep(f);
+    if (status === "in_review" && reviewer === "none") {
+      expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ canRetry: true });
+      return expectWaiting(f, "in_review", 1);
+    }
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]!.context.wakeReason).toBe(
+      status === "todo" ? "issue_assigned" : status === "in_review" ? "execution_review_requested" : "max_turns_continuation");
+  }, 180_000);
+
+  it.each([["none", false], ["none", true], ["other", false]] as const)(
+    "says that the task still waits between the resume and the next sweep (reviewer: %s, message: %s)", async (reviewer, message) => {
+    const f = await seed(reviewer === "none" ? "in_progress" : "in_review", reviewer);
+    await insertWait(f, "ai_connection_pool_wait", {}, { agentId: f.reviewerId === f.agentId || reviewer === "other" ? f.reviewerId : f.agentId, scheduledRetryAt: ago(5) });
+    const agentId = reviewer === "other" ? f.reviewerId : f.agentId;
+    await pause(agentId);
+    if (message) await sendMessage(f);
+    await resume(agentId);
+    await db.update(agentWakeupRequests).set({ requestedAt: ago(60) }).where(eq(agentWakeupRequests.companyId, f.companyId));
+    expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "working", responsibility: "system",
+      canRetry: false, retryWait: { reason: "agent_pause_lifted" } });
+  }, 180_000);
+
+  it.each(["it started before the pause", "a person cancelled it", "another agent owns the task"] as const)(
+    "still shows a stopped run as a failure when %s", async reason => {
+    const f = await seed("in_progress");
+    const run = await insertRun(f, { status: "cancelled", errorCode: "agent_paused", finishedAt: ago(60),
+      ...(reason === "it started before the pause" ? { startedAt: ago(120) } : {}),
+      ...(reason === "a person cancelled it" ? { resultJson: { cancelledByActorType: "user" } } : {}) });
+    if (reason === "another agent owns the task") await db.update(issues).set({ assigneeAgentId: f.otherId }).where(eq(issues.id, f.issueId));
+    expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "failed", canRetry: true, observedRunId: run.id });
+  }, 180_000);
+
+  async function sendMessage(f: Fixture) {
+    const [comment] = await db.insert(issueComments).values({ companyId: f.companyId, issueId: f.issueId, authorUserId: f.userId, body: "Also do this." }).returning();
+    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_commented",
+      payload: { issueId: f.issueId, commentId: comment!.id, mutation: "comment" }, requestedByActorType: "user", requestedByActorId: f.userId,
+      contextSnapshot: { issueId: f.issueId, taskId: f.issueId, commentId: comment!.id, wakeCommentId: comment!.id,
+        wakeReason: "issue_commented", source: "issue.comment" } }).catch(() => null);
+    return comment!.id;
+  }
+
+  it("delivers a message that arrived during the pause once, in one run", async () => {
+    const f = await seed("in_progress");
+    await insertWait(f, "ai_connection_pool_wait", { wakeReason: "issue_assigned" });
+    await pause(f.agentId);
+    const commentId = await sendMessage(f);
+    await sweep(f);
+    expect(startsOf(f.issueId)).toHaveLength(0);
+    await resume(f.agentId);
+    await sweep(f, 4);
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]!.context).toMatchObject({ wakeReason: "issue_commented", wakeCommentIds: [commentId] });
+  }, 180_000);
+
+  it.each([
+    ["is held by its budget and by a person", { status: "paused", lifecycleState: "paused", lifecycleHolds: ["manual", "budget"], pauseReason: "manual", pausedAt: new Date() }],
+    ["is paused by a person and by its company", { status: "paused", lifecycleState: "paused", lifecycleHolds: ["manual", "company_paused"], pauseReason: "manual", pausedAt: new Date() }],
+    ["was terminated during a pause by a person", { status: "terminated", lifecycleState: "terminated", lifecycleHolds: ["manual"] }],
     ["is held by its budget", { status: "paused", lifecycleState: "paused", lifecycleHolds: ["budget"], pauseReason: "budget", pausedAt: new Date() }],
     ["is terminated", { status: "terminated", lifecycleState: "terminated" }],
   ] as const)("still escalates a review whose reviewer %s", async (_label, values) => {
     const f = await seed("in_review", "other");
     await db.update(agents).set({ ...values, lifecycleHolds: "lifecycleHolds" in values ? [...values.lifecycleHolds] : [] })
       .where(eq(agents.id, f.reviewerId));
-    if (values.status === "paused") {
+    if ("lifecycleHolds" in values && (values.lifecycleHolds as readonly string[]).includes("budget")) {
       await db.insert(budgetPolicies).values({ companyId: f.companyId, scopeType: "agent", scopeId: f.reviewerId,
         metric: "billed_cents", windowKind: "calendar_month_utc", amount: 1, hardStopEnabled: true, isActive: true });
       await db.insert(costEvents).values({ companyId: f.companyId, agentId: f.reviewerId, issueId: f.issueId, provider: "test",

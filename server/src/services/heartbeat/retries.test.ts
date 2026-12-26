@@ -484,6 +484,20 @@ describePostgres("heartbeat retry module database wiring", () => {
     expect(second.deps.appendRunEvent).toHaveBeenCalledTimes(1);
   });
 
+  it("does not count a finished successor or a successor of another agent as live work", async () => {
+    const { run, agent, companyId } = await fixture();
+    const [other] = await db.insert(agents).values({ companyId, name: "Other agent", adapterType: "codex_local" }).returning();
+    await db.insert(heartbeatRuns).values({ companyId, agentId: other!.id, status: "cancelled", finishedAt: now, retryOfRunId: run.id });
+    const { retries } = boundRetries();
+    const first = await retries.scheduleBoundedRetryForRun(run, agent, { now, random: () => 0 });
+    expect(first).toMatchObject({ outcome: "scheduled", run: { agentId: agent.id, status: "scheduled_retry" } });
+    if (first.outcome !== "scheduled") throw new Error("Expected retry");
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, { now })).toMatchObject({ run: { id: first.run.id }, reusedExisting: true });
+    await db.update(heartbeatRuns).set({ status: "cancelled", finishedAt: now }).where(eq(heartbeatRuns.id, first.run.id));
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, { now })).toMatchObject({ outcome: "not_scheduled", errorCode: "retry_successor_finished" });
+    expect(await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.retryOfRunId, run.id), eq(heartbeatRuns.agentId, agent.id)))).toHaveLength(1);
+  });
+
   it("promotes only due retries and publishes after commit", async () => {
     const { run } = await fixture();
     const { retries, deps } = boundRetries();

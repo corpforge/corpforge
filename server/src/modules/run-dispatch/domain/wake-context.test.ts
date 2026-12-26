@@ -5,10 +5,22 @@ import {
   extractWakeCommentIds,
   isNonAssigneeWorkspaceBusyRetry,
   isResolvedInteractionContinuationWakeContext,
+  resumesMaxTurnContinuation,
   WORKSPACE_BUSY_RETRY_REASON,
 } from "./wake-context.js";
 
 describe("wake context", () => {
+  it.each([
+    ["agent_pause_lifted", "max_turns_continuation", {}, true],
+    ["agent_pause_lifted", "agent_pause_lifted", { pausedRetryReason: "max_turns_continuation" }, true],
+    ["agent_pause_lifted", "agent_pause_lifted", {}, false],
+    ["agent_pause_lifted", "ai_connection_pool_wait", { pausedRetryReason: "max_turns_continuation" }, false],
+    ["ai_connection_pool_wait", "max_turns_continuation", {}, false],
+    ["agent_pause_lifted", null, null, false],
+  ] as const)("recognizes a resumed max-turn continuation (%s, %s, %j)", (retryReason, scheduledRetryReason, contextSnapshot, expected) => {
+    expect(resumesMaxTurnContinuation({ retryReason, scheduledRetryReason, contextSnapshot })).toBe(expected);
+  });
+
   it.each(["workspace_busy", "ai_connection_busy", "ai_connection_pool_wait"])(
     "keeps a bounded response classified through a %s resource wait", retryReason => {
       const context = { interactionId: "response", interactionStatus: "answered", mutation: "interaction",
