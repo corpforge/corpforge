@@ -1,8 +1,6 @@
-import { spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 
 const require = createRequire(import.meta.url);
 const EXECUTABLE_BIN_PERMISSIONS = 0o555;
@@ -139,46 +137,4 @@ export async function prepareEmbeddedPostgresInstallation(root?: string): Promis
 export async function prepareEmbeddedPostgresNativeRuntime(): Promise<void> {
   const libDir = await prepareEmbeddedPostgresInstallation();
   if (libDir) prependPathEnv("LD_LIBRARY_PATH", libDir);
-}
-
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
-async function requestFastShutdown(dataDir: string, pid: number): Promise<boolean> {
-  if (process.platform !== "win32") {
-    try {
-      process.kill(pid, "SIGINT");
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const packageRoot = await resolveEmbeddedPostgresPackageRoot();
-  if (!packageRoot) return false;
-  const pgCtl = path.resolve(packageRoot, "..", "@embedded-postgres", "windows-x64", "native", "bin", "pg_ctl.exe");
-  return new Promise((resolve) => {
-    const control = spawn(pgCtl, ["stop", "-D", dataDir, "-m", "fast", "-W"], { stdio: "ignore", windowsHide: true });
-    control.once("error", () => resolve(false));
-    control.once("exit", (code) => resolve(code === 0));
-  });
-}
-
-export async function stopEmbeddedPostgresProcess(input: {
-  dataDir: string;
-  pid: number;
-  timeoutMs?: number;
-}): Promise<boolean> {
-  if (!(await requestFastShutdown(input.dataDir, input.pid))) return !isAlive(input.pid);
-  const deadline = Date.now() + (input.timeoutMs ?? 60_000);
-  while (isAlive(input.pid)) {
-    if (Date.now() >= deadline) return false;
-    await delay(100);
-  }
-  return true;
 }

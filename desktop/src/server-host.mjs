@@ -24,8 +24,6 @@ import { Worker } from "node:worker_threads";
 
 const entry = process.env.CORPFORGE_DESKTOP_SERVER_ENTRY;
 const heartbeatFd = Number.parseInt(process.env.CORPFORGE_DESKTOP_HEARTBEAT_FD ?? "", 10);
-const previousDatabasePid = Number.parseInt(process.env.CORPFORGE_DESKTOP_PREVIOUS_DATABASE_PID ?? "", 10);
-delete process.env.CORPFORGE_DESKTOP_PREVIOUS_DATABASE_PID;
 const HEARTBEAT_MS = 5000;
 const HEARTBEAT_SOURCE = `
 const { writeSync } = require("node:fs");
@@ -85,8 +83,6 @@ try {
   send({ type: "progress", phase: "starting" });
   started = await serverModule.startServer({
     onDatabaseStatus: (status) => send({ type: "database", status }),
-    onDatabaseProcess: (pid) => send({ type: "database-process", pid }),
-    previousDatabasePid: Number.isInteger(previousDatabasePid) ? previousDatabasePid : null,
   });
   void heartbeat?.terminate();
   if (stopping) {

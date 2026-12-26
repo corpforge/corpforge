@@ -1,17 +1,21 @@
 import { formatEmbeddedPostgresError } from "@corpforge/db";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { classifyServerFailure, createRestartPolicy, MAX_RESTART_ATTEMPTS } from "../../../desktop/src/restart-policy.mjs";
+
+const classifyFailure = classifyServerFailure as (failure: { errorCode?: string; message?: string }) => string;
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
 
 function desktopCause(error: unknown, exitCode?: number | null) {
   const failure = formatEmbeddedPostgresError(error, { fallbackMessage: "Failed to start embedded PostgreSQL", recentLogs: [], exitCode });
-  return classifyServerFailure({ errorCode: (failure as NodeJS.ErrnoException).code, message: failure.message });
+  return classifyFailure({ errorCode: (failure as NodeJS.ErrnoException).code, message: failure.message });
 }
 
 function desktop() {
   const gaveUp: unknown[] = [];
   const policy = createRestartPolicy({
     restart: () => {}, onWaiting: () => {}, onGaveUp: (failure: unknown) => gaveUp.push(failure),
-    setTimer: () => 1, clearTimer: () => {},
   });
   return { policy, gaveUp };
 }

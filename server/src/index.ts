@@ -91,7 +91,6 @@ import { waitForPendingRunFailureReports } from "./services/run-failure-report.j
 import { verifyStoppedNativeSessionForAutomaticReplacement } from "./services/native-runtime/native-session-executor.js";
 import { registerNativeCleanupReleaseWake } from "./services/native-runtime/native-cleanup-release-wake.js";
 import { logNativeCleanupQuarantines } from "./services/native-runtime/native-cleanup-quarantine-log.js";
-import { claimEmbeddedPostgres, reportEmbeddedPostgresProcess } from "./embedded-postgres-handover.js";
 import { embeddedPostgresOwnerPort } from "./embedded-postgres-owner.js";
 import { deliverExecutionStatuses } from "./services/execution-status-delivery.js";
 import { deliverReconciledExecutions, settleUnrecoverableExecutions } from "./services/execution-recovery-resolution.js";
@@ -123,7 +122,6 @@ import {
   createEmbeddedPostgresLogBuffer,
   EMBEDDED_POSTGRES_SERVER_FLAGS,
   prepareEmbeddedPostgresNativeRuntime,
-  stopEmbeddedPostgresProcess,
   reconcilePendingMigrationHistory,
   authUsers,
   companies,
@@ -277,8 +275,6 @@ export type EmbeddedDatabaseStatus =
 
 export interface StartServerOptions {
   onDatabaseStatus?: (status: EmbeddedDatabaseStatus) => void;
-  onDatabaseProcess?: (pid: number) => void;
-  previousDatabasePid?: number | null;
 }
 
 // Set by the boot sequence once the primary pool exists. A boot that fails
@@ -608,12 +604,6 @@ async function startServerWithDatabaseTeardown(
       logger.warn("Database mode is postgres but no connection string was set; falling back to embedded PostgreSQL");
     }
   
-    const databaseUse = await claimEmbeddedPostgres({
-      dataDir,
-      previousPid: options.previousDatabasePid ?? null,
-      stop: stopEmbeddedPostgresProcess,
-      log: logger,
-    });
     const clusterVersionFile = resolve(dataDir, "PG_VERSION");
     const clusterAlreadyInitialized = existsSync(clusterVersionFile);
     const postmasterPidFile = resolve(dataDir, "postmaster.pid");
@@ -671,7 +661,7 @@ async function startServerWithDatabaseTeardown(
         const createEmbeddedPostgres = () => {
           const buffer = createEmbeddedPostgresLogBuffer(120);
           logBuffer = buffer;
-          const instance = Object.assign(new EmbeddedPostgres({
+          return Object.assign(new EmbeddedPostgres({
             databaseDir: dataDir,
             user: "corpforge",
             password: "corpforge",
@@ -682,8 +672,6 @@ async function startServerWithDatabaseTeardown(
             onLog: (message) => appendEmbeddedPostgresLog(buffer, message),
             onError: (message) => appendEmbeddedPostgresLog(buffer, message),
           }), { recentLogs: () => buffer.getRecentLogs() });
-          reportEmbeddedPostgresProcess(instance, (pid) => options.onDatabaseProcess?.(pid));
-          return instance;
         };
         embeddedPostgres = createEmbeddedPostgres();
 
@@ -763,7 +751,6 @@ async function startServerWithDatabaseTeardown(
       }
     }
   
-    databaseUse.settled();
     const embeddedAdminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${port}/postgres`;
     const dbStatus = await ensurePostgresDatabase(embeddedAdminConnectionString, "corpforge");
     if (dbStatus === "created") {

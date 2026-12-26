@@ -6,7 +6,7 @@ export interface SupervisedEmbeddedPostgres {
   start(): Promise<void>;
   stop(): Promise<void>;
   recentLogs?(): string[];
-  process?: { pid?: number; exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
+  process?: { exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
 }
 
 export interface EmbeddedPostgresSupervisor {

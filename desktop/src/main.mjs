@@ -47,7 +47,6 @@ let logStream = null;
 let logTail = "";
 let quitting = false;
 let installing = false;
-let databasePid = null;
 let trayHintShown = false;
 let updater = null;
 let updateNoticeVersion = null;
@@ -344,10 +343,6 @@ async function startServer({ retry = 0 } = {}) {
       phase = progress.phase;
       appendLog(`[desktop] server start phase: ${phase} after ${Math.round((Date.now() - startedAt) / 1000)}s\n`);
       showStarting();
-    },
-    previousDatabasePid: databasePid,
-    onDatabaseProcess: (pid) => {
-      databasePid = pid;
     },
     onDatabaseStatus: (status) => {
       if (id === startId && serverUrl !== null) handleDatabaseStatus(status);

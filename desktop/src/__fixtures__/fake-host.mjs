@@ -7,9 +7,6 @@ function beat(cpuMicros) {
 }
 
 const mode = process.env.FAKE_HOST_MODE ?? "ready";
-if (mode === "database-process") {
-  process.send({ type: "database-process", pid: Number(process.env.CORPFORGE_DESKTOP_PREVIOUS_DATABASE_PID || 4000) + 1 });
-}
 
 if (mode === "error") {
   process.send({ type: "error", message: "boom" });

@@ -10,7 +10,7 @@ export type EmbeddedPostgresFailure = "out_of_memory" | "unclear" | "other";
 
 const WINDOWS_MEMORY_ERROR_CODES = new Set([8, 14, 1450, 1455]);
 const MEMORY_EXIT_CODES = new Set([0xc0000017, 0xc000012d]);
-const SERVER_LINE = /(?:^|\s)(LOG|FATAL|PANIC):\s+(.*)$/;
+const SERVER_LINE = /^(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)? \S+ \[\d+\] )?(LOG|FATAL|PANIC):\s+(.*)$/;
 const READY = /^database system is ready to accept connections/;
 const CLIENT_FATAL =
   /^(?:the database system is |terminating |connection to client lost|canceling authentication |(?:database|role) ".*" does not exist|role ".*" is not permitted to log in|permission denied for database |sorry, too many clients already|remaining connection slots are reserved|too many connections for |no pg_hba\.conf entry |pg_hba\.conf rejects |\S+ authentication failed for user |no PostgreSQL user name |unsupported frontend protocol )/;
@@ -115,7 +115,7 @@ export function createEmbeddedPostgresLogBuffer(limit = DEFAULT_RECENT_LOG_LIMIT
             : String(message ?? "");
 
       for (const rawLine of text.split(/\r?\n/)) {
-        const line = rawLine.trim();
+        const line = rawLine.trimEnd();
         if (!line) continue;
         recentLogs.push(line);
         if (recentLogs.length > limit) {

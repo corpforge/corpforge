@@ -57,6 +57,8 @@ describe("classifyEmbeddedPostgresFailure", () => {
     ["memory failure after a lost client", ["FATAL:  connection to client lost", "LOG:  CreateProcess() call failed: Not enough space (error code 1455)"]],
     ["memory failure before a rejected password", ["LOG:  CreateProcess() call failed: Not enough space (error code 1455)", "FATAL:  password authentication failed for user \"corpforge\""]],
     ["memory failure before a client error on a ready server", ["LOG:  database system is ready to accept connections", "LOG:  CreateProcess() call failed: Not enough space (error code 1455)", "FATAL:  some new client message"]],
+    ["memory failure before a query error that quotes a panic", ["LOG:  CreateProcess() call failed: Not enough space (error code 1455)", "2026-12-26 01:00:00.000 CET [1234] ERROR:  body has PANIC:  example"]],
+    ["a numeric time zone", ["2026-12-26 01:00:00.000 -03 [1234] FATAL:  out of memory"]],
     ["memory failure after a closed socket", ["LOG:  could not receive data from client: An existing connection was forcibly closed (error code 10054)", "LOG:  CreateProcess() call failed: Not enough space (error code 1455)"]],
     ["memory failure before a closed socket", ["LOG:  CreateProcess() call failed: Not enough space (error code 1455)", "LOG:  could not receive data from client: An existing connection was forcibly closed (error code 10054)"]],
   ])("recognizes %s", (_name, logs) => {
@@ -84,8 +86,16 @@ describe("classifyEmbeddedPostgresFailure", () => {
     ["a client error on a ready server", ["LOG:  database system is ready to accept connections", "FATAL:  some new client message"]],
     ["a closed socket", ["LOG:  could not receive data from client: An existing connection was forcibly closed (error code 10054)"]],
     ["a fork failure without a reason", ["LOG:  could not fork \"io worker\" process: No error"]],
+    ["a query error that quotes a memory failure", ["2026-12-26 01:00:00.000 CET [1234] ERROR:  query failed: FATAL:  out of memory", "LOG:  abnormal database system shutdown"]],
+    ["a query detail that quotes a memory failure", ["2026-12-26 01:00:00.000 CET [1234] DETAIL:  body has LOG:  CreateProcess() call failed: Not enough space (error code 1455)"]],
   ])("finds no cause in %s", (_name, logs) => {
     expect(classifyEmbeddedPostgresFailure({ error: undefined, logs, exitCode: 1 })).toBe("unclear");
+  });
+
+  it("does not read a cause from the later lines of a query", () => {
+    const buffer = createEmbeddedPostgresLogBuffer();
+    buffer.append("2026-12-26 01:00:00.000 CET [1234] ERROR:  first line\r\n\tFATAL:  out of memory\r\n");
+    expect(classifyEmbeddedPostgresFailure({ error: undefined, logs: buffer.getRecentLogs() })).toBe("unclear");
   });
 
   it("lets a memory exit code decide before any line", () => {

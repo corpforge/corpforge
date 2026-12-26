@@ -296,23 +296,3 @@ test("does not own a server that has already exited", async () => {
   assert.equal(ownedAtExit, false);
   await supervisor.stop();
 });
-
-test("gives the database process of one server to the next one", async () => {
-  let databasePid = null;
-  for (const expected of [4001, 4002]) {
-    const supervisor = createServerSupervisor({
-      config: configFor("database-process"),
-      hostScript: fakeHost,
-      previousDatabasePid: databasePid,
-      onDatabaseProcess: (pid) => {
-        databasePid = pid;
-      },
-    });
-    try {
-      await supervisor.start();
-      assert.equal(databasePid, expected);
-    } finally {
-      await supervisor.stop();
-    }
-  }
-});
