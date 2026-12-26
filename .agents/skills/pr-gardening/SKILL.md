@@ -66,7 +66,7 @@ For every candidate, the script re-fetches the current head SHA and records:
 
 - open/draft state and mergeability/conflicts;
 - `statusCheckRollup` check-run and legacy status inventory;
-- a completed Greptile check-run on the exact head, clean only for `success` or `neutral`;
+- the CodeRabbit check-run on the exact head, reviewed only for `success` or `neutral`. A missing, pending, skipped, or failed review is reported and does not block;
 - `reviewDecision`;
 - commits behind the base branch.
 
@@ -113,7 +113,7 @@ Gardening: ran `/prepare-corpforge-pr` for https://github.com/corpforge/corpforg
 
 Current-head verification at `abc123` found:
 - failing check: test
-- Greptile missing at current head
+- CodeRabbit review missing at current head
 
 Gardening round 1/3. Re-verification is required after changes; do not merge based on this comment.
 ```
@@ -163,9 +163,9 @@ node .agents/skills/pr-gardening/scripts/render-report.mjs \
 
 The report states the scope (authors + window), and for every open PR gives its author, a one-line purpose summary taken from the PR description, and a readiness confidence bucket:
 
-- **High:** current-head checks green, no conflicts, Greptile clean, base fresh, originating issue terminal.
-- **Medium:** otherwise green but base stale, review not complete, or originating issue active.
-- **Low:** failing/pending checks, missing Greptile, draft/just-fixed-unverified state, or no identifiable origin.
+- **High:** current-head checks green, no conflicts, CodeRabbit review completed, base fresh, originating issue terminal.
+- **Medium:** otherwise green but base stale, CodeRabbit review missing or not complete, or originating issue active.
+- **Low:** failing/pending checks, draft/just-fixed-unverified state, or no identifiable origin.
 
 If a PR's generated purpose line is empty or unhelpful, write a one-sentence description from the PR title and diff summary when publishing the report.
 

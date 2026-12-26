@@ -1375,6 +1375,9 @@ out-of-checkout source symlinks disable reuse. Cache state lives under the ignor
 `.turbo/local-verify/` directory and is not shared across worktrees or machines.
 Installed package content digests are memoized against file identity, size, mode,
 and nanosecond modification/change times; every check rescans the installation.
+On POSIX platforms, the command ensures embedded PostgreSQL binary permissions (and,
+on Linux, its shared library links) before it takes the first fingerprint, so the
+first database start does not change the installation.
 Generated Vite/cache directories are excluded. The first run after installation
 reads package contents; unchanged repeats avoid reading those bytes again.
 `last-run.json` retains the latest completed execution's status and scope. Failed/interrupted
@@ -3045,6 +3048,15 @@ Live getters preserve updated copies and expose acquired reservations even if
 preparation fails. The executor keeps release and environment-cleanup ordering;
 a separate release closure defers cleanup failures without replacing run results.
 See `tests/e2e/instruction-working-copy/README.md` for isolated browser acceptance.
+
+Windows memory limits for local agent runs are in
+`server/src/services/heartbeat/windows-memory-limit.ts`. One PowerShell helper for each server
+puts the process tree of a run in Windows Job Objects and waits for limit events; it does not poll.
+Its source is in `windows-memory-limit-helper.ts`. If the helper cannot start or stops, the run
+continues and records a warning. `CORPFORGE_WINDOWS_MEMORY_LIMIT_MB` changes or disables the limits.
+Processes that another service starts, such as WMI or Task Scheduler, are outside the limit.
+If Windows makes a run use more than one Job Object, each one has its own total limit, so that run
+can exceed the configured total. The limit for one process does not change.
 
 Task assignment Markdown is rendered by `server/src/services/heartbeat/task-markdown.ts`.
 `heartbeat.ts` re-exports it for existing callers. Keep prompt

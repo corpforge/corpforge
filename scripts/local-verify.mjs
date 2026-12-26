@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
+import { prepareEmbeddedPostgresInstallation } from "../packages/db/src/embedded-postgres-native.ts";
 import { comparison, localEnvironment, protocolVersion, requestKey, snapshot } from "./local-verify/inputs.mjs";
 import { planVerification } from "./local-verify/plan.mjs";
 import { invalidatePass, mayReuseAttempt, readPass, readPlan, runPlan, writeRecord } from "./local-verify/run.mjs";
@@ -18,6 +19,7 @@ function describe(plan, cached) {
 
 export async function verify({ root = process.cwd(), base, full = false, explain = false, noCache = false, env = localEnvironment() } = {}) {
   root = realpathSync(root);
+  await prepareEmbeddedPostgresInstallation(root);
   const before = snapshot(root, env), diff = comparison(root, base), key = requestKey(before, diff, full);
   const canReuse = !noCache && before.cacheable && mayReuseAttempt(root, key);
   const cached = canReuse ? readPass(root, key) : null;

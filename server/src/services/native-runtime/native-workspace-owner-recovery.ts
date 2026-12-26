@@ -9,6 +9,7 @@ import { resumeWorkspaceFinalizationSchema } from "@corpforge/shared";
 import { conflict } from "../../errors.js";
 import { persistActivity, publishActivity } from "../activity-log.js";
 import { currentNativeWorkspaceRecoveryResult } from "./native-workspace-recovery-binding.js";
+import { processProbeForDb } from "../owner-proof.js";
 import { copybackOwnerOnAnotherHost, proveCopybackOwnerGone } from "./native-workspace-owner-stop-proof.js";
 import { readWorkspaceRecovery } from "../workspace-recovery-receipt.js";
 import { updateSystemRecovery } from "../system-recovery.js";
@@ -21,7 +22,7 @@ const retainedExportCauses = ["native_workspace_sync_out_unrecoverable", "native
 
 /** The confirmation must name the exact receipt still on the run. A live owner
  * observable on this host contradicts it, even after its advisory lock dropped. */
-async function assertRecordedOwnerStopped(prior: Record<string, unknown>, recordedOwner: Record<string, unknown>, ownerToken: string) {
+async function assertRecordedOwnerStopped(tx: object, prior: Record<string, unknown>, recordedOwner: Record<string, unknown>, ownerToken: string) {
   if (typeof prior.hostname !== "string" || !prior.hostname
     || !Number.isInteger(prior.pid) || Number(prior.pid) <= 0
     || typeof prior.processStartedAt !== "string" || !Number.isFinite(Date.parse(prior.processStartedAt))
@@ -34,7 +35,7 @@ async function assertRecordedOwnerStopped(prior: Record<string, unknown>, record
   // confirmation. An owner in another PID space is the board's to attest.
   const proof = await proveCopybackOwnerGone({ hostname: prior.hostname, pid: prior.pid as number,
     processStartedAt: prior.processStartedAt, ...(typeof prior.controllerBootId === "string" ? { controllerBootId: prior.controllerBootId } : {}),
-    ...(typeof prior.hostHash === "string" ? { hostHash: prior.hostHash } : {}) });
+    ...(typeof prior.hostHash === "string" ? { hostHash: prior.hostHash } : {}) }, { readProcessStartedAt: processProbeForDb(tx).readStartedAt });
   if (proof.verdict !== "gone" && !copybackOwnerOnAnotherHost(proof)) {
     throw conflict("The previous workspace controller is still active or its stop cannot be verified.");
   }
@@ -75,7 +76,7 @@ export async function resumeNativeWorkspaceAfterOwnerStop(input: {
     const receipt = { runId: run.id, resultId: result.id, status: "queued" as const };
     if (run.runnerProfileJson?.[OWNER_KEY] == null && record(stop.owner).token === input.ownerToken
       && stop.resultId === result.id) return { receipt, publication: null };
-    await assertRecordedOwnerStopped(prior, recordedOwner, input.ownerToken);
+    await assertRecordedOwnerStopped(tx, prior, recordedOwner, input.ownerToken);
     const now = new Date();
     const proof = { owner: prior, resultId: result.id, actorId: input.actorId,
       stopEvidence: confirmation.stopEvidence, confirmedAt: now.toISOString() };
@@ -130,7 +131,7 @@ async function confirmRetainedCopybackOwnerStop(tx: Db, input: {
     return { receipt, publication: null };
   if (hold.state !== "operator_required") throw changed();
   const prior = record(run.runnerProfileJson?.[OWNER_KEY]);
-  await assertRecordedOwnerStopped(prior, record(hold.owner), input.ownerToken);
+  await assertRecordedOwnerStopped(tx, prior, record(hold.owner), input.ownerToken);
   const current = readSystemRecovery(action.evidence);
   if (!current || current.sourceRunId !== run.id || current.state === "complete") throw changed();
   const now = new Date();

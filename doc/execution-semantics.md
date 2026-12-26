@@ -1076,6 +1076,8 @@ still require a complete continuation for `yielded`.
 
 An unmanaged local process is not a durable action path. Shell jobs started with `&`, `nohup`, local polling loops, detached PTY sessions, adapter child processes, or similar background watchers do not keep an issue live unless CorpForge persists them as a run or pairs a managed runtime service with a monitor, scheduled wake, blocker, or delegated issue that owns the next check. A PID, session id, log file, comment, or promise to check later is evidence only. The process may be killed when the adapter invocation or heartbeat exits and cannot be assumed observable or recoverable by another worker.
 
+A Claude run on the ACP engine is the exception while it is still open. When the agent ends its turn with a background command running, the run stays open until the command ends or reaches its declared `timeout` (30 minutes without one), and the agent receives the result in the same run. A watcher that never ends is not waited for. Pause, cancel, budget stop, shutdown, the run's execution timeout and the remote environment limit still end the wait and stop the command. The run then records which command was cut, why, and the end of its output, and the next turn receives them in a fenced block of untrusted data.
+
 Before a heartbeat finalizes, its issue disposition must therefore be evaluated from durable CorpForge state, not from processes still visible only to that heartbeat. An agent-owned issue may remain `in_progress` after the heartbeat only when another valid action-path primitive already exists. If the only claimed continuation is a local/background watcher, finalization treats the issue as having no live path even when the process has not yet been observed exiting.
 
 If useful deliverable work can continue without the external result, the agent should continue that work or delegate it rather than parking the issue. Use `blocked` only for a real dependency that prevents productive progress. Use a monitor when the assignee owns a bounded future check, and use delegated child work when another owner can make progress independently.
@@ -1987,7 +1989,7 @@ A review can also wait for other tasks. If the participant's latest run was canc
 
 An issue monitor is a one-shot deferred action path for agent-owned issues in `in_progress` or `in_review`.
 
-Use a monitor when the current assignee owns a future check against an async system or external service. Examples include Greptile review loops, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
+Use a monitor when the current assignee owns a future check against an async system or external service. Examples include CodeRabbit reviews, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
 
 Native runners in standard execution use `set_task_monitor({ taskId?, idempotencyKey, monitor })`. Omit `taskId` for the current task. An explicit target must be accessible, in the same company, assigned to the caller with no human assignee, and `in_progress` or `in_review`. Runtime-management permission still applies. Ask, planning, and review-only runs cannot use this tool. Generic `call_api` lifecycle restrictions remain in force.
 
@@ -2165,7 +2167,9 @@ native recovery releases that lease at once when the lease belongs to a
 different boot in the same known kernel and PID namespace, and its recorded
 controller process has exited or its PID now names another process. The
 executor saves that namespace with its claim. Linux uses its boot UUID and PID
-namespace; macOS uses its kernel boot-session UUID. An unreadable or unsupported
+namespace; macOS uses its kernel boot-session UUID. Windows uses the computer's
+hostname and `MachineGuid`, and saves only their hash. No Windows process survives
+a reboot, and a reused PID is detected by its start time. An unreadable or unsupported
 identity, a different namespace, or an older claim without this proof keeps the
 original lease expiry and does not probe the recorded PID. Only the executor's
 lease carries that controller
@@ -2213,6 +2217,14 @@ controller rows store `controller_host_hash` and run processes store
 `process_host_hash` (`"remote"` for a sandbox process). A dead PID on this host
 never proves that a process on another host, in another PID namespace, or in a
 sandbox is gone; such a record keeps its lease, fence or staleness TTL.
+
+Older releases saved `unknown` as the PID space of every Windows record. Such a
+record names no computer, so an upgraded server never probes its PID. A run in
+that state keeps its `process_detached` hold until an operator uses Stop.
+
+Reading a process start time on Windows starts PowerShell. Recovery that locks
+the owner's rows takes that reading before the lock. Other checks inside a
+transaction skip the reading and treat a live PID as unprovable.
 
 Rows saved before those columns existed have no recorded host. The legacy
 compatibility helper and run-process sweep retain one-release single-host local

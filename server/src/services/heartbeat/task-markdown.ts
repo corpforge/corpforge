@@ -383,3 +383,15 @@ export function buildCorpforgeTaskMarkdown(input: {
   lines.push("", "Use this task context as the current assignment.");
   return lines.join("\n");
 }
+
+export function appendTaskMarkdownNote(context: Record<string, unknown>, note: string) {
+  const append = (value: unknown) => {
+    const existing = typeof value === "string" ? value.trimEnd() : "";
+    return existing ? `${existing}\n${note}` : note;
+  };
+  context.corpforgeTaskMarkdown = append(context.corpforgeTaskMarkdown);
+  context.corpforgeTaskMarkdownAssignment = append(context.corpforgeTaskMarkdownAssignment);
+  for (const key of ["corpforgeTaskMarkdownCompact", "corpforgeTaskMarkdownAssignmentCompact"]) {
+    if (typeof context[key] === "string") context[key] = append(context[key]);
+  }
+}

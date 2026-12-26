@@ -24,7 +24,7 @@ Affirm that you did this search by checking the dedup-search box in the PR templ
 - Touch the **smallest possible number of files**
 - Make sure the change is very targeted and easy to review
 - All tests pass and CI is green
-- Greptile score is 5/5 with all comments addressed
+- You requested a CodeRabbit review and answered every comment
 - Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md)
 
 These almost always get merged quickly when they're clean.
@@ -39,7 +39,7 @@ These almost always get merged quickly when they're clean.
   - Clear description of what & why
   - Proof it works (manual testing notes)
   - All tests passing and CI green
-  - Greptile score 5/5 with all comments addressed
+  - CodeRabbit review requested and every comment answered
   - [PR template](.github/PULL_REQUEST_TEMPLATE.md) fully filled out
 
 PRs that follow this path are **much** more likely to be accepted, even when they're large.
@@ -124,15 +124,15 @@ If your change adds, removes, or modifies emitted telemetry events, update the [
 
 All CorpForge CI gates (lint, typecheck, tests, build, and any other required checks) must be satisfied before a PR can be merged. Don't ask for a merge while gates are red — fix them first.
 
-### Greptile Review
+### CodeRabbit Review
 
-We use [Greptile](https://greptile.com) for automated code review. Your PR must achieve a **5/5 Greptile score** before it can be merged, with:
+We use [CodeRabbit](https://coderabbit.ai) for automated code review. It does not review this repository automatically, so you must request each review:
 
-- **No open P2 (or higher) comments**
-- **No open recommendations**
-- **No open follow-ups**
+1. When the PR is ready, comment `@coderabbitai review` on it.
+2. Answer every finding, including the ones in the review summary: fix it, or reply explaining why it is wrong or does not apply.
+3. If your fixes change the PR substantially, comment `@coderabbitai review` again.
 
-We hold the bar high here on purpose — we want code quality to be as high as possible. If Greptile leaves comments, fix them (or, if a comment is wrong, reply explaining why) and request a re-review.
+There is no minimum score. If CodeRabbit does not respond, or reports a rate limit, say so in the PR. That does not block the merge.
 
 ## Helping Other Contributors
 

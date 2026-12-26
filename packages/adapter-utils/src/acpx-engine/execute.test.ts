@@ -3969,6 +3969,51 @@ describe("ACP activity diagnostics", () => {
     expect(result.errorCode).toBeNull();
   }, 15_000);
 
+  it.each([
+    ["ends a call that declared no timeout at the usual bound", {}, 31 * 60_000, true],
+    ["ends a call past its declared timeout and margin", { timeout: 3 * 3_600_000 }, 3 * 3_600_000 + 16 * 60_000, true],
+    ["leaves a call alone within its declared timeout", { timeout: 3 * 3_600_000 }, 3 * 3_600_000 - 60_000, false],
+  ])("with a raised command maximum, %s", async (_name, rawInput, silentMs, stalls) => {
+    const root = await makeTempRoot();
+    const cwd = path.join(root, "worktree");
+    await fs.mkdir(cwd, { recursive: true });
+    let currentNow = 1000;
+    let releaseTurn: (() => void) | null = null;
+    const turnEnded = new Promise<void>((resolve) => { releaseTurn = resolve; });
+    let cancelled = false;
+    let launchEnv: Record<string, string> | undefined;
+    const execute = createAcpxEngineExecutor({
+      now: () => currentNow,
+      stalledToolCheckIntervalMs: 5,
+      launchEnvDefaults: { BASH_MAX_TIMEOUT_MS: "2147483647" },
+      readDeclaredToolTimeoutMs: (event) =>
+        event.type === "tool_call" ? (event.rawInput as { timeout?: number } | undefined)?.timeout ?? null : null,
+      createRuntime: () => ({
+        ...buildRuntime(),
+        startTurn: () => ({
+          events: (async function* () {
+            yield { type: "tool_call", toolCallId: "call-1", kind: "execute", status: "in_progress", rawInput };
+            currentNow += silentMs;
+            if (!stalls) setTimeout(() => releaseTurn?.(), 50);
+            await turnEnded;
+          })(),
+          result: turnEnded.then(() => cancelled
+            ? { status: "cancelled", stopReason: "cancelled" }
+            : { status: "completed", stopReason: "end_turn" }),
+          cancel: async () => { cancelled = true; releaseTurn?.(); },
+        }),
+      }) as never,
+    });
+    const result = await execute({
+      runId: "raised-maximum", agent: { id: "agent-1", companyId: "company-1" }, runtime: {},
+      config: { agent: "claude", agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state"), cwd },
+      context: {}, onLog: async () => {},
+      onMeta: async (meta: { env?: Record<string, string> }) => { launchEnv = meta.env; },
+    } as never);
+    expect(result.errorCode).toBe(stalls ? "acpx_tool_stalled" : null);
+    expect(launchEnv?.BASH_MAX_TIMEOUT_MS).toBe("2147483647");
+  }, 15_000);
+
   it("does not watch tool calls when the stalled-tool bound is disabled", async () => {
     const root = await makeTempRoot();
     const cwd = path.join(root, "worktree");

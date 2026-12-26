@@ -83,5 +83,5 @@
 - [ ] I have updated relevant documentation to reflect my changes
 - [ ] I have considered and documented any risks above
 - [ ] All CorpForge CI gates are green
-- [ ] Greptile is 5/5 with no open P2s, recommendations, or follow-ups
-- [ ] I will address all Greptile and reviewer comments before requesting merge
+- [ ] I have requested a CodeRabbit review (`@coderabbitai review`) and fixed or answered every finding, or noted that it did not respond
+- [ ] I will address all CodeRabbit and reviewer comments before requesting merge

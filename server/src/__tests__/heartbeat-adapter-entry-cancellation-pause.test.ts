@@ -1,11 +1,13 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { execute as antigravity } from "@corpforge/adapter-antigravity-local/server";
 import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@corpforge/db";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
@@ -14,6 +16,7 @@ import { agentExecutionsHaveStopped } from "../services/agent-execution-stop.js"
 import { createLifecycleDriver } from "../services/agent-lifecycle-driver.js";
 import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent-lifecycle.js";
 import { heartbeatService } from "../services/heartbeat.js";
+import { PROCESS_IDENTITY_RECORDED } from "../services/native-local-process-stop.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -357,5 +360,56 @@ describePostgres("pause after a run was cancelled between adapter entry and its 
     expect(run.legacyProcessSettlement).toBeNull();
     expect(run.resultJson?.executionCancellation).toBeUndefined();
     expect(await agentExecutionsHaveStopped(db, [hired.agentId])).toBe(false);
+  }, 60_000);
+
+  async function enterAntigravity(signInCheck: "waits" | "passes") {
+    const hired = await hire();
+    const folder = await mkdtemp(path.join(home, "agy-"));
+    const script = path.join(folder, "agy.cjs");
+    const windows = process.platform === "win32";
+    const command = path.join(folder, windows ? "agy.cmd" : "agy");
+    await mkdir(path.join(folder, "home"));
+    await writeFile(script, `
+      const { writeFileSync } = require("node:fs");
+      const signInCheck = process.argv.includes("login");
+      if (!signInCheck || ${signInCheck === "waits"}) setTimeout(() => undefined, 120000);
+      writeFileSync(require("node:path").join(__dirname, signInCheck ? "check" : "run"), "");`);
+    await writeFile(command, windows ? `@"${process.execPath}" "${script}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`,
+      { mode: 0o755 });
+    const isolated = path.join(folder, "home");
+    const runId = await enterAdapter(hired, input => antigravity({ ...input, config: { command, cwd: folder, graceSec: 1,
+      corpforgeRuntimeSkills: [], env: { HOME: isolated, USERPROFILE: isolated } } }), false);
+    release();
+    const started = (phase: "check" | "run") => existsSync(path.join(folder, phase));
+    await vi.waitFor(() => expect(started(signInCheck === "waits" ? "check" : "run")).toBe(true), { timeout: 20_000, interval: 50 });
+    return { hired, runId, started };
+  }
+
+  it.each(["cancel", "pause"] as const)("does not start Antigravity after a %s during its sign-in check", async action => {
+    const { hired, runId, started } = await enterAntigravity("waits");
+    if (action === "cancel") await heartbeat.cancelRun(runId);
+    else await requestPause(hired.agentId);
+    await heartbeat.drainActiveRunExecutions();
+    expect(await readRun(runId)).toMatchObject({ status: "cancelled", resultJson: { executionCancellation: { state: "acknowledged" } } });
+    expect(started("run")).toBe(false);
+    if (action === "cancel") await requestPause(hired.agentId);
+    await reaches(hired.agentId, "paused");
+    expect(started("run")).toBe(false);
+  }, 60_000);
+
+  it("keeps the PID of the Antigravity run and not the one of its sign-in check", async () => {
+    const { hired, runId } = await enterAntigravity("passes");
+    const identities = async () => (await db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, runId)))
+      .filter(event => event.eventType === PROCESS_IDENTITY_RECORDED).sort((a, b) => a.seq - b.seq)
+      .map(event => event.payload?.processPid);
+    await vi.waitFor(async () => expect(await identities()).toHaveLength(2), { timeout: 20_000, interval: 50 });
+    const [checkPid, runPid] = await identities();
+    expect(checkPid).not.toBe(runPid);
+    expect(await readRun(runId)).toMatchObject({ status: "running", processPid: runPid });
+    await heartbeat.cancelRun(runId);
+    await heartbeat.drainActiveRunExecutions();
+    expect(await readRun(runId)).toMatchObject({ status: "cancelled", resultJson: { executionCancellation: { state: "acknowledged" } } });
+    await requestPause(hired.agentId);
+    await reaches(hired.agentId, "paused");
   }, 60_000);
 });
