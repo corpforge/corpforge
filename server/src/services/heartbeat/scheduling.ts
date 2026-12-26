@@ -57,6 +57,7 @@ import {
 } from "../legacy-execution-recovery.js";
 import { logger } from "../../middleware/logger.js";
 import { failRunnerGoalAction } from "../runner-goals.js";
+import { agentPausedByPersonSql } from "../../modules/agent-lifecycle/index.js";
 import { evaluateAgentInvokability } from "../agent-invokability.js";
 import { supportsUnscopedTimerHeartbeat } from "../heartbeat-policy.js";
 import type { Db } from "@corpforge/db";
@@ -918,6 +919,18 @@ export function createHeartbeatScheduling(
     }
   }
 
+  function monitorTargetNotPausedByPerson() {
+    return sql`not exists (select 1 from ${agents} monitor_agent
+      where monitor_agent.company_id = ${issues.companyId}
+        and monitor_agent.id::text = case
+          when ${issues.status} = 'in_review' and ${issues.executionState}->>'status' = 'pending'
+            and ${issues.executionState}->'currentParticipant'->>'type' = 'agent'
+            and ${issues.executionPolicy}->'monitor'->>'serviceName' = ${PROVIDER_QUOTA_MONITOR_SERVICE_NAME}
+          then ${issues.executionState}->'currentParticipant'->>'agentId'
+          else ${issues.assigneeAgentId}::text end
+        and ${agentPausedByPersonSql(sql`monitor_agent`)})`;
+  }
+
   function noActiveNativeMonitorRun() {
     return sql`not exists (select 1 from ${heartbeatRuns} monitor_run
       where monitor_run.company_id = ${issues.companyId}
@@ -1037,6 +1050,7 @@ export function createHeartbeatScheduling(
         and(
           eq(companies.status, "active"),
           noActiveNativeMonitorRun(),
+          monitorTargetNotPausedByPerson(),
           sql`${issues.monitorNextCheckAt} is not null`,
           lte(issues.monitorNextCheckAt, now),
           isNull(issues.assigneeUserId),
@@ -1069,6 +1083,7 @@ export function createHeartbeatScheduling(
             and(
               eq(issues.id, due.id),
               noActiveNativeMonitorRun(),
+              monitorTargetNotPausedByPerson(),
               sql`${issues.monitorNextCheckAt} is not null`,
               lte(issues.monitorNextCheckAt, now),
               isNull(issues.assigneeUserId),
@@ -1126,7 +1141,7 @@ export function createHeartbeatScheduling(
     const [row] = await db.select({ at: sql<string | null>`min(greatest(${issues.monitorNextCheckAt},
       ${issues.monitorWakeRequestedAt} + interval '5 minutes' + interval '1 millisecond'))` })
       .from(issues).innerJoin(companies, eq(companies.id, issues.companyId))
-      .where(and(eq(companies.status, "active"), noActiveNativeMonitorRun(),
+      .where(and(eq(companies.status, "active"), noActiveNativeMonitorRun(), monitorTargetNotPausedByPerson(),
         sql`${issues.monitorNextCheckAt} is not null`, isNull(issues.assigneeUserId),
         sql`${issues.assigneeAgentId} is not null`, inArray(issues.status, ["in_progress", "in_review"])));
 

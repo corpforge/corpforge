@@ -396,12 +396,13 @@ export function decideReleaseRecovery(facts: ReleaseRecoveryFacts): ReleaseRecov
       return { kind: "blocked_recovery_in_place" };
     }
     const shouldBlock =
-      !shared.recoveryAgentInvokable ||
+      (!shared.recoveryAgentInvokable && !shared.recoveryAgentPausedByPerson) ||
       !shared.recoveryAgentPresent ||
       reviewParticipant.isExecutionReviewParticipantRecoveryRun;
     if (shouldBlock) {
       return { kind: "blocked", notice: "execution_review_participant" };
     }
+    if (shared.recoveryAgentPausedByPerson) return { kind: "released" };
     return { kind: "queue_review_participant_recovery" };
   }
 
