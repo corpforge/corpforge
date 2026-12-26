@@ -8,7 +8,7 @@ import { nativeSessionProviderEvidence } from "./native-runtime/native-session-r
 import { hasRemoteTerminationReceipt } from "./remote-execution-termination.js";
 import os from "node:os";
 import { currentProcessSpaceHash } from "./controller-process-identity.js";
-import { proveOwnerGone } from "./owner-proof.js";
+import { processProbeForDb, proveOwnerGone } from "./owner-proof.js";
 
 export const PROCESS_START_REQUESTED = "native.process_start_requested";
 export const PROCESS_IDENTITY_RECORDED = "native.process_identity_recorded";
@@ -48,7 +48,7 @@ export async function recordedLocalExecutionStopped(db: Db, run: Pick<typeof hea
   // this host by the launch event above.
   const proof = await proveOwnerGone({ kind: "local", scope: "native_local_process", generation: null, host: null,
     processSpace: run.processHostHash ?? currentProcessSpaceHash(), bootId: null, pid: run.processPid,
-    processStartedAt: run.processStartedAt.toISOString(), processGroupId: run.processGroupId });
+    processStartedAt: run.processStartedAt.toISOString(), processGroupId: run.processGroupId }, processProbeForDb(db));
   return proof.verdict === "gone";
 }
 
