@@ -57,6 +57,7 @@ import {
   type AcpxTerminalSessionFailureDiagnostic,
 } from "./terminal-session-failure.js";
 export type { AcpxTerminalSessionFailure } from "./terminal-session-failure.js";
+import { createAwakeClock } from "../awake-clock.js";
 import type { WorkspaceRestoreFailureCode, WorkspaceRestoreOutcome } from "../workspace-restore-merge.js";
 import type { WorkspaceRestoreDiagnostic } from "../workspace-restore-diagnostics.js";
 import {
@@ -130,6 +131,7 @@ import {
   ACPX_HANDSHAKE_TRANSPORT_POLL_MS,
   ACPX_STALLED_TOOL_CHECK_INTERVAL_MS,
   ACPX_STALLED_TOOL_MARGIN_MS,
+  ACPX_STALLED_TOOL_SUSPENSION_GAP_MS,
   ACPX_STALLED_TOOL_TIMEOUT_MS,
   ACPX_TOOL_STALLED_ERROR_CODE,
   DEFAULT_ACP_ENGINE_AGENT,
@@ -5062,6 +5064,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       // A call queued behind slow sequential calls gets no update until they
       // finish, so the stalled-tool watchdog also needs this to be old.
       let lastToolSettledAt: number | null = null;
+      const awakeClock = createAwakeClock({ now, suspensionGapMs: ACPX_STALLED_TOOL_SUSPENSION_GAP_MS, suspensionChargeMs: 0 });
       let turnDispatchAttempted = false;
       // The turn-local state the sequence steps share. `promptBuild` sets the
       // prompt, `preTurnUsage` sets the pre-turn status, `turnStart` sets the
@@ -5228,10 +5231,10 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           ? stalledToolTimeoutMs
           : Math.max(stalledToolTimeoutMs, declaredTimeoutMs + ACPX_STALLED_TOOL_MARGIN_MS);
         if (stalledToolTimeoutMs > 0) {
-          lastToolSettledAt = now();
+          lastToolSettledAt = awakeClock.read();
           stalledToolTimer = setInterval(() => {
             if (stalledTool !== null || turnStopRequestedAt !== null) return;
-            const checkedAt = now();
+            const checkedAt = awakeClock.read();
             if (lastToolSettledAt !== null && checkedAt - lastToolSettledAt < stalledToolTimeoutMs) return;
             let oldest: { toolCallId: string; kind?: string; silentMs: number } | null = null;
             let pendingPermissionRequested = 0;
@@ -5262,7 +5265,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               settledSameKind,
               settledSameKindPermissionRequested,
             };
-            turnStopRequestedAt = checkedAt;
+            turnStopRequestedAt = now();
             pendingToolsAtStop = [...interruptionTools.values()].filter(isPendingAcpTool);
             void ctx.onLog(
               "stderr",
@@ -5346,10 +5349,10 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
                   kind: event.kind ?? previous?.kind,
                   status: event.status ?? previous?.status,
                   firstSeenAt: previous?.firstSeenAt ?? lastRuntimeEventAt,
-                  lastUpdateAt: lastRuntimeEventAt,
+                  lastUpdateAt: awakeClock.read(),
                   declaredTimeoutMs: deps.readDeclaredToolTimeoutMs?.(event) ?? previous?.declaredTimeoutMs,
                 });
-                if (event.status && !isPendingAcpTool({ status: event.status })) lastToolSettledAt = lastRuntimeEventAt;
+                if (event.status && !isPendingAcpTool({ status: event.status })) lastToolSettledAt = awakeClock.read();
               }
             }
             if (event.type === "text_delta" && event.stream !== "thought") {

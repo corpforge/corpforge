@@ -52,7 +52,7 @@ import {
   isConversationExecutionWake,
   isWaitingConversation,
 } from "../agent-conversations.js";
-import { legacyControllerClaim } from "../legacy-controller-lease.js";
+import { legacyControllerClaim, protectClaimedLegacyController } from "../legacy-controller-lease.js";
 import {
   admitExplicitNativeContinuation,
   undeliveredLegacyUserCommentIds,
@@ -1637,6 +1637,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           });
         });
     if (!claimed) return null;
+    protectClaimedLegacyController(claimed);
 
     publishLiveEvent({
       companyId: claimed.companyId,

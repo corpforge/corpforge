@@ -18,7 +18,7 @@ import {
 } from "@corpforge/db";
 import { parseIssueExecutionState } from "./issue-execution-policy.js";
 import { issueRecoveryActionService } from "./issue-recovery-actions.js";
-import { hasLiveLegacyController } from "./legacy-controller-lease.js";
+import { liveLegacyControllerExpiresAt } from "./legacy-controller-lease.js";
 import { reportRunFailure } from "./run-failure-report.js";
 import { getNativeReviewAssignment, readNativeReviewAssignmentContext } from "./native-runtime/native-review-participant.js";
 import { preserveNativeFailedWorkspace } from "./native-runtime/native-failed-workspace-recovery.js";
@@ -210,10 +210,11 @@ export async function reconcileAbandonedExecutionControl(
               .where(eq(nativeRunFinalizations.runId, run.id));
             return true;
           }
-          if (await hasLiveLegacyController(tx as unknown as Db, run)) {
+          const controllerDeadline = await liveLegacyControllerExpiresAt(tx as unknown as Db, run);
+          if (controllerDeadline) {
             await tx
               .update(heartbeatRuns)
-              .set({ executionControlDeadlineAt: run.controllerLeaseExpiresAt })
+              .set({ executionControlDeadlineAt: controllerDeadline })
               .where(eq(heartbeatRuns.id, run.id));
             return false;
           }

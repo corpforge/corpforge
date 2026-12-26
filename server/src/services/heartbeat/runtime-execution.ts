@@ -107,6 +107,7 @@ import type { environmentRunOrchestrator } from "../environment-run-orchestrator
 import type { instanceSettingsService } from "../instance-settings.js";
 import type { EffectiveRunSessionConfigMetadata } from "./workspaces.js";
 import type { ProviderResourceDisposition } from "../environment-runtime.js";
+import { waitForLocalVolumes } from "../local-volume.js";
 import type { NativeExecutionInput, NativeSessionBackend } from "../../vendor/corpforge-runner/index.js";
 import type { PluginWorkerManager } from "../plugin-worker-manager.js";
 import type { RealizedExecutionWorkspace } from "../workspace-runtime.js";
@@ -331,6 +332,8 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
     });
     return { workspaceRecord, inspection };
   };
+  const workspaceVolumeResponds = async () => Boolean(remoteWorkspaceAuthority) || await waitForLocalVolumes(
+    [executionWorkspace.worktreePath, executionWorkspace.cwd], executionControl.controller.signal) !== "unresponsive";
   const recordWorkspaceFinalize = async (
     status: "succeeded" | "failed",
     metadata?: Record<string, unknown>,
@@ -1085,6 +1088,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         throw error;
       }
     };
+    if (!await workspaceVolumeResponds()) throw new Error("The disk of the execution workspace does not respond.");
     if (nativeWorkspaceSync || remoteWorkspaceAuthority) {
       const owned = await measureRunPhase("execution.workspace_ownership", () => withNativeWorkspaceFinalizationOwnership({
         db, companyId: run.companyId, runId: run.id,
@@ -1224,7 +1228,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           return null;
         })
       : null;
-    let settleAcceptedResult = acceptedResult !== null;
+    let settleAcceptedResult = acceptedResult !== null && await workspaceVolumeResponds().catch(() => false);
     try {
       await recordWorkspaceFinalize(settleAcceptedResult ? "succeeded" : "failed", settleAcceptedResult
         ? { runnerSettlementDiagnostic: postResultFailure }

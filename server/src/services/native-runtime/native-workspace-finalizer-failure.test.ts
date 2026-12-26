@@ -31,7 +31,7 @@ function fixtureDb(workspace?: Record<string, unknown>): Db {
   const responses = [[{
     companyId: "company", runtimeMode: "native", issueId: "issue", resultId: "result", issueWorkspaceId: workspace?.id,
     runnerProfileJson: { nativeWorkspaceSync: {}, nativeExecutionInput: { binding: {} } },
-  }], [{ phase: "result_accepted", nextAttemptAt: null, resultId: "result" }], [], [], ...(workspace ? [[workspace]] : [])];
+  }], [], ...(workspace ? [[workspace]] : []), [{ phase: "result_accepted", nextAttemptAt: null, resultId: "result" }], [], [], ...(workspace ? [[workspace]] : [])];
   return { select: () => {
     const query = {
       from: () => query, innerJoin: () => query, where: () => query, orderBy: () => query,

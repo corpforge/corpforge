@@ -38,7 +38,7 @@ import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { CONTROLLER_PROVISION_COPY_ONLY, workspaceRequiresCopyOnlyProvisioning } from "../workspace-host-provision.js";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { type ExecutionWorkspace } from "@corpforge/shared";
 import { executionWorkspaces as executionWorkspacesTable, heartbeatRuns, issues, projectWorkspaces } from "@corpforge/db";
 import { getStartupTracer } from "../../instrumentation.js";
@@ -51,6 +51,7 @@ import { parseObject } from "../../adapters/utils.js";
 import { materializeNativeChatTaskRoot } from "../native-runtime/native-chat-workspace.js";
 import { materializeIsolatedTaskDirectory } from "../isolated-task-directory.js";
 import { withIndependentWorkspaceSourceLocks } from "../workspace-source-lock.js";
+import { waitForLocalVolumes } from "../local-volume.js";
 import {
   cleanupExecutionWorkspaceArtifacts,
   ensurePersistedExecutionWorkspaceAvailable,
@@ -166,6 +167,7 @@ export interface HeartbeatWorkspacePreparationInput {
     appendRunEvent: ReturnType<typeof createHeartbeatLifecycle>["appendRunEvent"];
   };
   controllerLease: Pick<ReturnType<typeof watchLegacyControllerLease>, "assertOwned">;
+  signal?: AbortSignal;
   nativeRunnerPreparationSpans: NativeRunHistoricalSpan[];
 }
 
@@ -173,10 +175,31 @@ function readNonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
+async function waitForWorkspaceVolumes(db: Db, input: HeartbeatWorkspacePreparationInput) {
+  const { reuse, task, agent } = input;
+  const workspaces = [reuse.existingExecutionWorkspace, reuse.reusableExistingExecutionWorkspace];
+  const projectIds = [...new Set([task.issueRef?.projectId, readNonEmptyString(task.context.projectId),
+    ...workspaces.map(workspace => workspace?.projectId)].filter((id): id is string => Boolean(id)))];
+  const sources = projectIds.length === 0 ? [] : await db.select({ cwd: projectWorkspaces.cwd }).from(projectWorkspaces)
+    .where(and(eq(projectWorkspaces.companyId, agent.companyId), inArray(projectWorkspaces.projectId, projectIds)));
+  const volumes = await waitForLocalVolumes([
+    resolveCorpforgeInstanceRoot(),
+    ...workspaces.flatMap(workspace => [workspace?.cwd, workspace?.providerRef]),
+    ...sources.map(source => source.cwd),
+    readNonEmptyString(task.previousSessionParams?.cwd),
+    readNonEmptyString(input.config.mergedConfig.cwd),
+    readNonEmptyString(parseObject(input.config.mergedConfig.workspaceStrategy).worktreeParentDir),
+  ], input.signal);
+  if (volumes === "unresponsive") throw new WorkspaceValidationFailure(
+    "A disk that this task's workspace uses does not respond. Reconnect the disk, then retry.",
+    { workspaceValidation: { reason: "configured_workspace_unavailable", issueId: task.issueId } });
+}
+
 export async function prepareHeartbeatWorkspace(db: Db, input: HeartbeatWorkspacePreparationInput) {
   const sourceIssueId = input.reuse.reusableExistingExecutionWorkspace?.sourceIssueId
     ?? input.reuse.existingExecutionWorkspace?.sourceIssueId ?? input.task.issueId;
   if (input.reuse.isDotRun || resolveProviderApiPlacement(input)) return prepareHeartbeatWorkspaceLocked(db, input);
+  await waitForWorkspaceVolumes(db, input);
   // A run can be dispatched from inside another operation's source scope, for
   // example by a recovery timer. Its preparation owns its own locks.
   if (!sourceIssueId) return withIndependentWorkspaceSourceLocks(db, { companyId: input.agent.companyId },
