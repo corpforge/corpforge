@@ -217,6 +217,7 @@ import {
   loadWithoutCoordinatedShutdownSignalHooks,
   runBoundedShutdownStep,
 } from "./shutdown.js";
+import type { ServerShutdownCause } from "./services/server-shutdown-cause.js";
 import { initializeCloudRuntimeIdentity } from "./services/cloud-runtime-identity.js";
 import { initializeAdapterSettings } from "./services/adapter-settings.js";
 import { migrateCloudConfiguration } from "./services/cloud-configuration-migration.js";
@@ -262,7 +263,7 @@ export interface StartedServer {
   listenPort: number;
   apiUrl: string;
   databaseUrl: string;
-  shutdown: (signal?: "SIGINT" | "SIGTERM") => Promise<void>;
+  shutdown: (signal?: "SIGINT" | "SIGTERM", cause?: ServerShutdownCause) => Promise<void>;
 }
 
 // Set by the boot sequence once the primary pool exists. A boot that fails
@@ -514,6 +515,7 @@ async function startServerWithDatabaseTeardown(
   let pluginMigrationDb;
   let embeddedPostgres: EmbeddedPostgresInstance | null = null;
   let embeddedPostgresSupervisor: EmbeddedPostgresSupervisor | null = null;
+  let selfInflictedShutdownCause: ServerShutdownCause | null = null;
   let embeddedPostgresStartedByThisProcess = false;
   let migrationSummary: MigrationSummary = "skipped";
   let activeDatabaseConnectionString: string;
@@ -712,6 +714,7 @@ async function startServerWithDatabaseTeardown(
               { err, recentLogs: logBuffer.getRecentLogs() },
               "Embedded PostgreSQL recovery exhausted; stopping the unhealthy server",
             );
+            selfInflictedShutdownCause = "server_error";
             process.kill(process.pid, "SIGTERM");
           },
         });
@@ -1266,7 +1269,8 @@ async function startServerWithDatabaseTeardown(
 
   let drainHeartbeatRunsForShutdown: ((
     signal: "SIGINT" | "SIGTERM",
-    runIds?: readonly string[] | null,
+    runIds: readonly string[] | null,
+    cause: ServerShutdownCause,
   ) => Promise<unknown>) | null = null;
   let drainHeartbeatExecutionFinalizers: (() => Promise<void>) | null = null;
   let prepareHotRestartShutdown: ((signal: "SIGINT" | "SIGTERM") => Promise<{
@@ -1562,8 +1566,8 @@ async function startServerWithDatabaseTeardown(
     const retentionExecutor = decisionRetentionService(db as any, {
       notifyOriginAgent: createDecisionRetentionNotifyOriginAgent(heartbeat.wakeup),
     });
-    drainHeartbeatRunsForShutdown = (signal, runIds) => (
-      heartbeat.drainRunningRunsForShutdown(signal, new Date(), runIds)
+    drainHeartbeatRunsForShutdown = (signal, runIds, cause) => (
+      heartbeat.drainRunningRunsForShutdown(signal, new Date(), runIds, cause)
     );
     drainHeartbeatExecutionFinalizers = () =>
       heartbeat.drainActiveRunExecutions();
@@ -2084,9 +2088,10 @@ async function startServerWithDatabaseTeardown(
   const performShutdown = async (
     signal: "SIGINT" | "SIGTERM",
     exitProcess: boolean,
+    cause: ServerShutdownCause,
   ) => {
     const shutdownStartedAt = Date.now();
-    logger.info({ signal }, "shutdown signal received; starting ordered shutdown");
+    logger.info({ signal, cause }, "shutdown signal received; starting ordered shutdown");
     eventLoopStallMonitor.stop();
     setStartupRecoveryPhase("draining");
     for (const client of liveEventsWebSocketServer.clients) client.close(1012, "Server restarting");
@@ -2164,7 +2169,7 @@ async function startServerWithDatabaseTeardown(
         "starting graceful heartbeat run drain",
       );
       try {
-        const drain = await drainHeartbeatRunsForShutdown(signal, selectiveDrainRunIds);
+        const drain = await drainHeartbeatRunsForShutdown(signal, selectiveDrainRunIds, cause);
         logger.info(
           { signal, drain, durationMs: Date.now() - drainStartedAt },
           "graceful heartbeat run drain complete",
@@ -2270,8 +2275,8 @@ async function startServerWithDatabaseTeardown(
   };
 
   let shutdownPromise: Promise<void> | undefined;
-  const shutdown = (signal: "SIGINT" | "SIGTERM", exitProcess: boolean) =>
-    shutdownPromise ??= performShutdown(signal, exitProcess);
+  const shutdown = (signal: "SIGINT" | "SIGTERM", exitProcess: boolean, cause: ServerShutdownCause = "signal") =>
+    shutdownPromise ??= performShutdown(signal, exitProcess, selfInflictedShutdownCause ?? cause);
 
   process.once("SIGINT", () => {
     void shutdown("SIGINT", true);
@@ -2286,7 +2291,7 @@ async function startServerWithDatabaseTeardown(
     listenPort,
     apiUrl: configuredApiUrl,
     databaseUrl: activeDatabaseConnectionString,
-    shutdown: (signal = "SIGTERM") => shutdown(signal, false),
+    shutdown: (signal = "SIGTERM", cause) => shutdown(signal, false, cause),
   };
   } catch (error) {
     if (startupListenerBound) {

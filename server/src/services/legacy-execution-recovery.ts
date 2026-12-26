@@ -26,6 +26,7 @@ import { hasRemoteTerminationReceipt } from "./remote-execution-termination.js";
 import { issueRecoveryActionService } from "./issue-recovery-actions.js";
 import { parseIssueExecutionState } from "./issue-execution-policy.js";
 import { executionFailureRetryCount } from "./execution-recovery-attempt.js";
+import { isRequestedShutdownInterruption } from "./server-shutdown-cause.js";
 import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { logActivity } from "./activity-log.js";
 import { isSupersededConversationRun } from "./agent-conversations.js";
@@ -89,7 +90,7 @@ export function legacyExecutionNeedsReconciliation(
       || run.errorCode === RUNNER_REVISION_MISMATCH_CODE || run.errorCode === ENVIRONMENT_PROVIDER_UNAVAILABLE_CODE
       || run.errorCode === REPOSITORY_CATALOG_UNAVAILABLE_CODE || run.errorCode === LEGACY_REPAIR_SUPPRESSED_CODE) &&
       evidence?.kind === "bootstrap" && evidence.providerWorkStarted === false) return false;
-  if (executionFailureRetryCount(run) >= 2) return true;
+  if (executionFailureRetryCount(run) >= 2 && !isRequestedShutdownInterruption(run)) return true;
   return !(
     evidence?.kind === "bootstrap" && evidence.providerWorkStarted === false
   );
@@ -347,7 +348,7 @@ export async function settleInterruptedNativeBootstrap(
     const [run] = await tx.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.id, input.run.id), eq(heartbeatRuns.companyId, input.run.companyId))).for("update");
     if (!task || !run || !isInterruptedNativePreparationCandidate(run) ||
         run.contextSnapshot?.issueId !== task.id ||
-        executionFailureRetryCount(run) >= 2) return null;
+        (executionFailureRetryCount(run) >= 2 && !isRequestedShutdownInterruption(run))) return null;
     if (hasWorkspaceRestoreFailure(run.resultJson) && !await hasVerifiedWorkspaceRepair(tx as unknown as Db, run)) return null;
     const [native] = await tx.select({ id: nativeRunFinalizations.runId }).from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, run.id)).limit(1);
     const [lease] = await tx.select({ id: environmentLeases.id }).from(environmentLeases).where(and(

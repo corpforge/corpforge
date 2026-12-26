@@ -427,6 +427,15 @@ vi.mock("../middleware/logger.js", () => ({
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
+    fatal: vi.fn(),
+  },
+}));
+
+vi.mock("embedded-postgres", () => ({
+  default: class {
+    initialise = vi.fn(async () => undefined);
+    start = vi.fn(async () => undefined);
+    stop = vi.fn(async () => undefined);
   },
 }));
 
@@ -669,7 +678,8 @@ vi.mock("../auth/better-auth.js", () => ({
   resolveBetterAuthSessionFromHeaders: vi.fn(async () => null),
 }));
 
-import { startServer } from "../index.ts";
+import { startServer, type StartedServer } from "../index.ts";
+import type { ServerShutdownCause } from "../services/server-shutdown-cause.js";
 import { reconcileSafeNativeReplacements } from "../services/native-runtime/native-safe-replacement.js";
 import { EXECUTION_RECONCILIATION_INTERVAL_MS } from "../services/execution-control-deadline.js";
 
@@ -1713,6 +1723,49 @@ describe("startServer feedback export wiring", () => {
       await vi.waitFor(() => expect(issueThreadInteractionServiceMock.mergedPullRequestConfirmationPage).toHaveBeenCalled());
       await settleStartupHousekeeping(); expect(started).toBe(true); expect(getStartupRecoveryState().phase).toBe("ready");
     } finally { release(); await starting; timer.mockRestore(); }
+  });
+
+  it.each<{ given: Parameters<StartedServer["shutdown"]>; cause: ServerShutdownCause }>([
+    { given: ["SIGTERM", "requested"], cause: "requested" },
+    { given: ["SIGTERM", "host_lost"], cause: "host_lost" },
+    { given: ["SIGTERM"], cause: "signal" },
+    { given: [], cause: "signal" },
+  ])("drains running work with the shutdown cause $cause for $given", async ({ given, cause }) => {
+    loadConfigMock.mockReturnValue(buildTestConfig({ heartbeatSchedulerEnabled: true }));
+    const drain = vi.fn(async () => undefined);
+    const heartbeat = { ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
+      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) };
+    heartbeatServiceFactoryMock.mockReturnValueOnce(heartbeat);
+    const interval = vi.spyOn(globalThis, "setInterval").mockImplementation(() => 1 as unknown as ReturnType<typeof setInterval>);
+    try {
+      const server = await startServer();
+      await settleStartupHousekeeping();
+      await server.shutdown(...given);
+      expect(drain).toHaveBeenCalledExactlyOnceWith("SIGTERM", expect.any(Date), null, cause);
+    } finally {
+      interval.mockRestore();
+    }
+  });
+
+  it("keeps a shutdown the server started after losing its database a server error, whoever asks to stop next", async () => {
+    loadConfigMock.mockReturnValue(buildTestConfig({ heartbeatSchedulerEnabled: true, databaseMode: "embedded-postgres",
+      databaseUrl: undefined }));
+    const drain = vi.fn(async () => undefined);
+    const heartbeat = { ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
+      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) };
+    heartbeatServiceFactoryMock.mockReturnValueOnce(heartbeat);
+    const interval = vi.spyOn(globalThis, "setInterval").mockImplementation(() => 1 as unknown as ReturnType<typeof setInterval>);
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    try {
+      const server = await startServer();
+      expect(kill).toHaveBeenCalledWith(process.pid, "SIGTERM");
+      await settleStartupHousekeeping();
+      await server.shutdown("SIGTERM", "requested");
+      expect(drain).toHaveBeenCalledExactlyOnceWith("SIGTERM", expect.any(Date), null, "server_error");
+    } finally {
+      kill.mockRestore();
+      interval.mockRestore();
+    }
   });
 
   it.each([false, true])("joins timed-out workspace repairs before teardown with hot-restart skipDrain=%s", async skipDrain => {

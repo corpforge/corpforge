@@ -56,6 +56,10 @@ const UNSUCCESSFUL_HEARTBEAT_RUN_TERMINAL_STATUSES = new Set([
 ]);
 const STRANDED_ISSUE_RECOVERY_ORIGIN_KIND = "stranded_issue_recovery";
 
+function wasStoppedByRequestedShutdown(run: Pick<RunSnapshot, "conversationContinuation" | "requestedShutdown">): boolean {
+  return run.conversationContinuation === true && run.requestedShutdown === true;
+}
+
 function isExecutionReviewParticipantRecoveryRun(run: Pick<RunSnapshot, "contextSnapshot">): boolean {
   return readNonEmptyString(run.contextSnapshot.retryReason) === EXECUTION_REVIEW_PARTICIPANT_RECOVERY_RETRY_REASON;
 }
@@ -67,9 +71,10 @@ function isExecutionReviewParticipantRecoveryEligibleRun(run: Pick<RunSnapshot, 
 }
 
 function didAutomaticRecoveryFail(
-  run: Pick<RunSnapshot, "status" | "contextSnapshot">,
+  run: Pick<RunSnapshot, "status" | "contextSnapshot" | "conversationContinuation" | "requestedShutdown">,
   expectedRetryReason: "assignment_recovery" | "issue_continuation_needed",
 ): boolean {
+  if (wasStoppedByRequestedShutdown(run)) return false;
   const latestRetryReason = readNonEmptyString(run.contextSnapshot.retryReason);
   return latestRetryReason === expectedRetryReason && UNSUCCESSFUL_HEARTBEAT_RUN_TERMINAL_STATUSES.has(run.status);
 }
@@ -611,7 +616,7 @@ async function runReleaseRecoveryTail(
     reviewParticipant: {
       applies: reviewParticipantApplies,
       isExecutionReviewParticipantRecoveryRun:
-        isExecutionReviewParticipantRecoveryRun(run),
+        isExecutionReviewParticipantRecoveryRun(run) && !wasStoppedByRequestedShutdown(run),
     },
     immediate: {
       applies: immediateApplies,

@@ -53,10 +53,10 @@ function startHeartbeat() {
   return worker;
 }
 
-function stop() {
+function stop(cause) {
   stopping ??= (async () => {
     try {
-      if (started) await started.shutdown("SIGTERM");
+      if (started) await started.shutdown("SIGTERM", cause);
       process.exit(0);
     } catch (error) {
       console.error("[desktop-host] orderly shutdown failed", error);
@@ -67,9 +67,9 @@ function stop() {
 }
 
 process.on("message", (message) => {
-  if (message?.type === "shutdown") void stop();
+  if (message?.type === "shutdown") void stop("requested");
 });
-process.on("disconnect", () => void stop());
+process.on("disconnect", () => void stop("host_lost"));
 
 const heartbeat = startHeartbeat();
 send({ type: "progress", phase: "loading" });

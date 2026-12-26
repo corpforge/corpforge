@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accountingForScheduledRetry, executionFailureRetryCount, executionRetryAttemptCount, INTERRUPTED_PREPARATION_RETRY_MAX_ATTEMPTS, INTERRUPTED_PREPARATION_RETRY_REASON } from "./execution-recovery-attempt.js";
+import { REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON, REQUESTED_SHUTDOWN_RETRY_REASON } from "./server-shutdown-cause.js";
 import { RUNNER_REVISION_WAIT_RETRY_REASON } from "./runner-revision-mismatch.js";
 import { PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "./provider-connection-wait.js";
 import { PROVIDER_CONNECTION_WAIT_RETRY_REASON as DISPATCH_PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "../modules/run-dispatch/index.js";
@@ -108,6 +109,20 @@ describe("interrupted preparation retries", () => {
     expect(executionRetryAttemptCount(retry, "transient_failure")).toBe(1);
     expect(accountingForScheduledRetry(retry, "transient_failure", 2).failureRetries).toBe(2);
   });
+});
+
+describe("requested shutdown retries", () => {
+  it.each([REQUESTED_SHUTDOWN_RETRY_REASON, REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON])(
+    "keep the chain's own counters in the %s lane", reason => {
+      const failed = { scheduledRetryReason: "transient_failure", scheduledRetryAttempt: 1, contextSnapshot: {
+        executionRetryAccounting: { version: 1, failureRetries: 1, maxTurnContinuations: 2, interruptedPreparations: 3 } } };
+      const ledger = accountingForScheduledRetry(failed, reason, 1);
+      expect(ledger).toEqual(failed.contextSnapshot.executionRetryAccounting);
+      const resumed = { scheduledRetryReason: reason, scheduledRetryAttempt: 40, contextSnapshot: { executionRetryAccounting: ledger } };
+      expect(executionRetryAttemptCount(resumed, reason)).toBe(40);
+      expect(executionFailureRetryCount(resumed)).toBe(1);
+      expect(accountingForScheduledRetry(resumed, "transient_failure", 2)).toMatchObject({ failureRetries: 2 });
+    });
 });
 
 describe("storage outage waits", () => {
