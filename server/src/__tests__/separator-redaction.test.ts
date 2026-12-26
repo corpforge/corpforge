@@ -144,14 +144,14 @@ describe("surrogate pairs cut between chunks", () => {
 describe("archived native log forms", () => {
   const redactor = createAgentIdentityRedactor("fixture-agent-private-value");
   const options = { redactIdentity: redactor.redact, currentUser: { enabled: false } };
-  const envelope = (text: string) => ({ type: "corpforge.prp.event", event: {
-    schema: "corpforge.prp.event.v1", schemaVersion: 1, eventType: "item.completed", payload: { text },
+  const envelope = (text: string, credentials: unknown = { fixture: ["opaque-list-value"] }) => ({ type: "corpforge.prp.event", event: {
+    schema: "corpforge.prp.event.v1", schemaVersion: 1, eventType: "item.completed", payload: { text, credentials },
   } });
 
   it.each([split(token, "\u0000"), split(token, "\ud800"), split("fixture-agent-private-value", "\u0000")])(
     "offers the earlier form only for verification", (text) => {
       const chunk = JSON.stringify(envelope(text));
-      const earlier = `${chunk}\n`;
+      const earlier = `${JSON.stringify(envelope(text, HIDDEN))}\n`;
       const written = redactCanonicalNativeRunLogChunk(chunk, options);
       expect(cleaned(JSON.parse(written))).not.toContain(sanitizePostgresText(text));
       const forms = [...canonicalNativeRunLogRedactionForms(chunk, options)];

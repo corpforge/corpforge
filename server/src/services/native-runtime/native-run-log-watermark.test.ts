@@ -276,9 +276,11 @@ describe.skipIf(!support.supported)("native run log source watermarks", () => {
         sourceInstanceId: event.sourceInstanceId, sourceEventId: event.sourceEventId, sourceSeq: event.sourceSeq,
         sourcePayloadSha256: nativeSha256(event), protocolSchemaVersion: event.schemaVersion });
     };
-    const archived: PrpEvent = { ...f.event(1), payload: { text } };
+    const credentials = { fixture: ["opaque-list-value"] };
+    const archived: PrpEvent = { ...f.event(1), payload: { text, credentials } };
+    const published: PrpEvent = { ...archived, payload: { text, credentials: "***REDACTED***" } };
     await insert(archived, 2);
-    await store.append(handle, { stream: "stdout", ts: "earlier", seq: 1, chunk: formatNativeRunLogEvent(archived) });
+    await store.append(handle, { stream: "stdout", ts: "earlier", seq: 1, chunk: formatNativeRunLogEvent(published) });
     await store.finalize(handle);
     const prefix = await readAll(store, handle);
     await insert({ ...f.event(2), payload: { text } }, 5);
