@@ -1,3 +1,5 @@
+import { MAX_RESTART_ATTEMPTS } from "./restart-policy.mjs";
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -88,6 +90,26 @@ export function startingPage({ phase = null, elapsedMs, retry = false, log = "" 
     detail:
       `${retry ? "El primer intento no avanzaba y se ha reiniciado. " : ""}${doing} ` +
       `Lleva ${formatElapsed(elapsedMs)}.`,
+    log,
+    busy: true,
+  };
+}
+
+const MEMORY_SHORTAGE = {
+  database: "El ordenador se ha quedado sin memoria y la base de datos se ha parado.",
+  server: "El ordenador se ha quedado sin memoria y el servidor se ha parado.",
+};
+
+export function recoveryPage({ subject, cause, detail = "", attempt = 1, nextAttemptAt, log = "" }) {
+  const time = new Date(nextAttemptAt).toLocaleTimeString("es-ES");
+  const memory = cause === "memory";
+  const happened = memory ? `${MEMORY_SHORTAGE[subject]} CorpForge volverá solo cuando haya memoria.` : detail;
+  const next = memory
+    ? `Próximo intento: ${time}.`
+    : `CorpForge lo arrancará otra vez: intento ${attempt} de ${MAX_RESTART_ATTEMPTS}, a las ${time}.`;
+  return {
+    title: memory ? "CorpForge espera a que haya memoria" : "El servidor de CorpForge se ha detenido",
+    detail: `${happened} ${next} Para no esperar, usa "Reiniciar servidor" en el icono de la bandeja.`,
     log,
     busy: true,
   };

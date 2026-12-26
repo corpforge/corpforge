@@ -11,6 +11,9 @@ const mode = process.env.FAKE_HOST_MODE ?? "ready";
 if (mode === "error") {
   process.send({ type: "error", message: "boom" });
   process.exit(1);
+} else if (mode === "error-memory") {
+  process.send({ type: "error", message: "database did not start", code: "EMBEDDED_POSTGRES_OUT_OF_MEMORY" });
+  process.exit(1);
 } else if (mode === "crash") {
   process.exit(7);
 } else if (mode === "stuck" || mode === "idle-beats" || mode === "chatty-forever") {
@@ -70,4 +73,13 @@ if (mode === "error") {
     server.close(() => process.exit(0));
   });
   if (mode === "crash-after-ready") setTimeout(() => process.exit(3), 200);
+  if (mode === "exit-zero-after-ready") setTimeout(() => process.exit(0), 200);
+  if (mode === "database-waiting" || mode === "database-recovered" || mode === "database-failed") {
+    setTimeout(() => {
+      process.send({ type: "database", status: { state: "waiting_for_memory", attempt: 1, nextAttemptAt: 1000 } });
+      if (mode === "database-recovered") process.send({ type: "database", status: { state: "recovered" } });
+      if (mode === "database-failed") process.send({ type: "database", status: { state: "failed", message: "damaged data" } });
+      setTimeout(() => process.exit(1), 50);
+    }, 200);
+  }
 }
