@@ -215,6 +215,63 @@ describe("native execution renewal ownership", () => {
     expect(input.onLost).toHaveBeenCalledTimes(1);
     expect(guard.remainingMs()).toBe(0);
   });
+  it("renews a local lease after a host sleep that left an earlier renewal without an answer", async () => {
+    vi.useFakeTimers();
+    const { input, returning } = fixture();
+    let answerHeld!: (value: { runId: string }[]) => void;
+    returning.mockImplementationOnce(() => new Promise(resolve => { answerHeld = resolve; }));
+    const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false, controllerGeneration: 3 });
+    await vi.advanceTimersByTimeAsync(6 * 60_000);
+    expect(returning).toHaveBeenCalledTimes(1);
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(returning).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(input.onLost).not.toHaveBeenCalled();
+    const remaining = guard.remainingMs();
+    answerHeld([{ runId: "run" }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(guard.remainingMs()).toBe(remaining);
+    await guard.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("ignores the connection error of a renewal that a host sleep replaced", async () => {
+    vi.useFakeTimers();
+    const { input, returning } = fixture();
+    let failHeld!: (error: Error) => void;
+    returning.mockImplementationOnce(() => new Promise((_, reject) => { failHeld = reject; }));
+    const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false, controllerGeneration: 3 });
+    await vi.advanceTimersByTimeAsync(6 * 60_000);
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(0);
+    failHeld(new Error("read ECONNRESET"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(input.onLost).not.toHaveBeenCalled();
+    await guard.stop();
+  });
+  it("rearms the awake deadline after a host sleep that the monotonic clock did not count", async () => {
+    vi.useFakeTimers();
+    const frozen = performance.now();
+    const monotonic = vi.spyOn(performance, "now").mockReturnValue(frozen);
+    try {
+      const { input, returning } = fixture();
+      const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false, controllerGeneration: 3 });
+      vi.setSystemTime(Date.now() + HOST_SLEEP_MS);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(returning).toHaveBeenCalledTimes(1);
+      expect(guard.remainingMs()).toBe(20 * 60_000);
+      await guard.stop();
+    } finally { monotonic.mockRestore(); }
+  });
+  it("keeps the strict deadline of a local lease that cannot be taken back", async () => {
+    vi.useFakeTimers();
+    const { input } = fixture();
+    const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false });
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(guard.remainingMs()).toBe(0);
+    expect(input.onLost).toHaveBeenCalledTimes(1);
+  });
   it("keeps the strict deadline of a remote lease after a host sleep", async () => {
     vi.useFakeTimers();
     const { input } = fixture();

@@ -11,6 +11,7 @@ import { createAwakeDeadline } from "../awake-deadline.js";
 export const NATIVE_SESSION_EXECUTION_LEASE_TTL_MS = 20 * 60_000;
 const NATIVE_SESSION_EXECUTION_LEASE_RENEW_INTERVAL_MS = 5 * 60_000;
 const RENEWAL_STATEMENT_TIMEOUT_MS = 10_000;
+const MAX_RENEWALS_IN_FLIGHT = 2;
 
 /**
  * Takeover of a native execution lease is explicit, not inferred from expiry.
@@ -361,7 +362,7 @@ export interface NativeExecutionLeaseRenewal { stop(): Promise<void>; remainingM
 // own reference; the final release drains any SQL already in flight.
 const renewals = new WeakMap<Db, Map<string, {
   input: RenewalInput; references: number; timer: ReturnType<typeof setInterval>;
-  pending: Promise<void>; busy: boolean; lost: Error | null;
+  pending: Promise<void>; renewing: { superseded: boolean } | null; inFlight: number; lost: Error | null;
   deadline: { remainingMs(): number; stop(): void }; loss: Promise<unknown>;
   confirmedDeadline: number; adopt(confirmedDeadline: number, attemptStartedAt?: number): void;
 }>>();
@@ -405,8 +406,8 @@ export function startNativeSessionExecutionLeaseRenewal(input: RenewalInput): Na
       state!.loss = Promise.resolve().then(state!.input.onLost).catch(() => undefined);
     };
     const expire = () => lose(new Error("native_session_lease_renewal_deadline"));
-    const awake = input.remote ? null
-      : createAwakeDeadline({ onExpired: expire, onResumed: () => { void state!.pending.then(() => { if (state!.references > 0) renew(); }); } });
+    const awake = input.remote || input.controllerGeneration === undefined ? null
+      : createAwakeDeadline({ onExpired: expire, onResumed: () => { if (state!.inFlight < MAX_RENEWALS_IN_FLIGHT) renew(); } });
     let wallTimer: ReturnType<typeof setTimeout> | undefined;
     const armDeadline = (confirmed: number, attemptStartedAt?: number) => {
       if (awake && attemptStartedAt !== undefined) return awake.expireAfter(ttlMs, attemptStartedAt);
@@ -421,8 +422,11 @@ export function startNativeSessionExecutionLeaseRenewal(input: RenewalInput): Na
       stop: () => { awake?.stop(); clearTimeout(wallTimer); },
     };
     const renew = () => {
-      if (state!.lost || state!.busy) return;
-      state!.busy = true;
+      if (state!.lost || state!.references === 0) return;
+      if (state!.renewing) state!.renewing.superseded = true;
+      const attempt = { superseded: false };
+      state!.renewing = attempt;
+      state!.inFlight += 1;
       const binding = state!.input;
       const attemptStartedAt = awake?.elapsedMs();
       state!.pending = renewNativeSessionExecutionLeaseDeadline({ ...binding, leaseTtlMs: ttlMs,
@@ -435,7 +439,7 @@ export function startNativeSessionExecutionLeaseRenewal(input: RenewalInput): Na
           state!.adopt(confirmedDeadline, attemptStartedAt);
         })
         .catch(async (error: unknown) => {
-          if (state!.input !== binding) return;
+          if (attempt.superseded || state!.input !== binding) return;
           // A cancelled statement can retry at the next tick, but does not
           // extend the ownership deadline. Never queue overlapping attempts.
           for (let cause = error, depth = 0; cause && depth < 4; cause = (cause as { cause?: unknown }).cause, depth++) {
@@ -445,20 +449,23 @@ export function startNativeSessionExecutionLeaseRenewal(input: RenewalInput): Na
             if (code === "57014" || code === "40P01") return;
           }
           const advanced = await attemptAdvancedUnderOwner(binding).catch(() => null);
-          if (advanced !== false || state!.input !== binding) return;
+          if (advanced !== false || attempt.superseded || state!.input !== binding) return;
           lose(error);
-        }).finally(() => { state!.busy = false; });
+        }).finally(() => {
+          state!.inFlight -= 1;
+          if (state!.renewing === attempt) state!.renewing = null;
+        });
     };
-    const timer = setInterval(renew, input.remote ? REMOTE_CONTROLLER_LEASE_MS / 3 : NATIVE_SESSION_EXECUTION_LEASE_RENEW_INTERVAL_MS);
+    const timer = setInterval(() => { if (!state!.renewing) renew(); }, input.remote ? REMOTE_CONTROLLER_LEASE_MS / 3 : NATIVE_SESSION_EXECUTION_LEASE_RENEW_INTERVAL_MS);
     timer.unref?.();
     const confirmedDeadline = input.confirmedDeadline ?? performance.now() + ttlMs;
     const adopt = (confirmed: number, attemptStartedAt?: number) => {
-      if (state!.lost || confirmed <= state!.confirmedDeadline) return;
-      state!.confirmedDeadline = confirmed;
+      if (state!.lost || (!awake && confirmed <= state!.confirmedDeadline)) return;
+      state!.confirmedDeadline = Math.max(confirmed, state!.confirmedDeadline);
       armDeadline(confirmed, attemptStartedAt);
     };
     armDeadline(confirmedDeadline);
-    state = { input, references: 1, timer, pending: Promise.resolve(), busy: false, lost: null,
+    state = { input, references: 1, timer, pending: Promise.resolve(), renewing: null, inFlight: 0, lost: null,
       deadline, confirmedDeadline, loss: Promise.resolve(), adopt };
     owners.set(input.leaseOwner, state);
   }

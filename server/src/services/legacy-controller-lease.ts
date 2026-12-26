@@ -3,7 +3,8 @@ import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { heartbeatRuns, livenessDb, type Db } from "@corpforge/db";
 import type { LegacyControllerLeaseLossCause, LegacyControllerLeaseLossTiming } from "./run-cancellation.js";
 import { randomUUID } from "node:crypto";
-import { createAwakeDeadline } from "./awake-deadline.js";
+import { createAwakeClock, type AwakeClock } from "@corpforge/adapter-utils/awake-clock";
+import { AWAKE_DEADLINE_SUSPENSION_GAP_MS, createAwakeDeadline } from "./awake-deadline.js";
 import {
   currentControllerBootId,
   currentControllerProcessStamp,
@@ -17,10 +18,29 @@ import type { InProgressRecord, SettleOutcome } from "./recovery/ownership-regis
 export const legacyControllerBootId = currentControllerBootId();
 export const LEGACY_CONTROLLER_LEASE_MS = 60_000;
 export const LEGACY_CONTROLLER_RENEW_MS = 10_000;
+const MAX_BACKGROUND_RENEWALS_IN_FLIGHT = 2;
 
 type Run = typeof heartbeatRuns.$inferSelect;
 
 const watchedRuns = new Map<string, AbortSignal>();
+const claimedRuns = new Map<string, AwakeClock>();
+
+export function protectClaimedLegacyController(run: Pick<Run, "id" | "runtimeMode">): void {
+  if (run.runtimeMode === "native") return;
+  claimedRuns.set(run.id, createAwakeClock({
+    suspensionGapMs: AWAKE_DEADLINE_SUSPENSION_GAP_MS, suspensionChargeMs: AWAKE_DEADLINE_SUSPENSION_GAP_MS,
+  }));
+}
+
+function ownsLegacyControllerInMemory(runId: string): boolean {
+  const watched = watchedRuns.get(runId);
+  if (watched) return !watched.aborted;
+  const claimed = claimedRuns.get(runId);
+  if (!claimed) return false;
+  if (claimed.read() < LEGACY_CONTROLLER_LEASE_MS) return true;
+  claimedRuns.delete(runId);
+  return false;
+}
 
 /** A lease lost before adapter dispatch: no provider work began, so the
  * continuation is retryable rather than an opaque `setup_failed`. */
@@ -117,7 +137,7 @@ export async function liveLegacyControllerExpiresAt(db: Db, run: Run): Promise<D
     eq(heartbeatRuns.status, "running"),
   ));
   if (owner?.live) return owner.expiresAt;
-  return owner?.bootId === legacyControllerBootId && watchedRuns.get(run.id)?.aborted === false
+  return owner?.bootId === legacyControllerBootId && ownsLegacyControllerInMemory(run.id)
     ? new Date(Date.now() + LEGACY_CONTROLLER_RENEW_MS) : null;
 }
 
@@ -258,7 +278,8 @@ export function watchLegacyControllerLease(
     return { stop() {}, async assertOwned(_stage?: "dispatching") {} };
   }
   let stopped = false;
-  let pending: object | null = null;
+  let background: { superseded: boolean } | null = null;
+  let backgroundInFlight = 0;
   // Timing evidence for a loss: a renewal still in flight at the deadline
   // points at the database; a late deadline callback points at the event loop.
   let lastRenewedAt = Date.now();
@@ -268,6 +289,7 @@ export function watchLegacyControllerLease(
   let renewalFailed = false;
   const renewalsInFlight = new Set<{ startedAt: number }>();
   watchedRuns.set(run.id, controller.signal);
+  claimedRuns.delete(run.id);
   const lost = (cause: LegacyControllerLeaseLossCause, deadlineLateMs: number | null = null) => {
     if (stopped || controller.signal.aborted) return;
     deadline.stop();
@@ -286,7 +308,7 @@ export function watchLegacyControllerLease(
   });
   const initialLeaseMs = (run.controllerLeaseExpiresAt?.getTime() ?? 0) - Date.now();
   deadline.expireAfter(initialLeaseMs > 0 ? initialLeaseMs : LEGACY_CONTROLLER_LEASE_MS);
-  const assertOwned = async (stage?: "dispatching") => {
+  const renewLease = async (stage?: "dispatching", attempt?: { superseded: boolean }) => {
     if (stopped) return;
     controller.signal.throwIfAborted();
     const startedAt = Date.now();
@@ -308,12 +330,12 @@ export function watchLegacyControllerLease(
         try {
           return await renewOnLivenessPool(db, run, stage, renewalStatementTimeoutMs);
         } catch (error) {
-          if (stopped || controller.signal.aborted) throw error;
+          if (stopped || controller.signal.aborted || attempt?.superseded) throw error;
           // A statement timeout is a stall; it stays a `renewal_deadline` loss.
           if (!isStatementTimeout(error)) {
             renewalFailed = true;
             await new Promise((resolve) => setTimeout(resolve, LEGACY_CONTROLLER_RENEWAL_RETRY_DELAY_MS));
-            if (stopped || controller.signal.aborted) throw error;
+            if (stopped || controller.signal.aborted || attempt?.superseded) throw error;
           }
         }
       }
@@ -339,14 +361,20 @@ export function watchLegacyControllerLease(
     }
   };
   const renewInBackground = () => {
-    if (stopped || controller.signal.aborted) return;
-    const attempt = {};
-    pending = attempt;
-    void assertOwned().catch(() => lost("renewal_error")).finally(() => { if (pending === attempt) pending = null; });
+    if (stopped || controller.signal.aborted || backgroundInFlight >= MAX_BACKGROUND_RENEWALS_IN_FLIGHT) return;
+    if (background) background.superseded = true;
+    const attempt = { superseded: false };
+    background = attempt;
+    backgroundInFlight += 1;
+    void renewLease(undefined, attempt).catch(() => { if (!attempt.superseded) lost("renewal_error"); }).finally(() => {
+      backgroundInFlight -= 1;
+      if (background === attempt) background = null;
+    });
   };
-  const timer = setInterval(() => { if (!pending) renewInBackground(); }, LEGACY_CONTROLLER_RENEW_MS);
+  const timer = setInterval(() => { if (!background) renewInBackground(); }, LEGACY_CONTROLLER_RENEW_MS);
   timer.unref();
-  return { assertOwned, stop() {
+  if (initialLeaseMs <= 0) renewInBackground();
+  return { assertOwned: (stage?: "dispatching") => renewLease(stage), stop() {
     stopped = true;
     if (watchedRuns.get(run.id) === controller.signal) watchedRuns.delete(run.id);
     clearInterval(timer);

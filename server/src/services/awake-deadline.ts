@@ -42,7 +42,7 @@ export function createAwakeDeadline(input: {
     elapsedMs: () => clock.read(),
     remainingMs,
     expireAfter(budgetMs, fromElapsedMs = clock.read()) {
-      dueAt = fromElapsedMs + Math.max(0, Math.round(budgetMs));
+      dueAt = Math.max(dueAt, fromElapsedMs + Math.max(0, Math.round(budgetMs)));
       arm();
     },
     stop: () => clearTimeout(timer),
