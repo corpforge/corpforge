@@ -1,9 +1,13 @@
 # Local Browser
 
-Local Browser lets agents open, read and use web pages in a Google Chrome
-window on the computer that runs CorpForge. It is meant for checking local apps
+Local Browser lets agents open, read and use web pages in Google Chrome on the
+computer that runs CorpForge. It is meant for checking local apps
 (`localhost`) and other supervised browser work. It needs no account and no
 credential; the connection only records which agents may use it.
+
+A run's browser works hidden. A window appears only when an agent hands a page
+to a person, or when a person opens the sign-in window; see
+[Hidden and visible browsers](#hidden-and-visible-browsers).
 
 Each connection chooses a **browser profile**: a fresh one per run (default)
 or a saved one that keeps sign-ins between runs.
@@ -104,15 +108,55 @@ panel also says how runs share the profile and lists its exclusive sites.
   `corpforge` skill tells agents never to read browser profiles or to get past
   a sign-in another way.
 
+## Hidden and visible browsers
+
+`CORPFORGE_LOCAL_BROWSER_HEADLESS` on the CorpForge server chooses how a run's
+browser works:
+
+| Value | A run's browser | `browser_hand_over` |
+| --- | --- | --- |
+| not set (default) | Hidden | Opens a visible window |
+| `false` | Always visible | Gives the person that same window |
+| `true` | Hidden | Refused with `local_browser_handover_hidden`; for computers without a screen |
+
+**Open sign-in window** in Apps always opens a visible window.
+
+A hidden Chrome identifies itself to sites as `HeadlessChrome`, and CorpForge
+does not disguise it. Some sites refuse it, or ask for the sign-in again when
+the visible window takes over the session. Set the value to `false` for those
+sites.
+
 ## Handing the window to a person
 
-`browser_hand_over` gives the run's open, visible window, on its current page,
-to the person: to sign in, to read a page or to check something. Agents must
-use it instead of opening the person's own browser with shell commands.
+`browser_hand_over` gives the person a visible window on the run's current
+page: to sign in, to read a page or to check something. It is the only agent
+action that opens a window. Agents must use it instead of opening the person's
+own browser with shell commands.
 
-- **The window outlives the run.** Its session key changes from the run id to
-  `handover:<runId>`, so the run-end event no longer closes it. On a saved
-  profile it holds the profile like a sign-in window.
+- **A new window replaces the hidden browser.** Chrome cannot change from
+  hidden to visible. CorpForge reads the hidden browser's cookies and local
+  storage, starts a visible Chrome with them in memory, closes the hidden one
+  and then loads the page, so the two never use the session at the same time.
+  This works for fresh and saved profiles.
+- **Some state is not carried over**: session storage, IndexedDB, and text
+  typed in forms. The page is loaded again from its URL. Agents must hand a
+  page over before they fill it in; the action's result says so.
+- **If the window cannot open, nothing is lost.** The call returns
+  `local_browser_handover_failed` (503). The hidden browser stays with the run,
+  on the same page and with its locks.
+- **If the page does not load, the hand-over still counts.** The result has
+  `pageLoaded: false`, and the person can reload the page.
+- **It fits in the action's 30 seconds.** Reading the session, starting Chrome,
+  closing the hidden browser and loading the page share one deadline. A window
+  that opens too late is closed.
+- **Other browser actions of the run are refused** with
+  `local_browser_handing_over` (409) while the window opens.
+- **If the run ends, the server stops or the connection is removed while the
+  window opens**, both browsers close and nobody is woken.
+- **The window outlives the run.** Its session key is `handover:<runId>` (with
+  a number added when one run hands over more than one window), so the run-end
+  event does not close it. It takes over the run's locks on the saved profile
+  and exclusive sites without freeing them.
 - **It closes once**: when the person closes Chrome, from **Close sign-in
   window** in Apps, or after 30 minutes through the shared work scheduler.
 - **Closing wakes the agent only if it is still waiting.** CorpForge adds a
@@ -120,7 +164,7 @@ use it instead of opening the person's own browser with shell commands.
   `issueStateGuard` of `in_progress`/`in_review` for the same agent. A task
   the agent already finished (it only left a page to read) is left alone.
   Server shutdown closes the window without a comment or wake.
-- **Refusals.** No open browser: `local_browser_not_open`. A hidden browser
+- **Refusals.** No open browser: `local_browser_not_open`. Windows turned off
   (`CORPFORGE_LOCAL_BROWSER_HEADLESS=true`): `local_browser_handover_hidden`.
   No task on the run: `local_browser_task_required`. All 409.
 
@@ -153,7 +197,7 @@ signing in ahead of time.
 | `browser_screenshot` | read | Saves a PNG under `<instance>/local-browser/screenshots/<runId>/` and returns its path. |
 | `browser_console` | read | The last 200 console messages and uncaught page errors. |
 | `browser_close` | write | Closes the run's browser. |
-| `browser_hand_over` | write | Gives the open, visible window on its current page to the person; see above. Needs a task. |
+| `browser_hand_over` | write | Gives the person a visible window on the current page; see above. Returns `pageLoaded` and `closesAt`. Needs a task. |
 
 There is no script evaluation, file upload or download, or access to the
 user's own Chrome profile. Each call is bounded by the gateway's 30-second
@@ -178,8 +222,7 @@ native-provider budget.
   `playwright_chromiumdev_profile` or `local-browser/profiles/<uuid>` folder),
   so a reused process id is never killed. Records are removed once handled; a browser that cannot be stopped
   keeps its record for the next start.
-- **Headless.** The window is visible by default. Set
-  `CORPFORGE_LOCAL_BROWSER_HEADLESS=true` to hide it.
+  After a hand-over the record points to the visible window's process.
 
 ## Runtime dependency
 
@@ -211,8 +254,11 @@ The process id is read from Chrome itself over that pipe
   once, listed exclusive sites and subdomains, one at a time, moving an earlier
   release's Chrome folder, person window saves on page load and last tab,
   deadline and manual close, deleted with the connection), hand-over (window
-  outlives the run, reports its close once, refuses hidden browsers, wakes no
-  one when the connection is removed).
+  outlives the run, reports its close once, wakes no one when the connection is
+  removed), the three `CORPFORGE_LOCAL_BROWSER_HEADLESS` values, and the change
+  from hidden to visible (same page and session, locks kept, a window that fails
+  or is late, a page that does not load, and a run end, shutdown or removal
+  halfway). Visible windows use a fake launcher: no test opens a window.
 - `server/src/__tests__/local-browser-saved-session.test.ts`: change merging,
   rotation detection, site matching, and the encrypted file (unreadable with
   another key or connection, concurrent updates kept).
@@ -228,7 +274,8 @@ The process id is read from Chrome itself over that pipe
   console, close and process exit; a single-page app rendering before the first
   snapshot; a cookie surviving two runs on a saved profile and not on a fresh
   one; two signed-in runs at once from one saved profile and a rotating site
-  made exclusive; sign-ins moved from a real Chrome profile folder. Reported as skipped with the reason on a machine without Chrome.
+  made exclusive; a hand-over that carries the page and session to a second
+  Chrome and ends the first; sign-ins moved from a real Chrome profile folder. Reported as skipped with the reason on a machine without Chrome.
 - `ui/src/pages/apps/app-detail/LocalBrowserProfilePanel.test.tsx`: the panel
   for fresh and saved profiles, sharing and exclusive sites, open and close, a
   run holding the profile,

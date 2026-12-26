@@ -33,6 +33,8 @@ let baseUrl = "";
 let chromeMissing: string | null = null;
 let screenshotRoot = "";
 let rotations = 0;
+let whoamiVisits = 0;
+let lastWhoami = "";
 
 beforeAll(async () => {
   server = http.createServer((request, response) => {
@@ -50,6 +52,8 @@ beforeAll(async () => {
     }
     if (request.url === "/whoami") {
       const signedIn = (request.headers.cookie ?? "").includes("fixture_session=signed-in");
+      whoamiVisits += 1;
+      lastWhoami = signedIn ? "Signed in" : "Signed out";
       response.writeHead(200, { "Content-Type": "text/html" });
       response.end(`<!doctype html><title>${signedIn ? "Signed in" : "Signed out"}</title>`);
       return;
@@ -195,6 +199,39 @@ describe("Local Browser with real Chrome", () => {
       await again.browser.page.navigate(`${baseUrl}rotate`, 30_000);
       await sessions.release("run-c");
       expect(await sessions.exclusiveSites(profile)).toEqual({ listed: [], detected: ["127.0.0.1"] });
+    } finally {
+      await sessions.closeAll();
+    }
+  }, 120_000);
+
+  it("carries a fresh profile's page and session to the browser that replaces the hidden one at hand-over", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const chrome = playwrightChromeLauncher();
+    const requested: boolean[] = [];
+    const visitsBefore = whoamiVisits;
+    const processRecord = fakeProcessRecord();
+    const sessions = createLocalBrowserSessions({
+      launcher: { launch: (input) => { requested.push(input.headless); return chrome.launch({ ...input, headless: true }); } },
+      headless: () => undefined, processRecord, screenshotRoot: () => screenshotRoot, subscribe: () => () => undefined,
+    });
+    const owner = { companyId: "company-a", agentId: "agent-a", runId: "run-hand-over", issueId: "issue-a" };
+    try {
+      const hidden = await sessions.acquire(owner, 30_000);
+      await hidden.browser.page.navigate(`${baseUrl}sign-in`, 30_000);
+      await hidden.browser.page.navigate(`${baseUrl}whoami`, 30_000);
+      const hiddenPid = hidden.browser.pid!;
+      expect(await sessions.handOver(owner, "Check the page.")).toMatchObject({ reopened: true, pageLoaded: true });
+      expect(requested).toEqual([true, false]);
+      expect(lastWhoami).toBe("Signed in");
+      expect(whoamiVisits).toBe(visitsBefore + 2);
+      const pids = [...processRecord.records.values()].map(record => record.pid);
+      expect(pids).toHaveLength(1);
+      expect(pids[0]).not.toBe(hiddenPid);
+      expect(isPidAlive(pids[0])).toBe(true);
+      await expect.poll(() => isPidAlive(hiddenPid), { timeout: 10_000 }).toBe(false);
+      await sessions.closeAll();
+      await expect.poll(() => isPidAlive(pids[0]), { timeout: 10_000 }).toBe(false);
+      expect(processRecord.records.size).toBe(0);
     } finally {
       await sessions.closeAll();
     }

@@ -426,7 +426,7 @@
       "policy": "no-credential",
       "requestedScopes": [],
       "capability": "local-host",
-      "supportedActions": "Open http and https pages in a fresh Google Chrome window on the runtime host, read the page's accessibility tree and console, click, type and save screenshots on that host. One window per agent run, with no saved logins; it closes when the run ends. No script evaluation, file upload or download, or access to the user's own Chrome profile. Refused on public deployments.",
+      "supportedActions": "Open http and https pages in a hidden Google Chrome on the runtime host, read the page's accessibility tree and console, click, type and save screenshots on that host. One browser per agent run, with no saved logins unless the connection uses a saved profile; it closes when the run ends. A visible window opens only when an agent hands the page to a person. No script evaluation, file upload or download, or access to the user's own Chrome profile. Refused on public deployments.",
       "evidence": [
         "https://playwright.dev/docs/api/class-browsertype#browser-type-launch",
         "https://playwright.dev/docs/aria-snapshots"

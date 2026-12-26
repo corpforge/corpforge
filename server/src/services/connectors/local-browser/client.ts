@@ -121,11 +121,16 @@ const SIGN_IN_GUIDANCE = {
   saved: "This connection keeps sign-ins in a saved profile on the computer that runs CorpForge, and other runs may use it "
     + "at the same time. If a site needs a sign-in that only a person can do, never ask for the password: open the sign-in "
     + "page and call browser_hand_over so the person signs in there and closes the window; you are woken afterwards, "
-    + "already signed in.",
+    + "already signed in. Hand the page over before you fill it in: typed text does not reach the person's window.",
   fresh: "This connection uses a fresh Chrome profile, so sign-ins are lost when the browser closes. If a site needs a "
     + "sign-in that only a person can do, never ask for the password. Ask a connection manager to switch Local Browser to a "
-    + "saved profile so a sign-in lasts; browser_hand_over can still give the person this window for one-off checks.",
+    + "saved profile so a sign-in lasts; browser_hand_over can still give the person a window on this page for one-off checks. "
+    + "Hand the page over before you fill it in: typed text does not reach the person's window.",
 } as const;
+
+const REOPENED_WINDOW = "The page was loaded again in a new visible window with the same cookies and local storage. Text typed in forms, "
+  + "session storage and IndexedDB were not carried over.";
+const PAGE_NOT_LOADED = "The page did not finish loading in the window; the person can reload it.";
 
 export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sessions: LocalBrowserSessions = localBrowserSessions()) {
   if ((input.deploymentExposure ?? configuredDeploymentExposure()) === "public") {
@@ -205,12 +210,14 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
         }
         const session = open();
         const page = await pageState(session, remaining());
-        const { closesAt } = await sessions.handOver(owner, String(args.message));
+        const { closesAt, reopened, pageLoaded } = await sessions.handOver(owner, String(args.message), remaining());
         return {
           ...page,
           handedOver: true,
+          pageLoaded,
           closesAt: new Date(closesAt).toISOString(),
-          next: "The window is now the person's and stays open after your run. If you need them to act before you continue, "
+          next: (reopened ? `${REOPENED_WINDOW} ` : "") + (pageLoaded ? "" : `${PAGE_NOT_LOADED} `)
+            + "The window is now the person's and stays open after your run. If you need them to act before you continue, "
             + "end your turn now with the task in_review and a comment saying what to do in the window; CorpForge comments "
             + "and wakes you when they close it. If they only need the page, you may finish the task. Do not wait in this run.",
         };
