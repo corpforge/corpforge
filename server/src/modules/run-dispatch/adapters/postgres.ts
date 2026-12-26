@@ -12,6 +12,7 @@ import { notifyInstructionCollection } from "../../../services/instruction-colle
 import { notifyScheduledRetryCancellation } from "../../../services/scheduled-retry-cancellation-notifications.js";
 import { readClaimedNativeStopRecovery } from "../../../services/native-runtime/native-cancellation-request.js";
 import { hasConversationContinuationPolicy } from "../../../services/conversation-continuation.js";
+import { REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON } from "../../../services/server-shutdown-cause.js";
 import { recordedUserStop, userStopBoundaryAt } from "../../../services/run-cancellation.js";
 import { getExecutionBlocker } from "../../../services/execution-blocker.js";
 import { validateReconstructedWorkspaceDispatch } from "../../../services/native-runtime/native-workspace-reconstruction.js";
@@ -164,7 +165,8 @@ function classifyRetryReasonKind(retryReason: string | null): RetryReasonKind {
   if (retryReason === MAX_TURN_CONTINUATION_RETRY_REASON) return "max_turn_continuation";
   if (retryReason === ISSUE_DISPOSITION_REPAIR_RETRY_REASON) return "disposition_repair";
   if ((retryReason === "ai_connection_busy" || retryReason === "ai_connection_pool_wait")) return "ai_connection_wait";
-  if (["native_safe_replacement", "native_provider_overloaded", "interrupted_preparation"].includes(retryReason ?? "")) return "native_safe_replacement";
+  if (["native_safe_replacement", "native_provider_overloaded", "interrupted_preparation",
+    REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON].includes(retryReason ?? "")) return "native_safe_replacement";
   return "other";
 }
 
@@ -435,6 +437,7 @@ export function createPostgresRunDispatchAdapter(
     if (
       input.conversationContinuation ||
       retryReason === "interrupted_preparation" ||
+      retryReason === REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON ||
       retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
     ) {
       facts.pendingResponse = await connectionContinuationPendingResponse(dbOrTx as unknown as Db,
@@ -695,6 +698,7 @@ export function createPostgresRunDispatchAdapter(
       pendingResponse: issue && (
         input.conversationContinuation ||
         retryReason === "interrupted_preparation" ||
+        retryReason === REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON ||
         retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
         context.connectionIntentResolution === "existing_connection"
       )

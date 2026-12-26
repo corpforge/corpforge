@@ -1,10 +1,11 @@
 import { heartbeatRuns } from "@corpforge/db";
 import { sql } from "drizzle-orm";
+import { SERVER_SHUTDOWN_CAUSE_KEY } from "../server-shutdown-cause.js";
 
 const recoveryResultKeys = [
   "errorFamily", "workspaceValidation", "configurationIncomplete",
   "cancelledByActorType", "retryNotBefore", "transientRetryNotBefore",
-  "providerQuotaRetryNotBefore", "finalizationReasonCode",
+  "providerQuotaRetryNotBefore", "finalizationReasonCode", SERVER_SHUTDOWN_CAUSE_KEY,
 ] as const;
 
 export const recoveryRunResultColumn = sql<Record<string, unknown> | null>`
