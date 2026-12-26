@@ -2052,6 +2052,15 @@ A blocker chain is covered only when its unresolved leaf is live or explicitly w
 
 A `blocked` issue is stalled when the unresolved blocker leaf has no active run, queued wake, typed participant, pending interaction or approval, user owner, external owner/action, or recovery action. In that case the parent should show the first stalled leaf instead of presenting the dependency as calmly covered.
 
+A task with an automatic retry (`scheduled_retry`) is live while that retry can
+start by itself: it has a time, its agent can be invoked, and the time is not more
+than five minutes in the past. After that margin the task is reported as stopped.
+
+The blocker walk is bounded. If it does not reach the end of a chain and finds no
+stopped task, the result is unknown: `blockerAttention.state` is `none`, no
+blocker is named, and the inbox shows no item. Unknown is not stopped. A blocked
+task that is nearer to a stopped leaf still reports that leaf.
+
 ## 9. Crash and Restart Recovery
 
 CorpForge now treats crash/restart recovery as a stranded-assigned-work problem, not just a stranded-run problem.

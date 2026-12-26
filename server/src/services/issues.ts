@@ -3548,14 +3548,26 @@ function lowTrustBoundaryIssueCondition(
 }
 
 const BLOCKER_ATTENTION_OPEN_RECOVERY_TERMINAL_STATUSES = ["done", "cancelled"];
-export const BLOCKER_ATTENTION_MAX_DEPTH = 8;
+export const BLOCKER_ATTENTION_MAX_DEPTH = 64;
 export const BLOCKER_ATTENTION_MAX_NODES = 2000;
+const BLOCKER_ATTENTION_MAX_BATCHES = 20;
+const BLOCKER_ATTENTION_RETRY_GRACE_MS = 5 * 60_000;
 const BLOCKER_ATTENTION_INVOKABLE_AGENT_STATUSES = new Set([
   "active",
   "idle",
   "running",
   "error",
 ]);
+
+function pendingAutomaticRetryCondition(now: number) {
+  return and(
+    eq(heartbeatRuns.status, "scheduled_retry"),
+    gt(heartbeatRuns.scheduledRetryAt, new Date(now - BLOCKER_ATTENTION_RETRY_GRACE_MS)),
+    sql`jsonb_typeof(${heartbeatRuns.resultJson}->'startupCancellation') is distinct from 'object'`,
+    sql`exists (select 1 from ${agents} where ${agents.id} = ${heartbeatRuns.agentId}
+      and ${inArray(agents.status, [...BLOCKER_ATTENTION_INVOKABLE_AGENT_STATUSES])})`,
+  );
+}
 
 type IssueBlockerAttentionNode = {
   id: string;
@@ -3953,12 +3965,11 @@ async function terminalExplicitBlockersByRoot(
     if (seen.has(issueId)) return [];
     const node = nodesById.get(issueId);
     if (!node || node.status === "done") return [];
-    const nextSeen = new Set(seen);
-    nextSeen.add(issueId);
+    seen.add(issueId);
     const downstreamIds = edgesByIssueId.get(issueId) ?? [];
     if (downstreamIds.length === 0) return [node];
     return downstreamIds.flatMap((downstreamId) =>
-      collectTerminal(downstreamId, nextSeen),
+      collectTerminal(downstreamId, seen),
     );
   };
 
@@ -3979,7 +3990,21 @@ async function terminalExplicitBlockersByRoot(
 }
 
 async function listIssueBlockerAttentionMap(dbOrTx: any, companyId: string, issueRows: IssueBlockerAttentionInputNode[]) {
-  return (await readIssueBlockerAttentionBatch(dbOrTx, companyId, issueRows)).attention;
+  const attention = new Map<string, IssueBlockerAttention>();
+  const batches = [issueRows];
+  for (let count = 0; count < BLOCKER_ATTENTION_MAX_BATCHES && batches.length > 0; count += 1) {
+    const rows = batches.shift()!;
+    const batch = await readIssueBlockerAttentionBatch(dbOrTx, companyId, rows);
+    for (const [issueId, item] of batch.attention) attention.set(issueId, item);
+    const deferred = rows.filter((row) => batch.deferredRootIds.has(row.id));
+    if (deferred.length === 0) continue;
+    if (deferred.length < rows.length) batches.push(deferred);
+    else if (rows.length > 1) {
+      const middle = Math.ceil(rows.length / 2);
+      batches.push(rows.slice(0, middle), rows.slice(middle));
+    }
+  }
+  return attention;
 }
 
 async function readIssueBlockerAttentionBatch(
@@ -4185,9 +4210,6 @@ async function readIssueBlockerAttentionBatch(
       traversal.frontier = traversal.truncated ? [] : [...nextFrontier];
     }
   }
-  for (const traversal of traversals.values()) {
-    if (traversal.frontier.length > 0) traversal.truncated = true;
-  }
 
   const evidenceNodes = new Map([...nodesById, ...observedNodes]);
   const nodeIds = [...evidenceNodes.keys()];
@@ -4223,7 +4245,19 @@ async function readIssueBlockerAttentionBatch(
     }
   }
 
+  const now = Date.now();
+  const retryIssueId = sql<string>`coalesce(${heartbeatRuns.contextSnapshot} ->> 'issueId', ${heartbeatRuns.contextSnapshot} ->> 'taskId')`;
   for (const chunk of chunkList(nodeIds, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+    const retryRows: Array<{ id: string; issueId: string; agentId: string }> = await dbOrTx
+      .select({ id: heartbeatRuns.id, issueId: retryIssueId, agentId: heartbeatRuns.agentId })
+      .from(heartbeatRuns)
+      .where(and(eq(heartbeatRuns.companyId, companyId), pendingAutomaticRetryCondition(now), inArray(retryIssueId, chunk)));
+    for (const row of retryRows) {
+      const node = evidenceNodes.get(row.issueId);
+      if (!node || node.status === "done" || node.status === "cancelled") continue;
+      if (node.executionRunId === row.id || node.assigneeAgentId === row.agentId) activeIssueIds.add(node.id);
+    }
+
     const wakeRowsPromise: Promise<IssueBlockerAttentionActivePathRow[]> =
       dbOrTx
         .select({
@@ -4364,9 +4398,9 @@ async function readIssueBlockerAttentionBatch(
           .where(
             and(
               eq(heartbeatRuns.companyId, companyId),
-              inArray(
-                heartbeatRuns.status,
-                BLOCKER_ATTENTION_ACTIVE_RUN_STATUSES,
+              or(
+                inArray(heartbeatRuns.status, BLOCKER_ATTENTION_ACTIVE_RUN_STATUSES),
+                pendingAutomaticRetryCondition(now),
               ),
               inArray(
                 sql<string>`${heartbeatRuns.contextSnapshot} ->> 'recoveryActionId'`,
@@ -4431,19 +4465,64 @@ async function readIssueBlockerAttentionBatch(
   type PathClassification = {
     covered: boolean;
     stalled: boolean;
+    unknown?: boolean;
     sampleBlockerIdentifier: string | null;
     sampleStalledBlockerIdentifier: string | null;
     terminalBlockerIssueId?: string | null;
     unsavedBlockerIssueId?: string | null;
   };
+  const unknownPath: PathClassification = {
+    covered: false,
+    stalled: false,
+    unknown: true,
+    sampleBlockerIdentifier: null,
+    sampleStalledBlockerIdentifier: null,
+  };
+  const needsHardAttention = (path: PathClassification) => !path.covered && !path.stalled && !path.unknown;
+  const combineBlockerPaths = (classified: PathClassification[], nodeSample: string | null): PathClassification => {
+    const sampleStalled =
+      classified.find((path) => path.stalled || path.sampleStalledBlockerIdentifier)
+        ?.sampleStalledBlockerIdentifier ?? null;
+    const hardAttention =
+      classified.find((path) => needsHardAttention(path) && path.terminalBlockerIssueId) ??
+      classified.find(needsHardAttention);
+    if (hardAttention) {
+      return {
+        covered: false,
+        stalled: false,
+        sampleBlockerIdentifier: hardAttention.sampleBlockerIdentifier,
+        sampleStalledBlockerIdentifier: sampleStalled,
+        terminalBlockerIssueId: hardAttention.terminalBlockerIssueId ?? null,
+        unsavedBlockerIssueId: hardAttention.unsavedBlockerIssueId ?? null,
+      };
+    }
+    const stalledEntry = classified.find((path) => path.stalled);
+    if (stalledEntry) {
+      return {
+        covered: false,
+        stalled: true,
+        sampleBlockerIdentifier: stalledEntry.sampleBlockerIdentifier,
+        sampleStalledBlockerIdentifier: sampleStalled,
+        terminalBlockerIssueId: stalledEntry.terminalBlockerIssueId ?? null,
+      };
+    }
+    if (classified.some((path) => path.unknown)) return unknownPath;
+    return {
+      covered: true,
+      stalled: false,
+      sampleBlockerIdentifier: classified[0]?.sampleBlockerIdentifier ?? nodeSample,
+      sampleStalledBlockerIdentifier: null,
+    };
+  };
   const classifyPath = (
     nodeId: string,
     waitingIssueId: string,
     seen: Set<string>,
-    truncated: boolean,
+    traversal: Traversal,
+    combined: Map<string, PathClassification>,
   ): PathClassification => {
     const sample = blockerSampleIdentifier(nodesById.get(nodeId));
-    if (truncated || seen.has(nodeId)) {
+    if (seen.has(nodeId)) {
       return {
         covered: false,
         stalled: false,
@@ -4543,6 +4622,9 @@ async function readIssueBlockerAttentionBatch(
       };
     }
 
+    const known = combined.get(nodeId);
+    if (known) return known;
+    if (!traversal.expanded.has(nodeId)) return unknownPath;
     const downstream = (edgesByIssueId.get(node.id) ?? []).filter((edge) => {
       const blocker = nodesById.get(edge.blockerIssueId);
       return (
@@ -4550,49 +4632,16 @@ async function readIssueBlockerAttentionBatch(
         pendingFinalizeBlockerIssueIds.has(edge.blockerIssueId)
       );
     });
-    if (downstream.length > 0) {
-      const nextSeen = new Set(seen);
-      nextSeen.add(nodeId);
+    const complete = expanded.has(nodeId);
+    if (downstream.length > 0 || !complete) {
+      seen.add(nodeId);
       const classified = downstream.map((edge) =>
-        classifyPath(edge.blockerIssueId, node.id, nextSeen, truncated),
+        classifyPath(edge.blockerIssueId, node.id, seen, traversal, combined),
       );
-      const stalledChild = classified.find(
-        (result) => result.stalled || result.sampleStalledBlockerIdentifier,
-      );
-      const sampleStalled =
-        stalledChild?.sampleStalledBlockerIdentifier ?? null;
-      const hardAttention =
-        classified.find(
-          (result) =>
-            !result.covered && !result.stalled && result.terminalBlockerIssueId,
-        ) ?? classified.find((result) => !result.covered && !result.stalled);
-      if (hardAttention) {
-        return {
-          covered: false,
-          stalled: false,
-          sampleBlockerIdentifier: hardAttention.sampleBlockerIdentifier,
-          sampleStalledBlockerIdentifier: sampleStalled,
-          terminalBlockerIssueId: hardAttention.terminalBlockerIssueId ?? null,
-          unsavedBlockerIssueId: hardAttention.unsavedBlockerIssueId ?? null,
-        };
-      }
-      const stalledEntry = classified.find((result) => result.stalled);
-      if (stalledEntry) {
-        return {
-          covered: false,
-          stalled: true,
-          sampleBlockerIdentifier: stalledEntry.sampleBlockerIdentifier,
-          sampleStalledBlockerIdentifier: sampleStalled,
-          terminalBlockerIssueId: stalledEntry.terminalBlockerIssueId ?? null,
-        };
-      }
-      return {
-        covered: true,
-        stalled: false,
-        sampleBlockerIdentifier:
-          classified[0]?.sampleBlockerIdentifier ?? nodeSample,
-        sampleStalledBlockerIdentifier: null,
-      };
+      seen.delete(nodeId);
+      const result = combineBlockerPaths(complete ? classified : [...classified, unknownPath], nodeSample);
+      combined.set(nodeId, result);
+      return result;
     }
 
     if (node.assigneeAgentId) {
@@ -4632,6 +4681,7 @@ async function readIssueBlockerAttentionBatch(
     });
   const pathHasLiveWork = (nodeId: string, seen: Set<string>, traversal: Traversal): boolean => {
     if (seen.has(nodeId) || !traversal.nodes.has(nodeId)) return false;
+    seen.add(nodeId);
     const node = nodesById.get(nodeId);
     if (!node || node.companyId !== companyId) return false;
     if (nodeHasLiveWork(node)) return true;
@@ -4639,8 +4689,6 @@ async function readIssueBlockerAttentionBatch(
 
     if (!traversal.expanded.has(nodeId)) return false;
     if (observedChildHasLiveWork(nodeId)) return true;
-    const nextSeen = new Set(seen);
-    nextSeen.add(nodeId);
     return (edgesByIssueId.get(node.id) ?? []).some((edge) => {
       const blocker = nodesById.get(edge.blockerIssueId);
       if (
@@ -4648,7 +4696,7 @@ async function readIssueBlockerAttentionBatch(
         !pendingFinalizeBlockerIssueIds.has(edge.blockerIssueId)
       )
         return false;
-      return pathHasLiveWork(edge.blockerIssueId, nextSeen, traversal);
+      return pathHasLiveWork(edge.blockerIssueId, seen, traversal);
     });
   };
 
@@ -4661,7 +4709,12 @@ async function readIssueBlockerAttentionBatch(
   };
 
   for (const root of roots) {
-    const traversal = traversals.get(root.id)!;
+    const traversal = traversals.get(root.id);
+    if (!traversal) {
+      attentionMap.set(root.id, createIssueBlockerAttention());
+      continue;
+    }
+    const rootComplete = expanded.has(root.id);
     const topLevelEdges = (edgesByIssueId.get(root.id) ?? []).filter((edge) => {
       const blocker = nodesById.get(edge.blockerIssueId);
       return (
@@ -4669,7 +4722,7 @@ async function readIssueBlockerAttentionBatch(
         pendingFinalizeBlockerIssueIds.has(edge.blockerIssueId)
       );
     });
-    if (topLevelEdges.length === 0) {
+    if (topLevelEdges.length === 0 && rootComplete) {
       attentionMap.set(
         root.id,
         createIssueBlockerAttention({
@@ -4681,34 +4734,33 @@ async function readIssueBlockerAttentionBatch(
       continue;
     }
 
+    const combined = new Map<string, PathClassification>();
     const classified = topLevelEdges.map((edge) => ({
       edge,
-      result: classifyPath(edge.blockerIssueId, root.id, new Set([root.id]), traversal.truncated),
+      result: classifyPath(edge.blockerIssueId, root.id, new Set([root.id]), traversal, combined),
     }));
+    const liveSeen = new Set([root.id]);
+    const rootUnknown = !rootComplete || classified.some((entry) => entry.result.unknown);
     const coveredBlockerCount = classified.filter(
       (entry) => entry.result.covered,
     ).length;
     const stalledBlockerCount = classified.filter(
       (entry) => entry.result.stalled,
     ).length;
-    const attentionBlockerCount =
-      classified.length - coveredBlockerCount - stalledBlockerCount;
+    const attentionBlockerCount = classified.filter(
+      (entry) => needsHardAttention(entry.result),
+    ).length;
     const hardAttentionEntry =
       classified.find(
-        (entry) =>
-          !entry.result.covered &&
-          !entry.result.stalled &&
-          entry.result.terminalBlockerIssueId,
+        (entry) => needsHardAttention(entry.result) && entry.result.terminalBlockerIssueId,
       ) ??
-      classified.find(
-        (entry) => !entry.result.covered && !entry.result.stalled,
-      );
+      classified.find((entry) => needsHardAttention(entry.result));
     const stalledEntry =
       classified.find(
         (entry) => entry.result.stalled && entry.result.terminalBlockerIssueId,
       ) ?? classified.find((entry) => entry.result.stalled);
     const sampleEntry =
-      hardAttentionEntry ?? stalledEntry ?? classified[0] ?? null;
+      hardAttentionEntry ?? stalledEntry ?? (rootUnknown ? null : classified[0]) ?? null;
     const sampleNode = sampleEntry
       ? nodesById.get(sampleEntry.edge.blockerIssueId)
       : null;
@@ -4735,6 +4787,9 @@ async function readIssueBlockerAttentionBatch(
     } else if (stalledBlockerCount > 0) {
       state = "stalled";
       reason = "stalled_review";
+    } else if (rootUnknown) {
+      state = "none";
+      reason = null;
     } else {
       state = "covered";
       reason = topLevelEdges.every(
@@ -4766,7 +4821,7 @@ async function readIssueBlockerAttentionBatch(
           sampleStalledFromChain ??
           null,
         blockingTreeLive: observedChildHasLiveWork(root.id) || topLevelEdges.some((edge) =>
-          pathHasLiveWork(edge.blockerIssueId, new Set([root.id]), traversal),
+          pathHasLiveWork(edge.blockerIssueId, liveSeen, traversal),
         ),
         directBlockerIssueId: sampleEntry?.edge.blockerIssueId ?? null,
         terminalBlockerIssueId,
