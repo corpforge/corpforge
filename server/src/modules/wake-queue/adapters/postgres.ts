@@ -1421,7 +1421,7 @@ export function createPostgresWakeQueueAdapter(db: Db, deps: WakeQueuePostgresAd
         // Explicit retry admission requires the exact source's task claim.
         // Preserve it only when the existing queue-first recovery policy
         // requests that retry. The clear/restore stays inside this task lock.
-        if (run.runtimeMode === "legacy" && ["failed", "timed_out"].includes(run.status) &&
+        if (run.runtimeMode === "legacy" && (["failed", "timed_out"].includes(run.status) || isRequestedShutdownInterruption(run)) &&
             run.contextSnapshot?.explicitUserContinuation && issueRow.executionRunId === run.id &&
             result.postCommitEffects.some(effect => effect.kind === "conversation_retry_requested" && effect.runId === run.id)) {
           await tx.update(issues).set({ executionRunId: run.id,
