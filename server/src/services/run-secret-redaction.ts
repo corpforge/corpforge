@@ -3,6 +3,7 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import { heartbeatRuns } from "@corpforge/db";
 import { REDACTED_EVENT_VALUE } from "../redaction.js";
+import { replaceAcrossSeparators, type SeparatorRedactionOptions } from "../separator-redaction.js";
 import { getSecretProvider } from "../secrets/provider-registry.js";
 import type { StoredSecretVersionMaterial } from "../secrets/types.js";
 import { credentialAccessConnectionNameSql } from "./credential-access-visibility.js";
@@ -49,16 +50,18 @@ function registryEntries(contextSnapshot: unknown): RegistryEntry[] {
   });
 }
 
-function redactText(input: string, values: string[]) {
-  return values.reduce(
-    (result, value) => value.length > 0 ? result.split(value).join(REDACTED_EVENT_VALUE) : result,
-    input,
-  );
+export function redactSecretText(input: string, values: string[], options: SeparatorRedactionOptions = {}) {
+  return values.reduce((result, value) => {
+    if (value.length === 0) return result;
+    return options.acrossSeparators === false
+      ? result.split(value).join(REDACTED_EVENT_VALUE)
+      : replaceAcrossSeparators(result, value, REDACTED_EVENT_VALUE);
+  }, input);
 }
 
-export function redactRegisteredSecretValues<T>(input: T, values: string[], credentialConnectionName: string | null = null): T {
-  if (typeof input === "string") return redactText(input, values) as T;
-  if (Array.isArray(input)) return input.map((value) => redactRegisteredSecretValues(value, values, credentialConnectionName)) as T;
+export function redactRegisteredSecretValues<T>(input: T, values: string[], credentialConnectionName: string | null = null, options: SeparatorRedactionOptions = {}): T {
+  if (typeof input === "string") return redactSecretText(input, values, options) as T;
+  if (Array.isArray(input)) return input.map((value) => redactRegisteredSecretValues(value, values, credentialConnectionName, options)) as T;
   // Dates carry no redactable text; rebuilding them via Object.entries would
   // collapse them to `{}` and break every timestamp in redacted responses.
   if (input instanceof Date) return input;
@@ -68,8 +71,8 @@ export function redactRegisteredSecretValues<T>(input: T, values: string[], cred
     Object.entries(record)
       .filter(([key]) => key !== REGISTRY_KEY && key !== "nativeControllerRecovery" && key !== "nativeTaskSessionPublication" && key !== "legacyProcessSettlement")
       .map(([key, value]) => [key, key === "credentialAccess"
-        ? (credentialConnectionName ? { connectionName: redactText(credentialConnectionName, values) } : {})
-        : redactRegisteredSecretValues(value, values, credentialConnectionName)]),
+        ? (credentialConnectionName ? { connectionName: redactSecretText(credentialConnectionName, values, options) } : {})
+        : redactRegisteredSecretValues(value, values, credentialConnectionName, options)]),
   ) as T;
 }
 
