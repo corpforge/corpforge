@@ -46,6 +46,8 @@ let serverUi = false;
 let logStream = null;
 let logTail = "";
 let quitting = false;
+let installing = false;
+let databasePid = null;
 let trayHintShown = false;
 let updater = null;
 let updateNoticeVersion = null;
@@ -232,10 +234,12 @@ async function startUpdater() {
       // Stop the server in an orderly way first, so the installer does not cut
       // running agents or the embedded database.
       prepareToInstall: async () => {
+        installing = true;
         cancelRestart();
         await supervisor?.stop();
       },
       onChange: (state) => {
+        if (state.status === "error") installing = false;
         refreshTray();
         if (state.status === "downloaded") noticeUpdateReady(state.version);
       },
@@ -311,6 +315,7 @@ function handleDatabaseStatus(status) {
 }
 
 async function startServer({ retry = 0 } = {}) {
+  if (quitting || installing) return;
   startId += 1;
   const id = startId;
   showingDatabaseWait = false;
@@ -339,6 +344,10 @@ async function startServer({ retry = 0 } = {}) {
       phase = progress.phase;
       appendLog(`[desktop] server start phase: ${phase} after ${Math.round((Date.now() - startedAt) / 1000)}s\n`);
       showStarting();
+    },
+    previousDatabasePid: databasePid,
+    onDatabaseProcess: (pid) => {
+      databasePid = pid;
     },
     onDatabaseStatus: (status) => {
       if (id === startId && serverUrl !== null) handleDatabaseStatus(status);
@@ -385,6 +394,7 @@ async function startServer({ retry = 0 } = {}) {
 }
 
 async function restartServer() {
+  if (quitting || installing) return;
   cancelRestart();
   const id = startId;
   showStatus({ title: "Reiniciando el servidor…", busy: true });
@@ -405,7 +415,10 @@ function startApp({ hidden }) {
     if (quitting) return;
     quitting = true;
     cancelRestart();
-    if (!supervisor?.isOwned()) return;
+    if (!supervisor?.isOwned()) {
+      void supervisor?.stop();
+      return;
+    }
     // Hold the quit until the server has finished its orderly shutdown, so
     // running agents and the embedded database are closed cleanly.
     event.preventDefault();

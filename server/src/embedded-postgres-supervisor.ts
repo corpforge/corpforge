@@ -6,7 +6,7 @@ export interface SupervisedEmbeddedPostgres {
   start(): Promise<void>;
   stop(): Promise<void>;
   recentLogs?(): string[];
-  process?: { exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
+  process?: { pid?: number; exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
 }
 
 export interface EmbeddedPostgresSupervisor {
@@ -21,7 +21,7 @@ type Options = {
   initialInstance: SupervisedEmbeddedPostgres;
   createInstance: () => SupervisedEmbeddedPostgres;
   beforeRestart?: (attempt: number) => Promise<void> | void;
-  classifyFailure?: (input: { error: unknown; logs: string[]; exitCode: number | null }) => EmbeddedPostgresFailure;
+  classifyFailure?: (input: { error: unknown; logs: string[]; exitCode: number | null; wasReady: boolean }) => EmbeddedPostgresFailure;
   restartDelaysMs?: number[];
   memoryRetryDelaysMs?: number[];
   stableAfterMs?: number;
@@ -56,11 +56,12 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
     cancelWait = finish;
   });
 
-  const classify = (instance: SupervisedEmbeddedPostgres | null, error: unknown): EmbeddedPostgresFailure =>
+  const classify = (instance: SupervisedEmbeddedPostgres | null, error: unknown, wasReady = false): EmbeddedPostgresFailure =>
     options.classifyFailure?.({
       error,
       logs: instance?.recentLogs?.() ?? [],
       exitCode: instance?.process?.exitCode ?? null,
+      wasReady,
     }) ?? "other";
 
   const nextDelay = (failure: EmbeddedPostgresFailure): number | null => {
@@ -80,7 +81,7 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
   };
 
   const recover = async (exited: SupervisedEmbeddedPostgres) => {
-    const exitFailure = classify(exited, undefined);
+    const exitFailure = classify(exited, undefined, true);
     let delayMs: number | null = restartDelaysMs[0] ?? null;
     let lastError: unknown = new Error("Embedded PostgreSQL exited unexpectedly");
     let attempt = 0;
@@ -99,6 +100,7 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
       let replacement: SupervisedEmbeddedPostgres | null = null;
       try {
         await options.beforeRestart?.(attempt);
+        if (shuttingDown) return;
         replacement = options.createInstance();
         await replacement.start();
         if (shuttingDown) {

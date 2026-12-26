@@ -782,10 +782,19 @@ This mode is ideal for local development and one-command installs.
 
 If embedded PostgreSQL stops unexpectedly, the server starts it again on the same port.
 
-- **Memory shortage:** the server retries without a limit. The wait grows from 1 second to 60 seconds. PostgreSQL log lines, Windows error codes such as 1455, and process exit codes identify the shortage.
+- **Memory shortage:** the server retries without a limit. The wait grows from 1 second to 60 seconds. A memory exit code of PostgreSQL decides first. Otherwise, the last log line that explains the stop decides. Lines about a client or a query do not count.
 - **Other causes**, such as damaged data: the server stops after three attempts. A restart that lasts less than one minute counts as a failed attempt.
 - **Unclear cause**, such as `spawn UNKNOWN`: the server uses the cause of the previous failure.
 - The server never starts a second PostgreSQL while `postmaster.pid` names a live process.
+- The server starts PostgreSQL with `lc_messages=C`, because it reads the log. This setting overrides `postgresql.conf`.
+
+If only the server dies, PostgreSQL can stay alive. On Windows, the operating system usually stops it with the server. CorpForge Desktop gives the process ID of that PostgreSQL to the next server. The next server stops it in an orderly way and starts its own, supervised PostgreSQL, but only if all of these are true:
+
+- `postmaster.pid` has that process ID and that data directory.
+- The process accepts connections on the port in `postmaster.pid`.
+- No other live server uses the database. Each server records its process ID in the `<data directory>.users` folder.
+
+In all other cases, the server reuses the running PostgreSQL and does not supervise it.
 
 A server that holds running work does not wait for hours. If its controller instance lease cannot be renewed for 60 seconds, it exits, and the next server start recovers the runs (see "controller instance lease" in `doc/execution-semantics.md`). CorpForge Desktop starts that server again. Without the desktop app, use a process supervisor.
 

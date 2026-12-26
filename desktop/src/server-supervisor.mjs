@@ -78,6 +78,8 @@ export function createServerSupervisor({
   onLog = () => {},
   onProgress = () => {},
   onDatabaseStatus = () => {},
+  onDatabaseProcess = () => {},
+  previousDatabasePid = null,
   onUnexpectedExit = () => {},
   forkImpl = fork,
   fetchImpl = fetch,
@@ -132,6 +134,7 @@ export function createServerSupervisor({
         ...config.serverEnv,
         CORPFORGE_DESKTOP_SERVER_ENTRY: config.serverEntry,
         CORPFORGE_DESKTOP_HEARTBEAT_FD: String(HEARTBEAT_FD),
+        CORPFORGE_DESKTOP_PREVIOUS_DATABASE_PID: String(previousDatabasePid ?? ""),
       },
       stdio: ["ignore", "pipe", "pipe", "ipc", "pipe"],
       windowsHide: true,
@@ -230,6 +233,8 @@ export function createServerSupervisor({
         } else if (message?.type === "database") {
           databaseStatus = message.status;
           if (!stopRequested) onDatabaseStatus(databaseStatus);
+        } else if (message?.type === "database-process") {
+          onDatabaseProcess(message.pid);
         } else if (message?.type === "progress" && message.phase !== phase) {
           phase = message.phase;
           noteProgress();
@@ -282,5 +287,5 @@ export function createServerSupervisor({
     child = null;
   }
 
-  return { start, stop, isOwned: () => child !== null };
+  return { start, stop, isOwned: () => child !== null && child.exitCode === null && child.signalCode === null };
 }

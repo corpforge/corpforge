@@ -42,12 +42,15 @@ export {
   classifyEmbeddedPostgresFailure,
   createEmbeddedPostgresLogBuffer,
   EMBEDDED_POSTGRES_OUT_OF_MEMORY,
+  EMBEDDED_POSTGRES_SERVER_FLAGS,
+  EMBEDDED_POSTGRES_UNCLEAR_FAILURE,
   formatEmbeddedPostgresError,
   type EmbeddedPostgresFailure,
 } from "./embedded-postgres-error.js";
 export {
   ensureLinuxSharedLibraryAliases,
   prepareEmbeddedPostgresNativeRuntime,
+  stopEmbeddedPostgresProcess,
 } from "./embedded-postgres-native.js";
 export { loadWithoutEmbeddedPostgresExitHooks } from "./embedded-postgres-lifecycle.js";
 export { issueRelations } from "./schema/issue_relations.js";

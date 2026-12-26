@@ -45,6 +45,23 @@ describe("embedded PostgreSQL supervisor", () => {
     expect(createReplacement).not.toHaveBeenCalled();
   });
 
+  it("does not create a replacement when the shutdown starts during the restart check", async () => {
+    const initial = createInstance();
+    const createReplacement = vi.fn(() => createInstance().instance);
+    let finishCheck = () => {};
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: createReplacement,
+      beforeRestart: () => new Promise<void>((resolve) => { finishCheck = resolve; }),
+      restartDelaysMs: [0],
+    });
+    initial.process.emit("exit", 1, null);
+    const stopped = supervisor.shutdown();
+    finishCheck();
+    await stopped;
+    expect(createReplacement).not.toHaveBeenCalled();
+  });
+
   it("bounds recovery attempts and reports the final failure", async () => {
     const initial = createInstance();
     const failures = [new Error("first"), new Error("second"), new Error("third")];

@@ -5,7 +5,7 @@ const HEALTHY_AFTER_MS = 600_000;
 const MEMORY_ERROR_CODES = new Set(["EMBEDDED_POSTGRES_OUT_OF_MEMORY", "ENOMEM", "ERR_MEMORY_ALLOCATION_FAILED"]);
 const MEMORY_EXIT_CODES = new Set([0xc0000017, 0xc000012d, 0xe0000008]);
 const MEMORY_STDERR = /^(?:# )?Fatal process out of memory|^FATAL ERROR: Committing semi space failed/m;
-const UNCLEAR_ERROR_CODES = new Set(["UNKNOWN", "STARTUP_STALLED"]);
+const UNCLEAR_ERROR_CODES = new Set(["UNKNOWN", "STARTUP_STALLED", "EMBEDDED_POSTGRES_UNCLEAR_FAILURE"]);
 const HEAP_LIMIT_STDERR = /^FATAL ERROR: .*JavaScript heap out of memory/m;
 
 export function classifyServerFailure({

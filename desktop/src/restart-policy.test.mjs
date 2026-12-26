@@ -144,6 +144,7 @@ test("classifies how the server failed", () => {
     [{ exitCode: 134, stderr: "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n" }, "other"],
     [{ exitCode: 1, stderr: 'INFO: agent wrote "Fatal process out of memory"\n' }, "unclear"],
     [{ errorCode: "UNKNOWN", message: "spawn UNKNOWN" }, "unclear"],
+    [{ errorCode: "EMBEDDED_POSTGRES_UNCLEAR_FAILURE", message: "Failed to start embedded PostgreSQL" }, "unclear"],
     [{ errorCode: "STARTUP_STALLED", message: "The server made no progress" }, "unclear"],
     [{ exitCode: 0 }, "unclear"],
     [{ exitCode: 1 }, "unclear"],

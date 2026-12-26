@@ -75,6 +75,8 @@ En Windows, `pnpm build` de la raíz necesita Git Bash como shell de scripts
   - Si la causa es otra, como datos dañados, se rinde tras 5 intentos seguidos y muestra el error. El contador vuelve a cero
     cuando el servidor lleva 10 minutos en marcha.
   - Si el fallo no dice su causa, cuenta como falta de memoria solo cuando el fallo anterior lo era.
+  - Si PostgreSQL sigue vivo cuando muere el servidor, el servidor nuevo lo cierra y arranca el suyo. Si otro servidor en
+    marcha usa esa base de datos, no lo cierra: la comparte.
   - "Reiniciar servidor", "Salir" y la instalación de una actualización cancelan la espera.
   - El primer arranque de la app solo se repite así si falta memoria.
 - **La base de datos se detiene por falta de memoria.** El servidor la arranca otra vez sin reiniciarse él. La ventana lo

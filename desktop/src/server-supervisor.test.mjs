@@ -282,3 +282,37 @@ test("does not launch a server when it is stopped while it looks for a running o
   answer();
   await assert.rejects(starting, /stopped before it was launched/);
 });
+
+test("does not own a server that has already exited", async () => {
+  let supervisor;
+  const ownedAtExit = await new Promise((resolve, reject) => {
+    supervisor = createServerSupervisor({
+      config: configFor("crash-after-ready"),
+      hostScript: fakeHost,
+      onUnexpectedExit: () => resolve(supervisor.isOwned()),
+    });
+    supervisor.start().catch(reject);
+  });
+  assert.equal(ownedAtExit, false);
+  await supervisor.stop();
+});
+
+test("gives the database process of one server to the next one", async () => {
+  let databasePid = null;
+  for (const expected of [4001, 4002]) {
+    const supervisor = createServerSupervisor({
+      config: configFor("database-process"),
+      hostScript: fakeHost,
+      previousDatabasePid: databasePid,
+      onDatabaseProcess: (pid) => {
+        databasePid = pid;
+      },
+    });
+    try {
+      await supervisor.start();
+      assert.equal(databasePid, expected);
+    } finally {
+      await supervisor.stop();
+    }
+  }
+});
