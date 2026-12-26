@@ -72,6 +72,8 @@ import {
   detectClaudeLoginRequired,
   extractClaudeRetryNotBefore,
   isClaudeMaxTurnsResult,
+  isClaudeNetworkError,
+  isClaudeNetworkErrorResult,
   isClaudeProviderQuotaError,
   isClaudeRefusalResult,
   isClaudeTransientUpstreamError,
@@ -1053,9 +1055,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           stderr: proc.stderr,
           errorMessage: fallbackErrorMessage,
         });
+      const networkUnavailable =
+        !proc.errorCode &&
+        !loginMeta.requiresLogin &&
+        !providerQuota &&
+        (proc.exitCode ?? 0) !== 0 &&
+        isClaudeNetworkError(proc.stderr);
       const transientUpstream =
         !loginMeta.requiresLogin &&
         !providerQuota &&
+        !networkUnavailable &&
         (proc.exitCode ?? 0) !== 0 &&
         isClaudeTransientUpstreamError({
           parsed: null,
@@ -1088,10 +1097,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         ? "model_not_found"
         : providerQuota
         ? "provider_quota"
+        : networkUnavailable
+        ? "claude_network_unavailable"
         : transientUpstream
         ? "claude_transient_upstream"
         : null;
-      const errorFamily = providerQuota ? "provider_quota" : transientUpstream ? "transient_upstream" : null;
+      const errorFamily = providerQuota ? "provider_quota" : networkUnavailable ? "network_unavailable" : transientUpstream ? "transient_upstream" : null;
       return {
         exitCode: proc.exitCode,
         signal: proc.signal,
@@ -1199,8 +1210,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         stderr: proc.stderr,
         errorMessage,
       });
+    const networkUnavailable =
+      failed &&
+      !proc.errorCode &&
+      !loginMeta.requiresLogin &&
+      !clearSessionForMaxTurns &&
+      !poisonedPreviousMessageId &&
+      !providerQuota &&
+      isClaudeNetworkErrorResult(parsed);
     const transientUpstream =
       failed &&
+      !networkUnavailable &&
       !loginMeta.requiresLogin &&
       !clearSessionForMaxTurns &&
       !poisonedPreviousMessageId &&
@@ -1246,6 +1266,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? "claude_poisoned_previous_message_id"
       : providerQuota
       ? "provider_quota"
+      : networkUnavailable
+      ? "claude_network_unavailable"
       : transientUpstream
       ? "claude_transient_upstream"
       : claudeRefusal
@@ -1253,6 +1275,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       : null;
     const errorFamily = providerQuota
       ? "provider_quota"
+      : networkUnavailable
+      ? "network_unavailable"
       : transientUpstream
       ? "transient_upstream"
       : claudeRefusal

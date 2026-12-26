@@ -7,7 +7,7 @@ import { logger } from "../../middleware/logger.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { DELIVERY_QUEUES } from "../delivery-work-notifications.js";
 import { readProcessStartedAt } from "../hot-restart.js";
-import { currentProcessProbe, type ProcessProbe as OwnerProcessProbe } from "../owner-proof.js";
+import { currentProcessProbe, processProbeForDb, type ProcessProbe as OwnerProcessProbe } from "../owner-proof.js";
 import { proveRunProcessGone } from "../run-process-owner.js";
 import { workspaceExportCauses } from "../workspace-recovery-source.js";
 import { nativeWorkspaceFinalizationLockKey } from "./native-workspace-finalization-ownership.js";
@@ -245,7 +245,7 @@ async function runProcessMayBeLive(
     processPid: run.process_pid, processGroupId: run.process_group_id,
     processStartedAt: run.process_started_at ? new Date(run.process_started_at) : null,
     processHostHash: run.process_host_hash,
-  }, "native_workspace_sync_retention", sharedProbe(input.processProbe));
+  }, "native_workspace_sync_retention", sharedProbe(input.processProbe) ?? processProbeForDb(_tx));
   return proof?.verdict !== "gone";
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { confidenceFor, readinessVerdict } from "./check-readiness.mjs";
+import { assessChecks, assessCodeRabbit, confidenceFor, readinessVerdict } from "./check-readiness.mjs";
 import { findCandidates } from "./find-candidates.mjs";
 import {
   chooseOriginatingIssue,
@@ -10,7 +10,7 @@ import {
   resolveAuthorAllowlist,
   summarizePullRequestBody,
 } from "./lib.mjs";
-import { renderReport } from "./render-report.mjs";
+import { codeRabbitLabel, renderReport } from "./render-report.mjs";
 
 test("extracts only pull requests from the requested repository", () => {
   assert.equal(extractPullRequestNumber("https://github.com/corpforge/corpforge/pull/9507", "corpforge/corpforge"), 9507);
@@ -211,23 +211,49 @@ test("normalizes check runs and status contexts", () => {
   assert.equal(normalizeCheck({ __typename: "StatusContext", context: "legacy", state: "FAILURE" }).green, false);
 });
 
-test("drafts are report-only and missing Greptile blocks normal PRs", () => {
+test("drafts are report-only and a missing CodeRabbit review does not block normal PRs", () => {
   const base = {
     pullRequest: { state: "OPEN", isDraft: false, mergeable: "MERGEABLE", reviewDecision: "APPROVED" },
     checks: { checks: [{}], pending: [], failing: [] },
-    greptile: { present: false, pending: false, clean: false },
+    codeRabbit: { present: false, pending: false, clean: false },
     behindBy: 0,
     originatingIssue: { status: "done", identifier: "PAP-1" },
   };
-  assert.equal(readinessVerdict(base).verdict, "needs_gardening");
+  const missing = readinessVerdict(base);
+  assert.equal(missing.verdict, "ready");
+  assert.deepEqual(missing.reasons.map((entry) => [entry.code, entry.severity]), [["coderabbit_missing", "reporting"]]);
+  assert.equal(confidenceFor(missing), "medium");
+  const reviewed = readinessVerdict({ ...base, codeRabbit: { present: true, pending: false, clean: true } });
+  assert.equal(confidenceFor(reviewed), "high");
   assert.equal(readinessVerdict({ ...base, pullRequest: { ...base.pullRequest, isDraft: true } }).verdict, "report_only");
+});
+
+test("CodeRabbit is assessed apart from CI and a skipped run is not a review", () => {
+  const checks = assessChecks([
+    { __typename: "CheckRun", name: "CodeRabbit", status: "IN_PROGRESS", conclusion: null },
+    { __typename: "CheckRun", name: "build", status: "COMPLETED", conclusion: "SUCCESS" },
+    { __typename: "CheckRun", name: "CodeRabbit config lint", status: "COMPLETED", conclusion: "FAILURE" },
+  ]);
+  assert.deepEqual(checks.checks.map((check) => check.name), ["build", "CodeRabbit config lint"]);
+  assert.equal(checks.failing.length, 1);
+  assert.equal(checks.pending.length, 0);
+  assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "skipped" }]).present, false);
+  assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "success" }]).clean, true);
+  assert.equal(assessCodeRabbit([{ name: "CodeRabbit", status: "completed", conclusion: "failure" }]).clean, false);
+});
+
+test("the report separates failed, pending, and missing CodeRabbit reviews", () => {
+  assert.equal(codeRabbitLabel({ present: true, pending: false, clean: true }), "reviewed");
+  assert.equal(codeRabbitLabel({ present: true, pending: true, clean: false }), "not completed");
+  assert.equal(codeRabbitLabel({ present: true, pending: false, clean: false }), "failed");
+  assert.equal(codeRabbitLabel({ present: false, pending: false, clean: false }), "missing");
 });
 
 test("unresolved nullable mergeability is reported instead of crashing", () => {
   const result = readinessVerdict({
     pullRequest: { state: "OPEN", isDraft: false, mergeable: null, mergeStateStatus: null, reviewDecision: "" },
     checks: { checks: [{}], pending: [], failing: [] },
-    greptile: { present: true, pending: false, clean: true },
+    codeRabbit: { present: true, pending: false, clean: true },
     behindBy: 0,
     originatingIssue: { status: "done", identifier: "PAP-1" },
   });
@@ -249,7 +275,7 @@ test("renders scope, purpose, confidence groups, and immutable guardrail", () =>
     headSha: "abc",
     originatingIssue: { identifier: "PAP-1", status: "done" },
     checks: { checks: [{}], pending: [], failing: [] },
-    greptile: { clean: true, present: true },
+    codeRabbit: { clean: true, present: true },
     behindBy: 0,
     baseRefName: "master",
     reasons: [],
@@ -291,7 +317,7 @@ test("escapes contributor-controlled Markdown in report titles and purposes", ()
         headSha: "def",
         originatingIssue: null,
         checks: { checks: [{}], pending: [], failing: [] },
-        greptile: { clean: false, present: false },
+        codeRabbit: { clean: false, present: false },
         behindBy: 0,
         baseRefName: "master",
         reasons: [],

@@ -206,3 +206,25 @@ it("arms the bounded transient retry for a typed Codex model capacity failure", 
   });
   expect(result.retryNotBefore).toBeUndefined();
 });
+
+it.each([
+  ["stream disconnected before completion: error sending request for url (https://chatgpt.com/backend-api/codex/responses)", "connection"],
+  ["stream disconnected before completion: Transport error: network error: error decoding response body", "connection"],
+  ["failed to lookup address information: ENOTFOUND api.openai.com", "service"],
+])("reports a provider connection failure in the shared network family: %s", async (title, category) => {
+  const { result } = await executeFailure(title, category);
+  expect(result).toMatchObject({
+    exitCode: 1,
+    errorCode: "codex_network_unavailable",
+    errorFamily: "network_unavailable",
+    resultJson: { errorFamily: "network_unavailable" },
+  });
+});
+
+it.each([
+  ["Connection to Codex was lost.", "connection"],
+  ["exceeded retry limit, last status: 503 Service Unavailable", "connection"],
+  ["Codex encountered an internal error.", "service"],
+])("keeps the ordinary failure path for %s (%s)", (title, category) => {
+  expect(classifyCodexTerminalSessionFailure({ title, category }, now)).toBeNull();
+});

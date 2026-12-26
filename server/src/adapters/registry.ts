@@ -311,6 +311,7 @@ const grokLoginCapability: AdapterLoginCapability = {
 
 const claudeLocalAdapter: ServerAdapterModule = {
   type: "claude_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "native_mcp",
   execute: stampClaudeAgentIdHeader(claudeExecute),
   testEnvironment: claudeTestEnvironment,
@@ -387,6 +388,7 @@ const acpxLocalAdapter: ServerAdapterModule = {
 
 const codexLocalAdapter: ServerAdapterModule = {
   type: "codex_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "native_mcp",
   execute: codexExecute,
   testEnvironment: codexTestEnvironment,
@@ -856,6 +858,7 @@ const corpforgeRunnerAdapter: ServerAdapterModule = {
 
 const cursorLocalAdapter: ServerAdapterModule = {
   type: "cursor",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: cursorExecute,
   testEnvironment: cursorTestEnvironment,
@@ -892,6 +895,7 @@ const cursorCloudAdapter: ServerAdapterModule = {
 
 const geminiLocalAdapter: ServerAdapterModule = {
   type: "gemini_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: geminiExecute,
   testEnvironment: geminiTestEnvironment,
@@ -921,6 +925,7 @@ const geminiLocalAdapter: ServerAdapterModule = {
 
 const grokLocalAdapter: ServerAdapterModule = {
   type: "grok_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: grokExecute,
   testEnvironment: grokTestEnvironment,
@@ -945,6 +950,7 @@ const grokLocalAdapter: ServerAdapterModule = {
 
 const kimiLocalAdapter: ServerAdapterModule = {
   type: "kimi_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: kimiExecute,
   testEnvironment: kimiTestEnvironment,
@@ -973,6 +979,7 @@ const kimiLocalAdapter: ServerAdapterModule = {
 
 const antigravityLocalAdapter: ServerAdapterModule = {
   type: "antigravity_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: antigravityExecute,
   testEnvironment: antigravityTestEnvironment,
@@ -997,6 +1004,7 @@ const antigravityLocalAdapter: ServerAdapterModule = {
 
 const kiroLocalAdapter: ServerAdapterModule = {
   type: "kiro_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: kiroExecute,
   testEnvironment: kiroTestEnvironment,
@@ -1025,6 +1033,7 @@ const hermesGatewayAdapter: ServerAdapterModule = {
 
 const hermesLocalAdapter: ServerAdapterModule = {
   ...createHermesLocalServerAdapter(),
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
 };
 
@@ -1042,6 +1051,7 @@ const openclawGatewayAdapter: ServerAdapterModule = {
 
 const openCodeLocalAdapter: ServerAdapterModule = {
   type: "opencode_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "native_mcp",
   execute: openCodeExecute,
   testEnvironment: openCodeTestEnvironment,
@@ -1063,6 +1073,7 @@ const openCodeLocalAdapter: ServerAdapterModule = {
 
 const piLocalAdapter: ServerAdapterModule = {
   type: "pi_local",
+  localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: piExecute,
   testEnvironment: piTestEnvironment,

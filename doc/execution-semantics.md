@@ -1086,6 +1086,8 @@ still require a complete continuation for `yielded`.
 
 An unmanaged local process is not a durable action path. Shell jobs started with `&`, `nohup`, local polling loops, detached PTY sessions, adapter child processes, or similar background watchers do not keep an issue live unless CorpForge persists them as a run or pairs a managed runtime service with a monitor, scheduled wake, blocker, or delegated issue that owns the next check. A PID, session id, log file, comment, or promise to check later is evidence only. The process may be killed when the adapter invocation or heartbeat exits and cannot be assumed observable or recoverable by another worker.
 
+A Claude run on the ACP engine is the exception while it is still open. When the agent ends its turn with a background command running, the run stays open until the command ends or reaches its declared `timeout` (30 minutes without one), and the agent receives the result in the same run. A watcher that never ends is not waited for. Pause, cancel, budget stop, shutdown, the run's execution timeout and the remote environment limit still end the wait and stop the command. The run then records which command was cut, why, and the end of its output, and the next turn receives them in a fenced block of untrusted data.
+
 Before a heartbeat finalizes, its issue disposition must therefore be evaluated from durable CorpForge state, not from processes still visible only to that heartbeat. An agent-owned issue may remain `in_progress` after the heartbeat only when another valid action-path primitive already exists. If the only claimed continuation is a local/background watcher, finalization treats the issue as having no live path even when the process has not yet been observed exiting.
 
 If useful deliverable work can continue without the external result, the agent should continue that work or delegate it rather than parking the issue. Use `blocked` only for a real dependency that prevents productive progress. Use a monitor when the assignee owns a bounded future check, and use delegated child work when another owner can make progress independently.
@@ -1991,11 +1993,13 @@ executor work.
 
 When an execution-policy review stage has a pending agent participant, the participant's run is part of the review path only while it is live or queued. If that participant run reaches a terminal state while `executionState.status` remains `pending`, no decision has been recorded. After a successful run with no review decision, CorpForge should queue one bounded normal-model recovery wake for the same participant when the agent is invokable and no other review path exists. A failed participant instead follows the provider-continuity rules below: local conversational adapters can start a bounded continuation turn, while native sessions use validated resume/replacement. Other adapters retain their action-recovery gates. The original assignee stays unchanged. If that recovery run also finishes while the stage remains pending, or the participant cannot be invoked, CorpForge must move the source issue to an explicit blocked/recovery path instead of leaving `in_review` to drift silently.
 
+A review can also wait for other tasks. If the participant's latest run was cancelled before it started because blockers are open, that run is not a failed review. While those blockers can still resolve, the task stays `in_review` with no recovery action, comment, or new run. The participant's own latest run decides this, even when another agent has a later run on the task. When every blocker is done or removed, the recovery sweep starts the participant once with the same review stage, also when the ordinary dependency wake was lost or went to the assignee. A run that started and failed, a cancelled blocker, or a participant that cannot be invoked still escalates.
+
 ### Issue monitors
 
 An issue monitor is a one-shot deferred action path for agent-owned issues in `in_progress` or `in_review`.
 
-Use a monitor when the current assignee owns a future check against an async system or external service. Examples include Greptile review loops, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
+Use a monitor when the current assignee owns a future check against an async system or external service. Examples include CodeRabbit reviews, GitHub checks, Vercel deployments, or provider jobs where the agent should come back later and decide what happens next.
 
 Native runners in standard execution use `set_task_monitor({ taskId?, idempotencyKey, monitor })`. Omit `taskId` for the current task. An explicit target must be accessible, in the same company, assigned to the caller with no human assignee, and `in_progress` or `in_review`. Runtime-management permission still applies. Ask, planning, and review-only runs cannot use this tool. Generic `call_api` lifecycle restrictions remain in force.
 
@@ -2095,6 +2099,18 @@ After a productive successful run, recovery checks that the issue is still `in_p
 
 The same bounded rule applies when the previous heartbeat reported waiting on a local/background watcher and that watcher was killed, disappeared, or was never represented by a durable CorpForge primitive. CorpForge queues at most one continuation for the same recovery fingerprint. If the continuation also leaves only local watcher evidence, CorpForge must surface a real blocker or explicit recovery action instead of repeating continuation recovery. A new monitor, scheduled wake, healthy delegated blocker issue, or other durable source mutation resolves that recovery fingerprint normally.
 
+#### Waiting for the AI provider connection
+
+A run that ends because the computer or the provider's network cannot be reached is not a failed attempt. The adapter reports `errorFamily: "network_unavailable"`. Each adapter owns the detection, and it reads only the errors of its own provider client: a provider-specific error event, or an error line that names the provider's client or address. Text that the agent or a tool writes about a network error does not count. An error whose source is unclear is an ordinary failure.
+
+- the task keeps its status, and CorpForge schedules a `provider_connection_wait` retry. The rule is the same for `todo`, `in_progress`, and `in_review`, with or without a pending review participant
+- the delays are 30 seconds, then 1, 2, 5, 10, 15, and 30 minutes. The 30-minute delay repeats until the limit of 29 attempts, which is about 12 hours of waiting
+- these attempts do not use the bounded failure retries. The count belongs to the retry chain, and another kind of failure keeps its own limit
+- pause, cancellation, budget stops, ownership changes, and approvals are checked when the retry is scheduled and again before it starts
+- the retry is a continuation turn with the existing replay protections. Adapters that need reconciliation before a replay stay held
+- the task says that a network failure cut off the run and when CorpForge tries again. The last progress note is not published as the final response
+- after the last attempt, CorpForge moves the task to `blocked` with a board-owned `provider_unreachable` recovery action. The action asks the board to check the connection and the configured provider address, then retry. The task and the inbox show the cause and this action next to Retry. A wrong address and an offline computer can return the same error, so both use this limit
+
 #### Deliberate wait is not a lost run
 
 A continuation that the staleness gate cancelled with `issue_continuation_waiting_on_review` is a *deliberate park*, not a disappeared execution path. The latest run reported that the issue is waiting for review/approval (for example, an umbrella issue whose work was just decomposed into sub-tasks). Treating that park as a stranded run would retry it, then escalate it to `blocked` with a recovery action and an operator-facing failure notice — even though nothing failed and there is nothing for a human to do.
@@ -2115,6 +2131,15 @@ Recovery rule for a parked-for-review continuation:
 An accepted interaction supersedes a continuation park recorded before that acceptance. A queued continuation carrying a parseable `interactionResolvedAt` must not be cancelled solely because an older continuation summary says to wait for review or approval. Interaction-continuation recovery is bounded: after three consecutive continuation wakes are cancelled without a run starting, recovery converts a real dependency wait when one exists or escalates the missing execution path visibly instead of requeueing forever.
 
 This keeps the post-decomposition umbrella (§7) on a real waiting path instead of relying on `parentId` rollup, which §6 does not treat as a dependency.
+
+#### A dependency wait is not a lost run
+
+A run that the dependency gate cancelled with `issue_dependencies_blocked` before it started is a wait, not a failure. This includes a scheduled retry that became due while the blockers were still open.
+
+- while each unresolved blocker can still resolve, stranded-work recovery leaves the `todo` or `in_progress` task as it is. It opens no recovery action, posts no notice, and spends no retry
+- when the last blocker resolves, the normal `issue_blockers_resolved` wake starts the assignee. If that wake was lost, or if the blockers were removed, the stranded-work sweep sends it with the same ready-state key. The spent retry budget of the cancelled run does not stop this new start
+- a cancelled blocker never resolves on its own. If one remains, the task still escalates to the board
+- a reached budget hard stop or an assignee that cannot be invoked keeps its own recovery rules
 
 ### 9.3 Recovery work classes
 
@@ -2152,7 +2177,9 @@ native recovery releases that lease at once when the lease belongs to a
 different boot in the same known kernel and PID namespace, and its recorded
 controller process has exited or its PID now names another process. The
 executor saves that namespace with its claim. Linux uses its boot UUID and PID
-namespace; macOS uses its kernel boot-session UUID. An unreadable or unsupported
+namespace; macOS uses its kernel boot-session UUID. Windows uses the computer's
+hostname and `MachineGuid`, and saves only their hash. No Windows process survives
+a reboot, and a reused PID is detected by its start time. An unreadable or unsupported
 identity, a different namespace, or an older claim without this proof keeps the
 original lease expiry and does not probe the recorded PID. Only the executor's
 lease carries that controller
@@ -2200,6 +2227,14 @@ controller rows store `controller_host_hash` and run processes store
 `process_host_hash` (`"remote"` for a sandbox process). A dead PID on this host
 never proves that a process on another host, in another PID namespace, or in a
 sandbox is gone; such a record keeps its lease, fence or staleness TTL.
+
+Older releases saved `unknown` as the PID space of every Windows record. Such a
+record names no computer, so an upgraded server never probes its PID. A run in
+that state keeps its `process_detached` hold until an operator uses Stop.
+
+Reading a process start time on Windows starts PowerShell. Recovery that locks
+the owner's rows takes that reading before the lock. Other checks inside a
+transaction skip the reading and treat a live PID as unprovable.
 
 Rows saved before those columns existed have no recorded host. The legacy
 compatibility helper and run-process sweep retain one-release single-host local
@@ -4116,11 +4151,25 @@ Human escalation is required when the next safe action depends on board judgment
 
 Examples:
 
-- the original owner is paused, terminated, pending approval, or budget-blocked
+- the original owner is terminated, pending approval, budget-blocked, or paused by something other than a person
 - the issue is human-owned rather than agent-owned
 - the run is intentionally quiet but needs an operator decision before cancellation or continuation
 
 In these cases CorpForge should leave a visible issue/comment trail instead of silently retrying.
+
+A pause by a person does not make assigned work abandoned. While the `manual`
+hold lasts, `todo` and `in_progress` tasks of that agent keep their status and
+wait. The same is true when the person has already resumed the agent but the
+pause operation has not finished: the agent is `pausing` with no holds, and the
+saved cause of that pause includes `manual`. Other pauses with no holds, such as
+an automatic environment change or a budget hold that was removed, still
+escalate. The rule applies to the periodic sweep and to the release of a run
+that failed. A failure that needs a decision for another reason, such as an
+invalid workspace or configuration, still escalates when the run is released. A
+resolved dependency wake for a paused agent is not attempted and does not count
+as a failed delivery. The status change at the end of the resume signals the recovery
+sweeps, which then start the waiting work. A task in `in_review` whose current
+review participant is paused still escalates.
 
 ## 14. What This Does Not Mean
 

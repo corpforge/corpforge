@@ -114,7 +114,7 @@ Reporting and publication install only the committed lockfile from the trusted
 workflow revision, with lifecycle scripts disabled and a job-local package store.
 They never resolve new dependency versions while the job has OIDC access. If
 that revision has an outdated lockfile, reporting fails before accessing the
-archive. Use the normal master lockfile maintenance process; do not bypass the
+archive. Update the lockfile through a pull request; do not bypass the
 frozen install in the credential-bearing job.
 
 ### Public history retention
@@ -970,6 +970,11 @@ an attempt-isolation guarantee. Indexing verification is a separate retained
 or scheduled check; the manual launcher alone does not perform it.
 
 ### Hosted report dependencies
+
+> **Upstream background.** This fork has no hosted report job and no
+> lockfile-refresh bot. Here, the pull request that changes `pnpm-lock.yaml` also
+> updates `report-lock.json`. See "Dependency Lockfile Policy" in
+> `doc/DEVELOPING.md`.
 
 The trusted report job applies a reviewed `report-lock.patch` before its frozen
 install. `report-lock.json` pins the input lock, patch and resulting lock hashes.

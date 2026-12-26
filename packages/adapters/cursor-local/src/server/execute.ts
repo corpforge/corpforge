@@ -54,7 +54,7 @@ import {
   joinPromptSections,
 } from "@corpforge/adapter-utils/server-utils";
 import { DEFAULT_CURSOR_LOCAL_MODEL, SANDBOX_INSTALL_COMMAND } from "../index.js";
-import { firstCursorDiagnosticLine, parseCursorJsonl, createCursorJsonlParser, isCursorUnknownSessionError } from "./parse.js";
+import { firstCursorDiagnosticLine, parseCursorJsonl, createCursorJsonlParser, isCursorNetworkError, isCursorUnknownSessionError } from "./parse.js";
 import { prepareCursorSandboxCommand } from "./remote-command.js";
 import { normalizeCursorStreamLine } from "../shared/stream.js";
 import { hasCursorTrustBypassArg } from "../shared/trust.js";
@@ -753,6 +753,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       parsedError ||
       stderrLine ||
       `Cursor exited with code ${attempt.proc.exitCode ?? -1}`;
+    const networkUnavailable = !attempt.proc.errorCode && (attempt.proc.exitCode ?? 0) !== 0 &&
+      isCursorNetworkError(parsedError || attempt.proc.stderr);
 
     return {
       exitCode: attempt.proc.exitCode,
@@ -767,7 +769,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       // Forward the transport-level error code from the run-disposition seam. A
       // lost duplex control channel surfaces the typed `duplex_channel_lost`
       // code; every other result carries no code here.
-      errorCode: attempt.proc.errorCode ?? null,
+      errorCode: attempt.proc.errorCode ?? (networkUnavailable ? "cursor_network_unavailable" : null),
+      errorFamily: networkUnavailable ? "network_unavailable" : null,
       usage: attempt.parsed.usageReported ? attempt.parsed.usage : undefined,
       sessionId: resolvedSessionId,
       sessionParams: resolvedSessionParams,

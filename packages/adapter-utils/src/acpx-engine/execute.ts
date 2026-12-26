@@ -46,6 +46,7 @@ import {
   type SandboxAdditionalSource,
 } from "@corpforge/adapter-utils/execution-target";
 import { captureLocalProcess, capturedProcessExited, killCapturedLocalProcess } from "./local-process-control.js";
+import { recordReusedLocalProcess } from "../local-process-ledger.js";
 import type { DuplexLossReason } from "../duplex-observability.js";
 import { DUPLEX_CHANNEL_LOST_ERROR_CODE } from "../bridge-transport-contract.js";
 import {
@@ -96,7 +97,15 @@ import {
 } from "@corpforge/adapter-utils/server-utils";
 import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { createEphemeralSessionEnvironmentStore } from "./ephemeral-session-environment.js";
+import { collectDiagnosticEnvironmentSecrets } from "../command-redaction.js";
 import { discardWithoutRelaunch } from "./discard-without-relaunch.js";
+import {
+  createAcpxBackgroundCommandTracker,
+  describeStoppedAcpxBackgroundCommands,
+  summarizeStoppedAcpxBackgroundCommands,
+  type AcpxBackgroundCommandUpdate,
+  type AcpxTurnCut,
+} from "./background-commands.js";
 import {
   createAcpRuntime,
   createAgentRegistry,
@@ -411,6 +420,10 @@ export interface AcpxEngineExecutorOptions {
    */
   stalledToolTimeoutMs?: number;
   stalledToolCheckIntervalMs?: number;
+  launchEnvDefaults?: Record<string, string>;
+  turnNote?: string;
+  readBackgroundCommandUpdate?: (event: AcpRuntimeEvent) => AcpxBackgroundCommandUpdate | null;
+  readDeclaredToolTimeoutMs?: (event: AcpRuntimeEvent) => number | null;
   warmHandles?: Map<string, RuntimeCacheEntry>;
   /**
    * Per-session staged-runtime cache for the remote runner-backed lane (PR 3).
@@ -473,6 +486,7 @@ interface AcpxPreparedRuntime {
   workspaceRepoUrl: string;
   workspaceRepoRef: string;
   env: Record<string, string>;
+  appliedLaunchDefaults: string[];
   loggedEnv: Record<string, string>;
   stateDir: string;
   permissionMode: "approve-all" | "approve-reads" | "deny-all";
@@ -1533,6 +1547,13 @@ function normalizeNonInteractivePermissions(config: Record<string, unknown>): "d
     : "deny";
 }
 
+const MIN_REDACTED_CONFIG_VALUE_CHARS = 8;
+
+function abortReasonMessage(signal: AbortSignal): string {
+  const reason: unknown = signal.reason;
+  return reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "The run was stopped.";
+}
+
 /**
  * How long a pending tool call may go without any ACP update before the host
  * ends the turn; 0 disables the watchdog. `stalledToolTimeoutSec` in the
@@ -2136,6 +2157,12 @@ async function buildRuntime(input: {
   if (acpxAgent === "claude" && mcpServers.length > 0 && !env.MCP_TOOL_TIMEOUT) {
     env.MCP_TOOL_TIMEOUT = String(ACPX_CLAUDE_MCP_TOOL_TIMEOUT_MS);
   }
+  const appliedLaunchDefaults = Object.entries(input.deps.launchEnvDefaults ?? {})
+    .filter(([key]) => !env[key])
+    .map(([key, value]) => {
+      env[key] = value;
+      return key;
+    });
   // Gemini CLI reads GEMINI_MODEL when creating each ACP session. Its ACP
   // implementation supports set_model, but not set_config_option; configure
   // the selected model before startup without changing the transport.
@@ -2712,6 +2739,7 @@ async function buildRuntime(input: {
     workspaceRepoUrl,
     workspaceRepoRef,
     env: runtimeEnv,
+    appliedLaunchDefaults,
     loggedEnv,
     stateDir,
     permissionMode,
@@ -3134,7 +3162,12 @@ function renderApiAccessNote(env: Record<string, string>): string {
   return lines.join("\n");
 }
 
-async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean, env: Record<string, string>): Promise<{
+async function buildPrompt(
+  ctx: AdapterExecutionContext,
+  resumedSession: boolean,
+  env: Record<string, string>,
+  turnNote = "",
+): Promise<{
   prompt: string;
   promptMetrics: Record<string, number>;
   commandNotes: string[];
@@ -3198,15 +3231,18 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
   const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
   const corpforgeEnvNote = externalChatTurn ? "" : renderCorpforgeEnvNote(env);
   const apiAccessNote = externalChatTurn ? "" : renderApiAccessNote(env);
+  const stoppedCommandsNote = asString(parseObject(ctx.runtime.sessionParams).stoppedBackgroundCommands, "").trim();
   const prompt = joinPromptSections([
     promptInstructionsPrefix,
     renderedBootstrapPrompt,
     selectInitialCommunicationGuidance(context, { resumedSession }),
     wakePrompt,
+    stoppedCommandsNote,
     sessionHandoffNote,
     taskContextNote,
     corpforgeEnvNote,
     apiAccessNote,
+    turnNote,
     renderedPrompt,
   ]);
 
@@ -3220,7 +3256,7 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       wakePromptChars: wakePrompt.length,
       sessionHandoffChars: sessionHandoffNote.length,
       taskContextChars: taskContextNote.length,
-      runtimeNoteChars: corpforgeEnvNote.length + apiAccessNote.length,
+      runtimeNoteChars: corpforgeEnvNote.length + apiAccessNote.length + turnNote.length + stoppedCommandsNote.length,
       heartbeatPromptChars: renderedPrompt.length,
     },
   };
@@ -4243,11 +4279,12 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       settledSameKindPermissionRequested: number;
     } | null = null;
     let stalledToolTimer: ReturnType<typeof setInterval> | undefined;
+    let backgroundCommands: ReturnType<typeof createAcpxBackgroundCommandTracker> | undefined;
     let forcedStop = false;
     let runtimeStopConfirmed = false;
     let safeInterruptedSession = false;
     let preserveInterruptedSession = false;
-    const interruptionTools = new Map<string, { kind?: string; status?: string; firstSeenAt?: number; lastUpdateAt?: number }>();
+    const interruptionTools = new Map<string, { kind?: string; status?: string; firstSeenAt?: number; lastUpdateAt?: number; declaredTimeoutMs?: number }>();
     // Tool call ids whose permission request reached the host. The request can
     // arrive before the relay sees the call's `tool_call` event, so it is kept
     // apart from `interruptionTools`.
@@ -4520,6 +4557,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           await hostStore.discard(prepared.sessionKey);
           cached = undefined;
         }
+        if (cached) recordReusedLocalProcess();
         childStderrState = cached?.childStderrState ?? { logPath: null, pendingLiveLine: "" };
         processIdentitySink = cached?.processIdentitySink ?? {
           current: ctx.onSpawn,
@@ -5051,7 +5089,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // boundary. A failure here returns an error result with phase
         // `prepare_turn`.
         preparePhaseStart = now();
-        const { prompt, promptMetrics, commandNotes } = await buildPrompt(ctx, resumedSession, prepared.env);
+        const { prompt, promptMetrics, commandNotes } = await buildPrompt(ctx, resumedSession, prepared.env, deps.turnNote);
         runPrompt = joinPromptSections([prepared.skillPromptInstructions, prompt]);
         await emitAcpxLog(ctx, {
           type: "acpx.session",
@@ -5180,7 +5218,15 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // backstop. End the turn instead, through the same cancel and
         // fail-fast deadline as a duplex loss.
         const stalledToolTimeoutMs = deps.stalledToolTimeoutMs
-          ?? resolveStalledToolTimeoutMs(ctx.config, prepared.env, prepared.acpxAgent);
+          ?? resolveStalledToolTimeoutMs(
+            ctx.config,
+            Object.fromEntries(Object.entries(prepared.env).filter(([key]) => !prepared.appliedLaunchDefaults.includes(key))),
+            prepared.acpxAgent,
+          );
+        const boundIsConfigured = typeof ctx.config.stalledToolTimeoutSec === "number";
+        const stalledBoundMs = (declaredTimeoutMs?: number) => boundIsConfigured || !declaredTimeoutMs
+          ? stalledToolTimeoutMs
+          : Math.max(stalledToolTimeoutMs, declaredTimeoutMs + ACPX_STALLED_TOOL_MARGIN_MS);
         if (stalledToolTimeoutMs > 0) {
           lastToolSettledAt = now();
           stalledToolTimer = setInterval(() => {
@@ -5194,7 +5240,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               if (permissionRequestedToolCallIds.has(toolCallId)) pendingPermissionRequested += 1;
               if (tool.lastUpdateAt === undefined) continue;
               const silentMs = checkedAt - tool.lastUpdateAt;
-              if (silentMs >= stalledToolTimeoutMs && (!oldest || silentMs > oldest.silentMs)) {
+              if (silentMs >= stalledBoundMs(tool.declaredTimeoutMs) && (!oldest || silentMs > oldest.silentMs)) {
                 oldest = { toolCallId, kind: tool.kind, silentMs };
               }
             }
@@ -5265,11 +5311,30 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       const stepEventRelay = async (): Promise<AcpRuntimeTurnResult> => {
         const turn = activeTurn as AcpRuntimeTurn;
         const toolTitles = new Map<string, string>();
+        const outputSecrets = Object.fromEntries([
+          ...collectDiagnosticEnvironmentSecrets(prepared.env, [], { hostProcess: true }),
+          ...Object.values(parseObject(ctx.config.env)).filter((value): value is string =>
+            typeof value === "string" && value.length >= MIN_REDACTED_CONFIG_VALUE_CHARS),
+        ].map((value, index) => [`SECRET_${index}`, value]));
+        backgroundCommands = createAcpxBackgroundCommandTracker({
+          onLog: ctx.onLog,
+          now,
+          readLocalOutput: !prepared.processSessionBridge,
+          redact: (text) => sanitizeTerminalSessionFailure(
+            { category: "unknown", details: text }, {}, ctx.authToken, outputSecrets,
+          ).details ?? "",
+        });
         const drainEvents = (async (): Promise<void> => {
           for await (const event of turn.events) {
             lastRuntimeEventAt = now();
             if (turnStopRequestedAt === null) lastRuntimeEventBeforeStopAt = lastRuntimeEventAt;
             observedRuntimeEvents += 1;
+            const commandUpdate = deps.readBackgroundCommandUpdate?.(event);
+            if (commandUpdate) {
+              flushOutputSegment();
+              backgroundCommands?.observe(commandUpdate);
+              continue;
+            }
             // ACPX currently flattens client-side filesystem/terminal receipts
             // into status text. They cannot establish complete action outcomes.
             if (event.type === "status" && /^(fs|terminal)\//.test(event.text)) incompleteToolInventory = true;
@@ -5282,6 +5347,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
                   status: event.status ?? previous?.status,
                   firstSeenAt: previous?.firstSeenAt ?? lastRuntimeEventAt,
                   lastUpdateAt: lastRuntimeEventAt,
+                  declaredTimeoutMs: deps.readDeclaredToolTimeoutMs?.(event) ?? previous?.declaredTimeoutMs,
                 });
                 if (event.status && !isPendingAcpTool({ status: event.status })) lastToolSettledAt = lastRuntimeEventAt;
               }
@@ -5461,7 +5527,12 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               : formatTerminalSessionFailure(resultErrorMessage(terminal), failureDiagnostic);
         const terminalStopReason = terminal.status === "failed" ? terminal.error.message : terminal.stopReason;
         const classifiedFailure = !timedOut && !channelLost && !toolStalled && terminal.status === "failed"
-          ? terminalFailureClassification
+          ? terminalSessionFailure
+            ? terminalFailureClassification
+            : deps.classifyTerminalSessionFailure?.(
+                { category: "unknown", title: terminal.error.message },
+                new Date(now()),
+              ) ?? null
           : null;
         await emitAcpxLog(ctx, {
           type: turnSucceeded ? "acpx.result" : "acpx.error",
@@ -5469,6 +5540,18 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           stopReason: terminalStopReason,
           message: errorMessage,
         });
+        const cut: AcpxTurnCut = timedOut
+          ? { cause: "run_timeout", detail: errorMessage ?? "The run reached its time limit." }
+          : channelLost
+            ? { cause: "channel_lost", detail: channelLostMessage ?? "The sandbox duplex control channel was lost." }
+            : toolStalled
+              ? { cause: "tool_stalled", detail: toolStalledMessage ?? "A pending tool call stalled." }
+              : ctx.signal?.aborted
+                ? { cause: "run_stopped", detail: abortReasonMessage(ctx.signal) }
+                : terminal.status === "completed"
+                  ? { cause: "session_closed", detail: "The agent session closed." }
+                  : { cause: "turn_failed", detail: errorMessage ?? "The turn was cancelled." };
+        const stoppedCommands = await backgroundCommands?.evidence(cut) ?? null;
         // The one clean-completion path clears the run failure flag; every other
         // path keeps it set, so the run root span closes with error status. A
         // completed terminal with a lost duplex channel keeps the flag set.
@@ -5490,7 +5573,12 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           ...(classifiedFailure?.errorFamily ? { errorFamily: classifiedFailure.errorFamily } : {}),
           ...(classifiedFailure?.retryNotBefore ? { retryNotBefore: classifiedFailure.retryNotBefore } : {}),
           sessionId: sessionHandle.backendSessionId ?? sessionHandle.runtimeSessionName,
-          sessionParams: buildSessionParams({ prepared, handle: sessionHandle }),
+          sessionParams: {
+            ...buildSessionParams({ prepared, handle: sessionHandle }),
+            ...(stoppedCommands
+              ? { stoppedBackgroundCommands: describeStoppedAcpxBackgroundCommands(stoppedCommands) }
+              : {}),
+          },
           sessionDisplayId: sessionHandle.agentSessionId ?? sessionHandle.backendSessionId ?? sessionHandle.runtimeSessionName,
           ...billingFields,
           ...referencedProjectStagingFailuresField,
@@ -5511,6 +5599,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
                   acpSettledSameKindToolPermissionRequestedCount: stalledTool.settledSameKindPermissionRequested,
                 }
               : {}),
+            ...(stoppedCommands ? { unmanagedBackgroundTask: stoppedCommands } : {}),
             ...(failureDiagnostic ? { terminalSessionFailure: failureDiagnostic } : {}),
             ...(classifiedFailure?.errorFamily ? { errorFamily: classifiedFailure.errorFamily } : {}),
             ...(classifiedFailure?.retryNotBefore
@@ -5532,10 +5621,13 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               ? { cumulativeCostUsd: turnUsage.cumulativeCostUsd }
               : {}),
           },
-          summary: buildAcpxRunSummary({
-            outputSegments,
-            fallback: terminalStopReason || terminal.status,
-          }),
+          summary: joinPromptSections([
+            stoppedCommands ? summarizeStoppedAcpxBackgroundCommands(stoppedCommands) : "",
+            buildAcpxRunSummary({
+              outputSegments,
+              fallback: terminalStopReason || terminal.status,
+            }),
+          ]),
           clearSession,
         };
         // The turn phase finished. A completed, non-timed-out turn with a live
@@ -5643,6 +5735,12 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           emitted = null;
         }
         const message = emitted?.message ?? preEmitMessage;
+        const stoppedCommands = await backgroundCommands?.evidence(timedOut
+          ? { cause: "run_timeout", detail: message }
+          : ctx.signal?.aborted
+            ? { cause: "run_stopped", detail: abortReasonMessage(ctx.signal) }
+            : { cause: "turn_failed", detail: message }) ?? null;
+        const previousSession = parseObject(ctx.runtime.sessionParams);
         capturedResult = {
           exitCode: 1,
           signal: timedOut ? "SIGTERM" : null,
@@ -5656,8 +5754,21 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           ...referencedProjectStagingFailuresField,
           model: accountingModel,
           clearSession: clearSession || timedOut,
-          resultJson: { phase, ...activityDiagnostics },
-          summary: message,
+          ...(stoppedCommands && !clearSession && !timedOut && Object.keys(previousSession).length > 0
+            ? { sessionParams: {
+                ...previousSession,
+                stoppedBackgroundCommands: describeStoppedAcpxBackgroundCommands(stoppedCommands),
+              } }
+            : {}),
+          resultJson: {
+            phase,
+            ...activityDiagnostics,
+            ...(stoppedCommands ? { unmanagedBackgroundTask: stoppedCommands } : {}),
+          },
+          summary: joinPromptSections([
+            stoppedCommands ? summarizeStoppedAcpxBackgroundCommands(stoppedCommands) : "",
+            message,
+          ]),
         };
         // Return a typed failed completion so the coordinator settles for a cause
         // that forbids the save. The reported phase lives on the recorded result.
@@ -5967,6 +6078,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       removeLossListener?.();
       clearTimeout(lossDeadlineTimer);
       clearInterval(stalledToolTimer);
+      backgroundCommands?.dispose();
       // End the run root span exactly once, on every return and on a throw.
       runRootSpan.end(runFailed);
       // Release the per-session staging lease as the run's final act, AFTER the

@@ -1,3 +1,4 @@
+import { isProviderNetworkFailure } from "@corpforge/adapter-utils/provider-network-failure";
 import { asNumber, asString, parseJson, parseObject } from "@corpforge/adapter-utils/server-utils";
 
 function collectMessageText(message: unknown): string[] {
@@ -226,16 +227,11 @@ export function isGeminiSessionUnrecoverableError(stdout: string, stderr: string
   );
 }
 
-export function isGeminiTransientNetworkError(stdout: string, stderr: string): boolean {
-  const haystack = `${stdout}\n${stderr}`
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .join("\n");
+const GEMINI_PROVIDER_RE =
+  /\b(?:cloudcode-pa|generativelanguage|aiplatform|oauth2|sts)\.googleapis\.com\b/i;
 
-  return /ENOTFOUND\s+oauth2\.googleapis\.com|ENOTFOUND\s+sts\.googleapis\.com|EAI_AGAIN|_GaxiosError.*ENOTFOUND|_UserRefreshClient.*ENOTFOUND/i.test(
-    haystack,
-  );
+export function isGeminiTransientNetworkError(providerError: string, stderr: string): boolean {
+  return isProviderNetworkFailure(providerError.trim() || stderr, GEMINI_PROVIDER_RE);
 }
 
 function extractGeminiErrorMessages(parsed: Record<string, unknown>): string[] {

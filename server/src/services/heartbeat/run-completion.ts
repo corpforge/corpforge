@@ -15,6 +15,7 @@ import { PROJECT_ACCESS_DENIED, ProjectAccessDeniedError } from "../project-acce
 import { pendingCaseHandoffForRun } from "./case-handoff-lifecycle.js";
 import { NON_RETRYABLE_PREFLIGHT_FAILURE_CODES, isHeartbeatRunTerminalStatus } from "./run-lifecycle.js";
 import { ChatControlRecoveryUnresolvedError } from "./queue.js";
+import { isProviderConnectionFailure, PROVIDER_CONNECTION_FAILURE_FAMILY } from "../provider-connection-wait.js";
 import { readTransientRecoveryContractFromRun, readHeartbeatRunErrorFamily, isTransientWorkspacePreparationCode } from "./retries.js";
 import { RemoteWorkspacePreparationTimeoutError, REMOTE_WORKSPACE_RESTORE_FAILED_CODE, findRemoteWorkspaceRestoreError } from "../remote-workspace-transport.js";
 import { escalateRemoteWorkspaceRestoreFailure } from "../remote-workspace-restore-recovery.js";
@@ -34,6 +35,7 @@ import { cancellationResultJson, controllerLeaseLossCancellation, readRunCancell
 import { CONTROLLER_LEASE_LOST_FAILURE_CODE, LegacyControllerLeaseLostError } from "../legacy-controller-lease.js";
 import { REVIEWED_CHAT_BINDING_NOT_READY, ReviewedChatBindingNotReadyError, reviewedChatBindingDenialResultJson } from "../reviewed-chat-binding-diagnostics.js";
 import { reportRunFailure } from "../run-failure-report.js";
+import { preserveLateStopAcknowledgement } from "./legacy-process-settlement.js";
 import { accountRunCost } from "../run-cost-accounting.js";
 import { isConversation, settleConversationTurn } from "../agent-conversations.js";
 import { legacyExecutionNeedsReconciliationWithEvidence } from "../legacy-execution-recovery.js";
@@ -75,6 +77,9 @@ import type { createHeartbeatRunState, getAdapterSessionCodec } from "./run-stat
 import type { EffectiveRunSessionConfigMetadata } from "./workspaces.js";
 import type { Db, agents } from "@corpforge/db";
 import { setupCommandFailureResultJson } from "../workspace-setup-command-failure.js";
+import { redactPostgresText, sanitizePostgresText, sanitizePostgresValue } from "./run-output-sanitization.js";
+import { redactSensitiveText } from "../../redaction.js";
+import { redactRegisteredSecretValues } from "../run-secret-redaction.js";
 
 type Run = typeof heartbeatRuns.$inferSelect;
 type Agent = typeof agents.$inferSelect;
@@ -97,7 +102,7 @@ export interface HeartbeatRunCompletionDependencies extends Pick<RunState,
   Pick<HeartbeatRetryDependencies, "finalizeAgentStatus">,
   Pick<ReturnType<typeof createHeartbeatQueue>, "enqueueWakeup"> {
   issuesSvc: Pick<ReturnType<typeof issueService>, "addComment">;
-  recovery: Pick<ReturnType<typeof recoveryService>, "reconcileLegacyContinuation" | "reconcileResolvedDependencyWakeBackstop">;
+  recovery: Pick<ReturnType<typeof recoveryService>, "reconcileLegacyContinuation" | "reconcileResolvedDependencyWakeBackstop" | "reconcileStrandedAssignedIssues">;
   getCurrentUserRedactionOptions: () => Promise<CurrentUserRedactionOptions>;
   budgetHooks: BudgetServiceHooks;
   runLogStore: Pick<ReturnType<typeof getRunLogStore>, "finalize">;
@@ -432,9 +437,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
   } = dependencies;
 
   async function completeRun(input: CompleteHeartbeatRunInput) {
-    const { run, agent, issueId, issueRef, signal, output, session, readFailureReportSecrets, adapterResult, sessionCodec, taskSessionForRun, sessionCompaction,
+    const { run, agent, issueId, issueRef, signal, output, session, readFailureReportSecrets, sessionCodec, taskSessionForRun, sessionCompaction,
       configFreshnessResultMetadata, runLedgerScope, currentUserRedactionOptions,
       providerTraceCapture, onProviderTraceFinalized, issueContext, onLog } = input;
+    const adapterResult = sanitizePostgresValue(input.adapterResult);
     const { runtimeForAdapter, previousSessionParams, taskKey, configuredModel, sessionConfigMetadata } = session;
     const { handle, outputProgressState, flushOutputProgress } = output;
     const processCancellation =
@@ -492,14 +498,14 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
     const normalizedUsage = sessionUsageResolution.normalizedUsage;
     const runErrorMessage =
       outcome === "cancelled"
-        ? redactCurrentUserText(withoutSqlStatementText(latestRun?.error ?? adapterResult.errorMessage ?? "Cancelled"), currentUserRedactionOptions)
+        ? sanitizePostgresText(redactCurrentUserText(withoutSqlStatementText(latestRun?.error ?? adapterResult.errorMessage ?? "Cancelled"), currentUserRedactionOptions))
         : outcome === "succeeded"
           ? null
-          : redactCurrentUserText(
+          : sanitizePostgresText(redactCurrentUserText(
               withoutSqlStatementText(adapterResult.errorMessage ??
                 (outcome === "timed_out" ? "Timed out" : "Adapter failed")),
               currentUserRedactionOptions,
-            );
+            ));
     const recordedResponsibleUserDenialCode =
       normalizeResponsibleUserDenialCode(latestRun?.errorCode);
     const runErrorCode =
@@ -528,6 +534,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         { legacySessionId: nextSessionState.legacySessionId },
         normalizedUsage,
       );
+      await persistTaskSession(finalizedRun);
+    }
+
+    async function persistTaskSession(finalizedRun: Run) {
       if (!taskKey) return;
       if (nativeTaskSessionPublicationHandled(finalizedRun.runnerProfileJson, {
         runId: finalizedRun.id,
@@ -698,8 +708,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
       resultJson: persistedResultJson,
       sessionIdAfter:
         nextSessionState.displayId ?? nextSessionState.legacySessionId,
-      stdoutExcerpt: output.stdoutExcerpt,
-      stderrExcerpt: output.stderrExcerpt,
+      stdoutExcerpt: sanitizePostgresText(output.stdoutExcerpt),
+      stderrExcerpt: sanitizePostgresText(output.stderrExcerpt),
       logBytes: logSummary?.bytes,
       logSha256: logSummary?.sha256,
       logCompressed: logSummary?.compressed ?? false,
@@ -749,7 +759,20 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           .returning()
           .then((rows) => rows[0] ?? null);
       }
+      const stoppedCommands = parseObject(adapterResult.resultJson).unmanagedBackgroundTask;
+      if (!persistedRun && stoppedCommands && persistedRunWrite.run?.status === "interrupted") {
+        await db
+          .update(heartbeatRuns)
+          .set({
+            resultJson: sql`coalesce(${heartbeatRuns.resultJson}, '{}'::jsonb) ||
+              ${JSON.stringify({ unmanagedBackgroundTask: stoppedCommands, summary: adapterResult.summary ?? null })}::jsonb`,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.status, "interrupted")));
+        if (adapterResult.sessionParams) await persistTaskSession(persistedRunWrite.run);
+      }
       if (!persistedRun) {
+        await preserveLateStopAcknowledgement(db, run, adapterResult.resultJson);
         await measureRunPhase("completion.cost", () => accountRunCost(db, run.id, budgetHooks)).catch((err) => {
           logger.error({ err, runId: run.id }, "Late run accounting queued for recovery");
         });
@@ -790,7 +813,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
       keepIdleOnFailure:
         outcome === "failed" &&
         ((finalizedRun
-          ? readHeartbeatRunErrorFamily(finalizedRun) === "provider_quota"
+          ? ["provider_quota", PROVIDER_CONNECTION_FAILURE_FAMILY].includes(readHeartbeatRunErrorFamily(finalizedRun) ?? "")
           : runErrorCode === "provider_quota") ||
           isWorkspaceSyncConflictFailure(adapterResult.errorMessage)),
       wasFirstHeartbeat: timerClaimWasFirstHeartbeat(run),
@@ -869,6 +892,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         );
         const resolved = resolveHeartbeatRunResponse({
           resultJson: persistedResultJson,
+          cutOffByConnectionFailure: isProviderConnectionFailure(livenessRun),
           interactionOwnsResponse: Boolean(issueId && readAcceptedTaskContinuationSummary(persistedResultJson) &&
             await hasChatRunOwnedProviderInteraction(db, { companyId: livenessRun.companyId, issueId, runId: livenessRun.id })),
           conversationTurnFinished: Boolean(issueId) && isConversation(issueContext) && livenessRun.status === "succeeded"
@@ -895,11 +919,19 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         let presentationDecision: RunPresentationDecision =
           resolved.decision;
 
+        const cleanCommentText = resolved.text ? sanitizePostgresText(resolved.text) : null;
+        const resolvedCommentText = cleanCommentText && cleanCommentText !== resolved.text
+          ? redactPostgresText(cleanCommentText, (clean) => redactSensitiveText(redactCurrentUserText(
+              redactRegisteredSecretValues(clean, readFailureReportSecrets().filter((secret) => secret.length >= 4)),
+              currentUserRedactionOptions,
+            )))
+          : cleanCommentText;
         if (
           issueId &&
           !skipRunIssueComment &&
           presentationDecision.commentAction === "create" &&
-          resolved.text
+          resolvedCommentText &&
+          resolvedCommentText.trim().length > 0
         ) {
           // The presentation resolver exposes only the final assistant
           // surface selected from completed final messages or accepted
@@ -914,7 +946,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
             }));
           const comment = await measureRunPhase("response.add_comment", () => issuesSvc.addComment(
             issueId!,
-            resolved.text!,
+            resolvedCommentText,
             { agentId: agent.id, runId: livenessRun.id },
             { authorizationReason: presentationAuthorizationReason, completionReply: true },
           ));
@@ -938,7 +970,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
             entityId: issueId,
             details: {
               commentId: comment.id,
-              bodySnippet: comment.body.slice(0, 120),
+              bodySnippet: sanitizePostgresText(comment.body.slice(0, 120)),
               identifier: issueRef?.identifier ?? null,
               issueTitle: issueRef?.title ?? null,
               authorizationReason: presentationAuthorizationReason,
@@ -975,6 +1007,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           `[corpforge] Failed to resolve run presentation: ${err instanceof Error ? err.message : String(err)}\n`,
         );
       }
+      const connectionFailure = isProviderConnectionFailure(livenessRun);
+      let connectionWaitExhausted = false;
       if (outcome === "failed" && isMaxTurnExhaustionRun(livenessRun)) {
         const policy = parseMaxTurnContinuationPolicy(agent);
         if (policy.enabled && policy.maxAttempts > 0) {
@@ -1001,7 +1035,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         outcome === "failed" &&
         readTransientRecoveryContractFromRun(livenessRun)
       ) {
-        await scheduleBoundedRetryForRun(livenessRun, agent);
+        const retry = await scheduleBoundedRetryForRun(livenessRun, agent);
+        connectionWaitExhausted = connectionFailure && retry.outcome === "retry_exhausted";
       } else if (
         outcome === "failed" &&
         !(await legacyExecutionNeedsReconciliationWithEvidence(db, livenessRun))
@@ -1018,7 +1053,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
       );
       const conversationSettled = await settleConversationTurn(db, livenessRun);
       await releaseIssueExecutionAndPromote(livenessRun, {
-        suppressImmediateRecovery: conversationSettled ||
+        suppressImmediateRecovery: conversationSettled || connectionWaitExhausted ||
           readNonEmptyString(
             parseObject(livenessRun.contextSnapshot).goalControlRequestId,
           ) !== null ||
@@ -1027,7 +1062,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
             .resumeSessionGoalHeartbeat === true,
       });
       if (!conversationSettled) {
-        await handleIssueReviewPathDisposition(livenessRun);
+        if (connectionWaitExhausted && issueId) {
+          await recovery.reconcileStrandedAssignedIssues({ companyId: livenessRun.companyId, issueId });
+        }
+        if (!connectionFailure) await handleIssueReviewPathDisposition(livenessRun);
         if (livenessRun.runtimeMode !== "native") {
           await recovery.reconcileLegacyContinuation(livenessRun.id);
         } else {
@@ -1200,7 +1238,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
     const providerFailure = providerFailureFromError(err);
     const currentUserRedactionOptions = await getCurrentUserRedactionOptions();
     const redactFailureText = (text: string) =>
-      redactCurrentUserText(identityRedactor.redact(text), currentUserRedactionOptions);
+      redactPostgresText(text, (clean) => redactCurrentUserText(identityRedactor.redact(clean), currentUserRedactionOptions));
     // Bounded code from the error or its first three causes; never message text.
     const thrownFailureCause = failureCauseFromError(err, providerFailure);
     // Exhausted accounting retries carry their own bounded message. The code
@@ -1267,10 +1305,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
     // Only a `storage_unavailable` run gets a storage wait. Under any other code
     // (for example a native recovery hold that keeps the files without
     // replaying an unfinished turn) nothing retries it, so offer Retry instead.
-    const message = interruptedExactResume
+    const message = sanitizePostgresText(interruptedExactResume
       ? describeRefusedExactResume(interruptedExactResume, thrownMessage)
       : !storageUnavailable ? thrownMessage
-        : failureErrorCode === STORAGE_UNAVAILABLE_CODE ? storageUnavailableMessage(err) : storageUnavailableHeldMessage(err);
+        : failureErrorCode === STORAGE_UNAVAILABLE_CODE ? storageUnavailableMessage(err) : storageUnavailableHeldMessage(err));
     const failureCause = GENERIC_RUN_FAILURE_CODES.has(failureErrorCode) ? thrownFailureCause : null;
     logger.error({ err: identityRedactor.redact({ message: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined }), runId,
       errorCode: failureErrorCode, failureCause: thrownFailureCause }, "heartbeat execution failed");
@@ -1317,10 +1355,10 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           ...parseObject(stopSnapshot?.resultJson),
           ...(failureCause && !stoppedDuringFailure ? { failureCause } : {}),
           ...(providerFailure ? { providerFailure: { ...providerFailure,
-            message: redactCurrentUserText(identityRedactor.redact(providerFailure.message), currentUserRedactionOptions) } } : {}),
+            message: redactFailureText(providerFailure.message) } } : {}),
           ...(interruptedExactResume ? { nativeExactResumeRefusal: {
             originalFailureCode: interruptedExactResume.originalFailureCode,
-            originalMessage: boundOriginalMessage(interruptedExactResume.originalMessage),
+            originalMessage: sanitizePostgresText(boundOriginalMessage(interruptedExactResume.originalMessage)),
             interruptedAttempt: interruptedExactResume.interruptedAttempt,
             refusal: thrownMessage,
           } } : {}),
@@ -1340,8 +1378,8 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
             : {}),
         },
       }),
-      stdoutExcerpt: output.stdoutExcerpt,
-      stderrExcerpt: output.stderrExcerpt,
+      stdoutExcerpt: sanitizePostgresText(output.stdoutExcerpt),
+      stderrExcerpt: sanitizePostgresText(output.stderrExcerpt),
       logBytes: logSummary?.bytes,
       logSha256: logSummary?.sha256,
       logCompressed: logSummary?.compressed ?? false,
@@ -1522,17 +1560,16 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
     // The inner catch did not fire, so we must record the failure here.
     const providerFailure = providerFailureFromError(outerErr);
     const currentUserRedactionOptions = await getCurrentUserRedactionOptions();
+    const redactFailureText = (text: string) =>
+      redactPostgresText(text, (clean) => redactCurrentUserText(identityRedactor.redact(clean), currentUserRedactionOptions));
     const storageUnavailable = isStorageUnavailableError(outerErr);
     // Bounded code from the error or its first three causes; never message text.
     const thrownFailureCause = failureCauseFromError(outerErr, providerFailure);
     // A lost controller lease takes the code below and its own retry, so only a
     // `storage_unavailable` failure carries the storage wait's text.
-    const message = storageUnavailable && !controllerLeaseLost ? storageUnavailableMessage(outerErr) : withoutSqlStatementText(redactCurrentUserText(
-      identityRedactor.redact(outerErr instanceof Error
-        ? outerErr.message
-        : "Unknown setup failure"),
-      currentUserRedactionOptions,
-    ), thrownFailureCause);
+    const message = sanitizePostgresText(storageUnavailable && !controllerLeaseLost ? storageUnavailableMessage(outerErr) : withoutSqlStatementText(redactFailureText(
+      outerErr instanceof Error ? outerErr.message : "Unknown setup failure",
+    ), thrownFailureCause));
     // A missing secret/env binding is a known pre-dispatch configuration gap,
     // not an opaque setup crash. Surface it with its own errorCode so the
     // recovery path routes it to a human owner instead of looping retries.
@@ -1657,14 +1694,14 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
           )
         : null);
     const connectionFailure = readGitConnectionFailure(outerErr);
-    const setupFailureResultJson = {
+    const setupFailureResultJson = sanitizePostgresValue({
       ...setupFailureDetails,
       ...(failureCause ? { failureCause } : {}),
       ...(repositoryCatalogUnavailable ? { errorFamily: "transient_upstream",
         ...(repositoryCatalogUnavailable.retryAt ? { retryNotBefore: new Date(repositoryCatalogUnavailable.retryAt).toISOString() } : {}),
       } : {}),
       ...(providerFailure ? { providerFailure: { ...providerFailure,
-        message: redactCurrentUserText(identityRedactor.redact(providerFailure.message), currentUserRedactionOptions) } } : {}),
+        message: redactFailureText(providerFailure.message) } } : {}),
       ...(connectionFailure ? { connectionFailure } : {}),
       ...(workspaceProviderFailure ? { workspaceProviderFailure } : {}),
       // Names the configured setup command that exited non-zero, for the task page.
@@ -1681,7 +1718,7 @@ export function createHeartbeatRunCompletion(db: Db, dependencies: HeartbeatRunC
         : {}),
       ...(!providerDispatchStarted && !signal.aborted
         ? await nativePreDispatchFailureResult(runId, nativeDispatchMayHaveStarted) : null),
-    };
+    });
     const setupFailureWrite = await setRunStatusIfRunning(runId, "failed", {
       error: message,
       errorCode: setupFailureErrorCode,

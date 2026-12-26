@@ -1,5 +1,11 @@
 # Release Automation Setup
 
+> **Upstream background.** This fork does not have the workflows that this
+> document describes, such as `release.yml` and `refresh-lockfile.yml`. See
+> [Fork CI](DEVELOPING.md#fork-ci) for the workflows that run here and
+> [Dependency Lockfile Policy](DEVELOPING.md#dependency-lockfile-policy) for the
+> lockfile rules.
+
 This document covers the GitHub and npm setup required for the current CorpForge release model:
 
 - automatic canaries from `master`
@@ -15,7 +21,7 @@ Repo-side files that depend on this setup:
 Note:
 
 - the release workflows intentionally use `pnpm install --no-frozen-lockfile`
-- this matches the repo's current policy where `pnpm-lock.yaml` is refreshed by GitHub automation after manifest changes land on `master`
+- this matches the upstream policy, where `pnpm-lock.yaml` is refreshed by GitHub automation after manifest changes land on `master`
 - the publish jobs then restore `pnpm-lock.yaml` before running `scripts/release.sh`, so the release script still sees a clean worktree
 
 ## 1. Merge the Repo Changes First
@@ -220,6 +226,9 @@ Current file:
 If `@cryppadotta` is not the right reviewer identity in the public repo, change it before enabling enforcement.
 
 ## 8.1. Let the Lockfile Bot Merge Lockfile Refreshes
+
+> **Upstream background.** This fork has no lockfile bot. Contributors commit
+> lockfile changes in their pull requests.
 
 `.github/workflows/refresh-lockfile.yml` regenerates `pnpm-lock.yaml` from the manifests on `master` and merges the result without CI or review. It also regenerates the sandbox provider lockfiles, `scripts/typecheck-sandbox-providers/pnpm-lock.yaml` and `packages/plugins/sandbox-providers/daytona/pnpm-lock.yaml`, in the same pull request. `LOCKFILES` in `.github/scripts/lockfile-trust.mjs` and in the workflow lists all three. Only trusted environments write lock content, and contributors never commit it. Two writers can change these lockfiles:
 

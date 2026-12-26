@@ -19,7 +19,12 @@ import {
   DEFAULT_ACP_ENGINE_PERMISSION_MODE,
   DEFAULT_ACP_ENGINE_WARM_HANDLE_IDLE_MS,
 } from "@corpforge/adapter-utils/acpx-engine/constants";
-import type { AcpxEngineExecutorOptions } from "@corpforge/adapter-utils/acpx-engine/execute";
+import type {
+  AcpxEngineExecutorOptions,
+  AcpxTerminalFailureClassification,
+  AcpxTerminalSessionFailure,
+} from "@corpforge/adapter-utils/acpx-engine/execute";
+import { isKimiTransientNetworkError } from "./parse.js";
 import {
   asNumber,
   asString,
@@ -132,8 +137,17 @@ export function buildKimiAcpConfig(config: Record<string, unknown>): Record<stri
   return next;
 }
 
+export function classifyKimiTerminalSessionFailure(
+  failure: AcpxTerminalSessionFailure,
+): AcpxTerminalFailureClassification | null {
+  return isKimiTransientNetworkError([failure.title, failure.details].filter(Boolean).join("\n"), "")
+    ? { errorCode: "kimi_network_unavailable", errorFamily: "network_unavailable" }
+    : null;
+}
+
 function withKimiAcpDefaults(options: KimiAcpExecutorOptions): AcpxEngineExecutorOptions {
   return {
+    classifyTerminalSessionFailure: classifyKimiTerminalSessionFailure,
     ...options,
     adapterType: "kimi_local",
     moduleDir,

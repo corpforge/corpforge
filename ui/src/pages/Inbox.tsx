@@ -405,7 +405,10 @@ export function FailedRunInboxRow({
   useSecondTick(interruption?.state === "retry_scheduled");
   const retrySeconds = Math.max(0, Math.ceil((Date.parse(interruption?.nextRetryAt ?? "") - Date.now()) / 1000));
   const displayError = isRetrying ? "Thinking"
-    : interruption?.retryWait ? interruption.retryWait.message
+    : interruption?.retryWait
+      ? interruption.state === "retry_scheduled"
+        ? `${interruption.retryWait.message} Trying again in ${retrySeconds > 60 ? `${Math.ceil(retrySeconds / 60)}m` : `${retrySeconds}s`}…`
+        : interruption.retryWait.message
     : interruption?.state === "working" ? "Thinking"
     : interruption?.state === "retry_scheduled" ? `Trying again in ${retrySeconds}s…`
       : interruption?.state === "failed" ? "Couldn’t finish this attempt. Your message is saved."
@@ -477,7 +480,8 @@ export function FailedRunInboxRow({
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               {!interruption && <StatusBadge status={run.status} />}
               {linkedAgentName && issue ? <span>{linkedAgentName}</span> : null}
-              <span className="truncate max-w-(--sz-300px)">{displayError}</span>
+              <span className={interruption?.state === "failed" && interruption.retryWait
+                ? "min-w-0 break-words" : "truncate max-w-(--sz-300px)"}>{displayError}</span>
               <span>{timeAgo(run.createdAt)}</span>
             </span>
           </span>

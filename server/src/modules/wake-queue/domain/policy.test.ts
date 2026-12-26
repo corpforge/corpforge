@@ -319,6 +319,7 @@ const baseReleaseRecoveryFacts: ReleaseRecoveryFacts = {
     isStrandedRecoveryOrigin: false,
     recoveryAgentPresent: true,
     recoveryAgentInvokable: true,
+    recoveryAgentPausedByPerson: false,
   },
 };
 
@@ -392,6 +393,33 @@ describe("decideReleaseRecovery", () => {
         shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false },
       },
       expected: { kind: "blocked", notice: "immediate_execution_path" },
+    },
+    {
+      name: "released: immediate recovery applies but a person paused the recovery agent",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        immediate: { ...baseReleaseRecoveryFacts.immediate, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "released" },
+    },
+    {
+      name: "blocked: a pause by a person does not hide a run that failed workspace validation",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        immediate: { ...baseReleaseRecoveryFacts.immediate, applies: true, isWorkspaceValidationFailedRun: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "blocked", notice: "workspace_validation" },
+    },
+    {
+      name: "blocked: review-participant recovery applies while a person paused the reviewer",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "blocked", notice: "execution_review_participant" },
     },
     {
       name: "blocked: immediate recovery applies and the run failed workspace validation",

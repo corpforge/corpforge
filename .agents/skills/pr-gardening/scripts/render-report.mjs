@@ -19,6 +19,12 @@ function reasonText(entry) {
   return entry.reasons.map((entryReason) => entryReason.message).join("; ");
 }
 
+export function codeRabbitLabel(codeRabbit) {
+  if (codeRabbit.pending) return "not completed";
+  if (codeRabbit.clean) return "reviewed";
+  return codeRabbit.present ? "failed" : "missing";
+}
+
 function scopeText(readiness) {
   const authors = readiness.authors?.length
     ? `PRs authored by ${readiness.authors.map((author) => `\`${author}\``).join(", ")} (this CorpForge instance)`
@@ -65,7 +71,7 @@ export function renderReport(readiness) {
         `- Head: \`${entry.headSha}\``,
         `- Originating issue: ${issueLabel(entry.originatingIssue)}`,
         `- Checks: ${entry.checks.checks.length - entry.checks.pending.length - entry.checks.failing.length} green, ${entry.checks.pending.length} pending, ${entry.checks.failing.length} failing`,
-        `- Greptile: ${entry.greptile.clean ? "clean" : entry.greptile.present ? "not clean/current" : "missing"}`,
+        `- CodeRabbit: ${codeRabbitLabel(entry.codeRabbit)}`,
         `- Base distance: ${entry.behindBy} commit(s) behind \`${entry.baseRefName}\``,
         `- Reasons: ${reasonText(entry)}`,
         "",

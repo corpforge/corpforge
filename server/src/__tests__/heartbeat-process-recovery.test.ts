@@ -9305,7 +9305,15 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         }).toEqual({
           status: result.run!.status,
           errorCode: result.run!.errorCode,
-          resultJson: result.run!.resultJson,
+          resultJson: {
+            ...result.run!.resultJson,
+            executionCancellation: {
+              ...(result.run!.resultJson?.executionCancellation as Record<string, unknown> | undefined),
+              state: "acknowledged",
+              acknowledgedAt: expect.any(String),
+              forced: false,
+            },
+          },
           finishedAt: result.run!.finishedAt,
         });
       } finally {

@@ -13,7 +13,7 @@ at `5e26b733b`.
 3. Token gates and the lab's `tokens.css`
 4. PR rules from CONTRIBUTING and the template
 5. commitperclip gates (blocking)
-6. Greptile and the `rules/*.mdc` files
+6. CodeRabbit and the `rules/*.mdc` files
 7. Vitest conventions and the lab-only test command
 8. Hand-off checklist
 
@@ -189,7 +189,7 @@ pnpm run check:token-gates
   `## Linked Issues or Issue Description` (19), `## What Changed` (52), `## Verification` (58), `## Risks`
   (67), `## Model Used` (78), `## Checklist` (93-108). Delete the template's HTML comments.
 - `CONTRIBUTING.md:49`: no code file moves from under 1,000 lines to over. `CONTRIBUTING.md:50`: "Do not
-  submit a PR that includes code comments." Neither is checked by commitperclip; Greptile enforces the
+  submit a PR that includes code comments." Neither is checked by commitperclip; CodeRabbit reviews the
   1,000-line rule through `rules/pull-request-review.mdc:22-25`. PR #17213 merged with doc comments, which
   are still in the lab's stories, `tokens.css` files and Vite config; the Artifacts V1 feature (PR #17228)
   needed a follow-up commit (`e1433f508`) to strip its own: scaffold comment-free.
@@ -206,7 +206,7 @@ pnpm run check:token-gates
 `.github/workflows/commitperclip-review.yml` runs on `pull_request_target` (lines 4-5) from `master`
 (lines 20-23) and fails when a blocking gate fails (lines 57-63). Blocking (`.github/scripts/run-quality-gates.mjs:139-145`;
 the check scripts below sit in the same directory):
-template, linked issue, dedup search, test coverage, lockfile. Dependencies, release bootstrap and
+template, linked issue, dedup search, test coverage. Dependencies, release bootstrap and
 co-authors are informational.
 
 ### Template (`check-pr-template.mjs`)
@@ -251,20 +251,20 @@ or `/\/__tests__\//` (lines 11-16, 64-66). `.stories.tsx` files and fixture fact
 `test-artifact.ts` do not count. A `docs:`/`chore:`/`build:`/`ci:` title with source changes fails
 (lines 25, 43-57). Title a lab PR `feat(ui): ...` and ship at least one `.test.ts(x)`.
 
-### Lockfile (`check-pr-lockfile.mjs`)
+### Lockfile
 
-A diff touching `pnpm-lock.yaml` fails unless the author is `github-actions[bot]` on
-`chore/refresh-lockfile` (lines 9-14). A lab adds no dependencies and commits no lockfile change.
+This repository has no lockfile gate script. CI installs with `--frozen-lockfile`, so a dependency change
+must include `pnpm-lock.yaml`. A lab adds no dependencies, so it commits no lockfile change.
 
-## 6. Greptile and the `rules/*.mdc` files
+## 6. CodeRabbit and the `rules/*.mdc` files
 
-- Greptile must score 5/5 with no open P2+, recommendations or follow-ups (`CONTRIBUTING.md:126-134`);
-  it reads rules through `.greptile/files.json` and `.greptile/rules.md` (`rules/README.md:15-19`).
+- Request a CodeRabbit review and answer every finding ("CodeRabbit Review" in `CONTRIBUTING.md`);
+  it reads rules through `.coderabbit.yaml` (`rules/README.md`).
 - No rule's `globs` covers `ui/` or `ui/storybook/` (scoped rules cover `server/`, `packages/db`,
   adapters, adapter-utils, plugins, runner). Only the three `alwaysApply: true` rules apply to a lab PR:
   `rules/pull-request-review.mdc` (no screenshot requests, lines 17-21; 1,000-line crossing, lines 22-25),
   `rules/module-boundaries.mdc`, `rules/product-harness-responsibility.mdc`.
-- `.greptile/rules.md` last line: "Do not add package.json scripts for new utilities, checks, benchmarks,
+- `rules/pull-request-review.mdc`: "Do not add `package.json` scripts for new utilities, checks, benchmarks,
   or specialized tests." Invoke the lab's Vite config directly and record the command in
   `.claude/launch.json` (ARTIFACT-SPECIFIC: `.claude/launch.json:27-44`, ports 5180 and 5190;
   `ui/vite.artifact-directions.config.mjs:10-26`).
@@ -348,8 +348,8 @@ pnpm build-storybook
 - Fresh worktree: `pnpm install --frozen-lockfile` and build `@corpforge/plugin-sdk` first, or `tsc`
   reports `Cannot find module '@corpforge/plugin-sdk/ui'` in `PluginOrganizationSwitcher(.test).tsx`.
   Repo-wide `pnpm -r typecheck` needs the Rust toolchain for `corpforge-runner`; report it as not run when absent.
-- PR title `feat(ui): ...`; one or more `.test.ts(x)` files in the diff; no `pnpm-lock.yaml` change; no new
-  `package.json` script; no file crossing 1,000 lines; no code comments; no committed screenshots or
-  generated files.
+- PR title `feat(ui): ...`; one or more `.test.ts(x)` files in the diff; no `pnpm-lock.yaml` change, because
+  a lab adds no dependencies; no new `package.json` script; no file crossing 1,000 lines; no code comments;
+  no committed screenshots or generated files.
 - Body: five `##` sections with content, path A link or path B with 3 filled feature-request labels,
-  checked dedup checkbox, concrete `Model Used`. Then Greptile 5/5 and maintainer approval.
+  checked dedup checkbox, concrete `Model Used`. Then the CodeRabbit review and maintainer approval.

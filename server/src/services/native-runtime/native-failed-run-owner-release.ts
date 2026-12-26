@@ -8,7 +8,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "
 import { activityLog, environmentLeases, heartbeatRuns, issueRecoveryActions, issues, nativeRunFinalizations, nativeRunResults, workspaceOperations, type Db } from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import { adapterExecutionControls } from "../adapter-execution-control.js";
-import { proveOwnerGone, type LocalOwnerStamp } from "../owner-proof.js";
+import { observeOwnersBeforeLock, proveOwnerGone, type LocalOwnerStamp, type ProcessProbe } from "../owner-proof.js";
 import { logActivity, persistActivity, publishActivity, type ActivityPublication } from "../activity-log.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import { notifyExecutionRunWork } from "../execution-control-notifications.js";
@@ -123,10 +123,29 @@ export async function nextAbandonedNativeOwnerReleaseAt(db: Db): Promise<Date | 
  * space was recorded; each is logged once the release commits. */
 type FallbackUse = { reason: string; source: string };
 
+const failedRunProcessStamp = (run: Run) =>
+  runProcessOwnerStamp(run, "native_failed_run_process", { legacyFallback: true });
+const failedRunControllerStamp = (coordinator: Coordinator): LocalOwnerStamp =>
+  ({ ...nativeControllerOwnerStamp(coordinator, "native_failed_run_controller"), bootId: null });
+
+async function readOwnerStamps(db: Db, release: Release): Promise<LocalOwnerStamp[]> {
+  if (release.kind === "operator_containment") return [];
+  const [row] = await db.select({ run: heartbeatRuns, coordinator: nativeRunFinalizations }).from(nativeRunFinalizations)
+    .innerJoin(heartbeatRuns, and(eq(heartbeatRuns.id, nativeRunFinalizations.runId),
+      eq(heartbeatRuns.companyId, nativeRunFinalizations.companyId)))
+    .where(eq(nativeRunFinalizations.runId, release.runId));
+  if (!row) return [];
+  if (release.kind === "unstarted_resume") return [failedRunProcessStamp(row.run)];
+  const current = currentProcessSpaceHash();
+  if (!isCurrentNativeControllerProcess(row.coordinator)
+    && (current === "unknown" || row.coordinator.controllerHostHash !== current)) return [];
+  return [failedRunProcessStamp(row.run), failedRunControllerStamp(row.coordinator)];
+}
+
 /** True unless the shared prover proves the stamped owner gone. Only a `gone`
  * verdict releases: a live, unprovable or foreign-space owner may be live. */
-async function ownerMayBeLive(stamp: LocalOwnerStamp, source: string, fallbacks: FallbackUse[]): Promise<boolean> {
-  const proof = await proveOwnerGone(stamp);
+async function ownerMayBeLive(stamp: LocalOwnerStamp, source: string, fallbacks: FallbackUse[], probe: ProcessProbe): Promise<boolean> {
+  const proof = await proveOwnerGone(stamp, probe);
   if (proof.verdict !== "gone") return true;
   if (proof.legacyHostFallback) fallbacks.push({ reason: proof.reason, source });
   return false;
@@ -137,27 +156,26 @@ async function ownerMayBeLive(stamp: LocalOwnerStamp, source: string, fallbacks:
  * process answers for itself from its in-memory execution registries; a
  * recorded adapter process (PID and group) is judged by the shared prover.
  */
-async function runProcessMayBeLive(run: Run, now: Date, fallbacks: FallbackUse[]): Promise<boolean> {
+async function runProcessMayBeLive(run: Run, now: Date, fallbacks: FallbackUse[], probe: ProcessProbe): Promise<boolean> {
   if (adapterExecutionControls.has(run.id) || activeNativeExecutionRunIds.has(run.id)) return true;
   if (run.controllerLeaseExpiresAt && run.controllerLeaseExpiresAt > now) return true;
   if (!run.processPid && !run.processGroupId) return false;
-  return ownerMayBeLive(runProcessOwnerStamp(run, "native_failed_run_process", { legacyFallback: true }),
-    "native_failed_run_process", fallbacks);
+  return ownerMayBeLive(failedRunProcessStamp(run), "native_failed_run_process", fallbacks, probe);
 }
 
 /** An expired owner's recorded controller, unless this process is that controller. */
-async function controllerMayBeLive(coordinator: Coordinator, fallbacks: FallbackUse[]): Promise<boolean> {
+async function controllerMayBeLive(coordinator: Coordinator, fallbacks: FallbackUse[], probe: ProcessProbe): Promise<boolean> {
   if (isCurrentNativeControllerProcess(coordinator)) return false;
   // A previous boot of this process can share its PID, but cannot be its controller.
   if (coordinator.controllerPid === process.pid) return false;
   if (!coordinator.controllerPid) return false;
   // Not this boot (checked above), so the prover must not treat its boot id as live.
-  return ownerMayBeLive({ ...nativeControllerOwnerStamp(coordinator, "native_failed_run_controller"), bootId: null },
-    "native_failed_run_controller", fallbacks);
+  return ownerMayBeLive(failedRunControllerStamp(coordinator), "native_failed_run_controller", fallbacks, probe);
 }
 
 async function settleFailedRunOwner(db: Db, release: Release, now: Date): Promise<boolean> {
   const publications: ActivityPublication[] = [];
+  const probe = await observeOwnersBeforeLock(() => readOwnerStamps(db, release));
   const settled = await db.transaction(async transaction => {
     const tx = transaction as unknown as Db;
     const fallbacks: FallbackUse[] = [];
@@ -256,9 +274,9 @@ async function settleFailedRunOwner(db: Db, release: Release, now: Date): Promis
       }
       const [heldElsewhere] = await tx.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
         .where(and(eq(heartbeatRuns.id, run.id), or(unsettledRunEnvironmentLease, pendingNativeStop))).limit(1);
-      if (heldElsewhere || await runProcessMayBeLive(run, now, fallbacks)
-        || await controllerMayBeLive(coordinator, fallbacks)) return false;
-    } else if (await runProcessMayBeLive(run, now, fallbacks)) {
+      if (heldElsewhere || await runProcessMayBeLive(run, now, fallbacks, probe)
+        || await controllerMayBeLive(coordinator, fallbacks, probe)) return false;
+    } else if (await runProcessMayBeLive(run, now, fallbacks, probe)) {
       // The claim never reached the executor, but the run may still own a local process.
       return false;
     }

@@ -7,6 +7,7 @@ import {
   type NoticeMetadataRow,
   type NoticeMetadataSection,
 } from "./notice-format.js";
+import { PROVIDER_UNREACHABLE_NEXT_ACTION } from "../provider-connection-wait.js";
 
 /** The saved version is unchanged by a failed restore; the run names the failed step. */
 export const REMOTE_WORKSPACE_RESTORE_NEXT_ACTION =
@@ -96,6 +97,16 @@ export function buildWorkspaceValidationRecoveryNoticeSeed(): StrandedRecoveryNo
       "CorpForge stopped before launching the local adapter because the issue workspace failed validation. " +
       "Moving it to `blocked` so the workspace link, cwd, or git checkout can be repaired before resuming.",
     title: "Workspace validation failed",
+    tone: "danger",
+  };
+}
+
+export function buildProviderUnreachableRecoveryNoticeSeed(): StrandedRecoveryNoticeSeed {
+  return {
+    title: "AI provider unreachable",
+    body: "CorpForge could not reach the AI provider and has stopped retrying after about 12 hours of attempts. "
+      + `The last run was cut off by a network failure, so the task is not finished. ${PROVIDER_UNREACHABLE_NEXT_ACTION}`,
+    nextAction: PROVIDER_UNREACHABLE_NEXT_ACTION,
     tone: "danger",
   };
 }

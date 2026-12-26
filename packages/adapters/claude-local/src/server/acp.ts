@@ -53,10 +53,16 @@ import {
   classifyThrownErrorClass,
   logSandboxProbeDiagnostic,
 } from "./probe-diagnostics.js";
+import {
+  CLAUDE_BACKGROUND_COMMANDS_NOTE,
+  CLAUDE_BACKGROUND_LAUNCH_ENV,
+  readClaudeBackgroundCommandUpdate,
+  readClaudeDeclaredToolTimeoutMs,
+} from "./background-commands.js";
 import { createWorkspaceRestoreTeardown } from "@corpforge/adapter-utils/workspace-restore-teardown";
 import { buildLocalAdapterTestProbeEnv } from "./probe-env.js";
 import { CLAUDE_HELLO_PROBE_PROMPT } from "./probe-prompt.js";
-import { detectClaudeLoginRequired, extractClaudeRetryNotBefore, isClaudeProviderQuotaError, parseClaudeStreamJson } from "./parse.js";
+import { detectClaudeLoginRequired, extractClaudeRetryNotBefore, isClaudeNetworkError, isClaudeProviderQuotaError, parseClaudeStreamJson } from "./parse.js";
 import { buildClaudeProbePermissionArgs, claudeSandboxPermissionEnv } from "./permissions.js";
 import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "./auth-check.js";
 import { resolveInstalledClaude } from "./claude-executable.js";
@@ -372,6 +378,11 @@ export function classifyClaudeTerminalSessionFailure(
   // a provider signal, including its generic fallback, not a tool permission
   // error inferred from text. Keep it on the existing sign-in recovery path.
   if (failure.category === "access") return { errorCode: "acpx_auth_required" };
+  if (failure.category === "service" || failure.category === "connection") {
+    return isClaudeNetworkError([failure.title, failure.details].filter(Boolean).join("\n"))
+      ? { errorCode: "claude_network_unavailable", errorFamily: "network_unavailable" }
+      : null;
+  }
   // `limit` also includes context, turn, rate and configured budget limits.
   // Only the provider's quota wording qualifies for a quota wait.
   if (failure.category !== "limit") return null;
@@ -393,6 +404,10 @@ function withClaudeAcpDefaults(options: ClaudeAcpExecutorOptions): AcpxEngineExe
     resolveBillingIdentity: resolveClaudeAcpBillingIdentity,
     prepareRemoteManagedHome: prepareClaudeRemoteManagedHome,
     classifyTerminalSessionFailure: classifyClaudeTerminalSessionFailure,
+    launchEnvDefaults: CLAUDE_BACKGROUND_LAUNCH_ENV,
+    turnNote: CLAUDE_BACKGROUND_COMMANDS_NOTE,
+    readBackgroundCommandUpdate: readClaudeBackgroundCommandUpdate,
+    readDeclaredToolTimeoutMs: readClaudeDeclaredToolTimeoutMs,
     ...options,
     adapterType: "claude_local",
     moduleDir,

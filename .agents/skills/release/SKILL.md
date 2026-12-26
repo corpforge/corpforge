@@ -38,7 +38,7 @@ Before proceeding, verify all of the following:
 2. The repo working tree is clean, including untracked files.
 3. There is at least one canary or candidate commit since the last stable tag.
 4. The candidate SHA has passed the verification gate or is about to.
-5. If manifests changed, the CI-owned `pnpm-lock.yaml` refresh is already merged on `master`.
+5. If manifests changed, the candidate commit includes the matching `pnpm-lock.yaml`. No workflow refreshes it after merge.
 6. npm publish rights are available through GitHub trusted publishing, or through local npm auth for emergency/manual use.
 7. If running through CorpForge, you have issue context for status updates and follow-up task creation.
 

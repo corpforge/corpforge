@@ -1,6 +1,7 @@
 import { registerHeldPreparationResumer } from "./interrupted-preparation-hold-settlement.js";
 import { registerCompletedTurnCleanupResumer } from "./native-runtime/completed-turn-cleanup-hold-settlement.js";
 import { endStorageOutageWaitOn, reportStorageOutageWaitsTo, runInOwnStorageScope } from "../storage/storage-unavailable.js";
+import { isProviderConnectionFailure } from "./provider-connection-wait.js";
 import { createStorageWaitNotice } from "./heartbeat/storage-wait-notice.js";
 import { resolveProviderApiPlacement } from "./native-runtime/provider-api-placement.js";
 import { isProcessRunAdmissionClosed } from "./heartbeat/run-admission.js";
@@ -38,7 +39,8 @@ import { promptInjectionPreventionService } from "./prompt-injection-prevention.
 import { createHeartbeatAgentStatus } from "./heartbeat/agent-status.js";
 import { heartbeatExternalProvider, nativeRuntimeHasInstructionFilesystem } from "./heartbeat/external-provider.js";
 import { pendingCaseHandoffForRun, recordCaseHandoffExecutionReleased, recordLegacyCaseHandoffCleanupIntent, recordLegacyCaseHandoffCleanupVerified } from "./heartbeat/case-handoff-lifecycle.js";
-import { recordLegacyPreparationSettlement, recordLegacyProcessSettlement } from "./heartbeat/legacy-process-settlement.js";
+import { recordCancelledLegacyExecutionStop, recordLegacyPreparationSettlement, recordLegacyProcessSettlement } from "./heartbeat/legacy-process-settlement.js";
+import type { LocalProcessLedger } from "@corpforge/adapter-utils/local-process-ledger";
 import { hasStoppedLocalProcessTree, legacyAdapterNeedsLocalProcessSettlement } from "./heartbeat/process-settlement.js";
 import { dotRunnerBroker } from "./dot-runner-broker.js";
 import { withRunExecutionTiming, measureRunPhase, measureWorkspaceSyncPhase, isWorkspaceSyncDetailPhase } from "./execution-preparation-timing.js";
@@ -261,6 +263,7 @@ export {
   boundHeartbeatRunEventPayloadForStorage,
   compactRunLogChunk,
 } from "./heartbeat/run-log.js";
+import { appendMemoryLimitNote } from "./heartbeat/windows-memory-limit.js";
 export { buildCorpforgeTaskMarkdown } from "./heartbeat/task-markdown.js";
 
 import { decisionModelService } from "./decision-models.js";
@@ -1585,7 +1588,7 @@ export function heartbeatService(
         ));
         const agent = source ? await getAgent(source.agentId) : null;
         if (source && agent && agent.companyId === source.companyId) {
-          const retry = await scheduleBoundedRetryForRun(source, agent, effect.reviewParticipant ? {
+          const retry = await scheduleBoundedRetryForRun(source, agent, effect.reviewParticipant && !isProviderConnectionFailure(source) ? {
             retryReason: EXECUTION_REVIEW_PARTICIPANT_RECOVERY_RETRY_REASON,
             wakeReason: EXECUTION_REVIEW_PARTICIPANT_RECOVERY_WAKE_REASON,
           } : undefined);
@@ -1926,6 +1929,7 @@ export function heartbeatService(
     }
 
     let legacyAdapterEntered = false;
+    let legacyAdapterProcesses: LocalProcessLedger | undefined;
     let legacyLocalAdapterEntered = false;
     let legacyPreparationFailedBeforeDispatch = false;
     let persistUsageCaptureFailure: (() => Promise<void>) | undefined;
@@ -3475,6 +3479,7 @@ export function heartbeatService(
         const hasInstructionFilesystem = nativeRuntimeResolution.kind !== "native"
           ? adapter.supportsInstructionsBundle === true
           : nativeRuntimeHasInstructionFilesystem(nativeRuntimeResolution.profile.backend);
+        appendMemoryLimitNote(context, executionTarget);
         const runtimeSelection = await prepareAndSelectHeartbeatRuntime(db, {
           run,
           agent,
@@ -3638,6 +3643,7 @@ export function heartbeatService(
             getRun,
             cancelRunInternal,
             enqueueWakeup,
+            appendRunEvent,
             persistRunProcessMetadata: async (processRunId, meta) => {
               if (!issueId || (executionTarget && executionTarget.kind !== "local")) {
                 return persistRunProcessMetadata(processRunId, meta);
@@ -3664,6 +3670,7 @@ export function heartbeatService(
                 adapterType: adapter.type, executionTargetKind: executionTarget?.kind,
               });
             },
+            onLegacyAdapterFinished: (processes) => { legacyAdapterProcesses = processes; },
             onNativeWorkspaceFinalizeScheduled: () => { nativeWorkspaceFinalizeScheduled = true; },
             onNativeSessionResumeScheduled: () => { nativeSessionResumeScheduled = true; },
             onNativeOwnershipHeld: () => { nativeOwnershipHeld = true; },
@@ -4179,6 +4186,8 @@ export function heartbeatService(
             logger.warn({ err: error, runId: run.id }, "failed to acknowledge Stop after native process settlement");
           });
         }
+        if (latestRun && legacyAdapterProcesses) await recordCancelledLegacyExecutionStop(db, latestRun, legacyAdapterProcesses)
+          .catch(error => logger.warn({ runId: run.id, error }, "Could not record that a cancelled adapter launched no process"));
         await db.transaction(async tx => {
           await notifyDeliveryWork(tx, DELIVERY_QUEUES.resolvedDependencies, JSON.stringify({ companyId: run.companyId }));
           await tx.update(heartbeatRuns).set({

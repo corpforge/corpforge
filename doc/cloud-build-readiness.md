@@ -1,5 +1,8 @@
 # Cloud build readiness
 
+> **Upstream background.** This fork does not have these workflows or a lockfile
+> refresh bot. See [Fork CI](DEVELOPING.md#fork-ci).
+
 The `Cloud readiness` workflow starts a small admission check for each master
 push. Full verification starts only when the exact source has a running master
 Docker or automatic npm release workflow. Superseded pending sources avoid the

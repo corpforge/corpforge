@@ -173,26 +173,56 @@ says why.
 
 ## Dependency Lockfile Policy
 
-GitHub Actions owns every managed pnpm lockfile:
+Commit the updated lockfile in the same pull request as the manifest change. No
+workflow or bot refreshes a lockfile after merge.
 
-- `pnpm-lock.yaml` at the repository root
-- `scripts/typecheck-sandbox-providers/pnpm-lock.yaml`, for the sandbox providers
-- `packages/plugins/sandbox-providers/daytona/pnpm-lock.yaml`
+| Lockfile | Covers | Used by CI |
+| --- | --- | --- |
+| `pnpm-lock.yaml` | the root workspace | `ci.yml`, `e2e.yml`, `e2e-real-cli.yml` and `desktop-release.yml` run `pnpm install --frozen-lockfile` |
+| `desktop/pnpm-lock.yaml` | the desktop app | `desktop-release.yml` runs `pnpm install --ignore-workspace --frozen-lockfile` in `desktop/` |
+| `scripts/typecheck-sandbox-providers/pnpm-lock.yaml` | every sandbox provider except Daytona | no workflow installs it |
+| `packages/plugins/sandbox-providers/daytona/pnpm-lock.yaml` | the Daytona provider | no workflow installs it |
 
-`LOCKFILES` in `.github/scripts/lockfile-trust.mjs` lists them.
+A frozen install fails when the lockfile does not match the manifests. A pull
+request that changes root workspace dependencies without `pnpm-lock.yaml`
+therefore fails CI.
 
-- Do not commit any of them in pull requests. Only the lockfile refresh workflow
-  and verified Dependabot commits may change them.
-- Pull request CI validates dependency resolution when manifests change. A stale
-  lockfile is resolved in place for that run.
-- Pushes to `master` run `.github/workflows/refresh-lockfile.yml`. It regenerates
-  each lockfile with `pnpm install --resolution-only --ignore-scripts --no-frozen-lockfile`
-  and opens one `chore/refresh-lockfile` pull request for all of them. See
-  `doc/RELEASE-AUTOMATION-SETUP.md` for when the bot merges it.
+Local scripts use the two sandbox provider lockfiles:
+`scripts/typecheck-test-programs.mjs` and `scripts/test-sandbox-providers.mjs`
+install both, and `scripts/build-standalone-public-packages.mjs` installs the
+Daytona one. These scripts resolve a stale lockfile in place, so they do not
+fail on it. Commit the updated file anyway.
+
+To update a lockfile, run the command for the manifest that you changed:
+
+```sh
+pnpm install                                                       # root workspace
+pnpm --dir desktop install --ignore-workspace --lockfile-only      # desktop app
+pnpm --dir scripts/typecheck-sandbox-providers install --lockfile-only   # sandbox providers
+pnpm --dir packages/plugins/sandbox-providers/daytona install --ignore-workspace --lockfile-only
+```
+
+Do not commit lockfile changes that no manifest, override, or patch change
+explains.
+
+When the root `pnpm-lock.yaml` changes, also refresh
+`tests/runner-e2e/report-lock.json` and `tests/runner-e2e/report-lock.patch`.
+Otherwise `server/scripts/reporting-lock-policy.test.mjs` fails.
+Commit the lockfile first, then run:
+
+```sh
+node tests/runner-e2e/prepare-report-lock.mjs --refresh \
+  --trusted-lock-sha256 "$(git show HEAD:pnpm-lock.yaml | shasum -a 256 | cut -d ' ' -f 1)"
+```
+
+The command writes both files. The JSON file holds the hash of the patch file, so
+they must match. The command also rewrites the `basis` field in the JSON file with
+upstream wording. Restore the previous `basis` text, then commit the changes to
+both files in the same pull request.
 
 The Pi and Kimi distribution lockfiles under `packages/corpforge-runner/scripts/`
-are not on this list. They hold attested provider pins, so change them by hand
-(see `rules/acpx-profile-identity.mdc`).
+hold attested provider pins, so change them by hand (see
+`rules/acpx-profile-identity.mdc`).
 
 ## Fork CI
 
@@ -968,8 +998,9 @@ Worktree dependency provisioning records its fingerprint only after a successful
 install. Frozen installs with outdated lockfiles or patched-dependency hash
 mismatches retry once without `--frozen-lockfile`; other failures retain their
 exit status. Patch contents are part of the install fingerprint. Generated
-lockfile changes remain local to the worktree; the repository's lockfile bot
-owns committed updates.
+lockfile changes remain local to the worktree until you commit them. Commit them
+with the manifest or patch change that caused them (see
+[Dependency Lockfile Policy](#dependency-lockfile-policy)).
 
 ## Hot-Restart Deploys
 
@@ -1344,6 +1375,9 @@ out-of-checkout source symlinks disable reuse. Cache state lives under the ignor
 `.turbo/local-verify/` directory and is not shared across worktrees or machines.
 Installed package content digests are memoized against file identity, size, mode,
 and nanosecond modification/change times; every check rescans the installation.
+On POSIX platforms, the command ensures embedded PostgreSQL binary permissions (and,
+on Linux, its shared library links) before it takes the first fingerprint, so the
+first database start does not change the installation.
 Generated Vite/cache directories are excluded. The first run after installation
 reads package contents; unchanged repeats avoid reading those bytes again.
 `last-run.json` retains the latest completed execution's status and scope. Failed/interrupted
@@ -1618,10 +1652,11 @@ To add a test directory, add it to the `include` of the package's
 Sandbox providers are outside the root workspace, so the root install has none of
 their SDKs. `scripts/typecheck-sandbox-providers` is a small workspace that lists
 them and holds one lockfile. Its install replaces any standalone `node_modules` in
-those providers. After you change a provider's `package.json`, do not refresh or
-commit that lockfile. `typecheck:test-programs` resolves a stale lockfile in place
-for the run, and the lockfile refresh workflow commits the new one after merge (see
+those providers. After you change a provider's `package.json`, update and
+commit that lockfile in the same pull request (see
 [Dependency Lockfile Policy](#dependency-lockfile-policy)).
+`scripts/typecheck-test-programs.mjs` resolves a stale lockfile in place for the
+run, but no workflow commits the result.
 
 Do not add a lockfile inside a provider.
 `scripts/build-standalone-public-packages.mjs` uses a frozen install when one
@@ -1630,9 +1665,8 @@ release build resolves it in place when it is stale.
 
 Daytona is the one exception: it commits its own lockfile, so the workspace
 leaves it out and the script installs it from that lockfile (`LOCKED_PROVIDERS`).
-The same rule applies to it: do not refresh or commit that lockfile. The script
-resolves a stale one in place for the run, and the lockfile refresh workflow
-commits the new one after merge.
+The same rule applies to it: commit the updated lockfile with the change to
+Daytona's `package.json`.
 
 Dependabot updates the providers through this workspace (see
 `.github/dependabot.yml`), and Daytona through a second entry. Dependabot does
@@ -3014,6 +3048,15 @@ Live getters preserve updated copies and expose acquired reservations even if
 preparation fails. The executor keeps release and environment-cleanup ordering;
 a separate release closure defers cleanup failures without replacing run results.
 See `tests/e2e/instruction-working-copy/README.md` for isolated browser acceptance.
+
+Windows memory limits for local agent runs are in
+`server/src/services/heartbeat/windows-memory-limit.ts`. One PowerShell helper for each server
+puts the process tree of a run in Windows Job Objects and waits for limit events; it does not poll.
+Its source is in `windows-memory-limit-helper.ts`. If the helper cannot start or stops, the run
+continues and records a warning. `CORPFORGE_WINDOWS_MEMORY_LIMIT_MB` changes or disables the limits.
+Processes that another service starts, such as WMI or Task Scheduler, are outside the limit.
+If Windows makes a run use more than one Job Object, each one has its own total limit, so that run
+can exceed the configured total. The limit for one process does not change.
 
 Task assignment Markdown is rendered by `server/src/services/heartbeat/task-markdown.ts`.
 `heartbeat.ts` re-exports it for existing callers. Keep prompt

@@ -93,6 +93,7 @@ export interface AdapterRuntimeServiceReport {
 export type AdapterExecutionErrorFamily =
   | "configuration"
   | "transient_upstream"
+  | "network_unavailable"
   | "provider_quota"
   | "model_refusal"
   | "refresh_token_reused"
@@ -597,6 +598,7 @@ export interface ServerAdapterModule {
    * rather than reading config.corpforgeRuntimeSkills.
    */
   requiresMaterializedRuntimeSkills?: boolean;
+  localProcessesObservable?: boolean;
   /**
    * Optional: describe how this adapter's runtime command should be launched
    * and provisioned in fresh remote environments such as sandboxes.

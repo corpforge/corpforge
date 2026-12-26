@@ -40,7 +40,8 @@ import {
 import { REMOTE_CONTROLLER_LEASE_MS } from "./native-runner-recovery-contract.js";
 import { PROVIDER_ATTEMPT_CREDIT_GENERATION_LIMIT, providerAttemptChargesBudget, providerAttemptWindowStart, readProviderAttemptOutcome } from "./provider-attempt-outcome.js";
 import { readProcessStartedAt } from "../hot-restart.js";
-import { currentProcessProbe, proveOwnerGone, type ProcessProbe } from "../owner-proof.js";
+import { currentProcessProbe, observeOwnersBeforeLock, proveOwnerGone, type ProcessProbe } from "../owner-proof.js";
+import { nativeControllerOwnerStamp } from "./native-owner-stamps.js";
 import { persistActivity } from "../activity-log.js";
 import { OPERATOR_ATTESTED_CONTROLLER_HOST, requestNativeControllerStopConfirmation } from "./native-controller-host-recovery.js";
 import { currentControllerBootId, currentProcessSpaceHash, currentProcessStartedAtMs, processStartsDefinitelyDiffer } from "../controller-process-identity.js";
@@ -387,6 +388,10 @@ export async function currentNativeControllerIdentity(): Promise<NativeControlle
       observed !== null ? new Date(observed) : (Number.isNaN(fallback.getTime()) ? new Date() : fallback),
     hostHash: currentProcessSpaceHash(),
   };
+}
+
+function isNonExecutionLeaseOwner(leaseOwner: string | null): boolean {
+  return Boolean(leaseOwner?.startsWith("native-finalizer:") || leaseOwner?.startsWith("native-cleanup:"));
 }
 
 export function isCurrentNativeControllerProcess(owner: {
@@ -1103,6 +1108,10 @@ export async function claimNativeRestartRecoveries(input: {
     // transitions the run into "failed". Read after the transaction
     // commits, so a rolled-back write never reports a false failure.
     let terminalRunToReport: typeof heartbeatRuns.$inferSelect | null = null;
+    const ownerProbe = await observeOwnersBeforeLock(async () => (await input.db.select().from(nativeRunFinalizations)
+      .where(and(eq(nativeRunFinalizations.runId, candidate.runId), eq(nativeRunFinalizations.companyId, candidate.companyId))))
+      .filter(owner => !isNonExecutionLeaseOwner(owner.leaseOwner))
+      .map(owner => ({ ...nativeControllerOwnerStamp(owner, "native_controller"), bootId: null })));
     const disposition = await input.db.transaction(async (tx) => {
       await tx.execute(
         sql`select set_config('statement_timeout', '15000', true), set_config('lock_timeout', '1000', true)`,
@@ -1310,8 +1319,7 @@ export async function claimNativeRestartRecoveries(input: {
         && Boolean(row.coordinator.leaseOwner && row.coordinator.leaseExpiresAt)
         && !isCurrentNativeControllerProcess(row.coordinator)
         && (controllerHostHash === "unknown" || row.coordinator.controllerHostHash !== controllerHostHash);
-      const nonExecutionOwner = row.coordinator.leaseOwner?.startsWith("native-finalizer:")
-        || row.coordinator.leaseOwner?.startsWith("native-cleanup:");
+      const nonExecutionOwner = isNonExecutionLeaseOwner(row.coordinator.leaseOwner);
       // The recorded controller is this exact process (same boot and PID), so
       // a PID probe can only ever answer "alive" and the wait would never end.
       // This process knows whether it still drives the run: its executor is
@@ -1336,6 +1344,7 @@ export async function claimNativeRestartRecoveries(input: {
         : await evaluateNativeControllerTakeover({
           owner: row.coordinator,
           now,
+          readProcessStartedAt: ownerProbe.readStartedAt,
           requireRecordedProcessSpace: processSpaceUnverified,
           remoteLeaseFenced: Boolean(durableAuthority),
           coordinatedPreviousController:

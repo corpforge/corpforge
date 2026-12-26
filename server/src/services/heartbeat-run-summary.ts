@@ -487,6 +487,7 @@ function decision(
  */
 export function resolveHeartbeatRunResponse(input: {
   resultJson: Record<string, unknown> | null | undefined;
+  cutOffByConnectionFailure?: boolean;
   /** Server-owned conversation finalization, after normal governance checks. */
   conversationTurnFinished?: boolean;
   existingComment?: { id: string; body?: string | null } | null;
@@ -506,6 +507,10 @@ export function resolveHeartbeatRunResponse(input: {
     bounded?: boolean;
   } | null;
 }): ResolvedHeartbeatRunResponse {
+  if (input.cutOffByConnectionFailure) return {
+    text: null,
+    decision: decision("none", { commentAction: "none", reasonCodes: ["run_cut_off_by_connection_failure"] }),
+  };
   const resultJson = record(input.resultJson);
   const continuationSummary = readAcceptedTaskContinuationSummary(resultJson);
   if (continuationSummary) {

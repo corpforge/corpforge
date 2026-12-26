@@ -40,7 +40,7 @@ import {
 } from "@corpforge/adapter-utils/server-utils";
 import { createWorkspaceRestoreTeardown } from "@corpforge/adapter-utils/workspace-restore-teardown";
 import { normalizeCodexModel } from "../index.js";
-import { classifyCodexAuthRefreshFailure, extractCodexRetryNotBefore } from "./parse.js";
+import { classifyCodexAuthRefreshFailure, extractCodexRetryNotBefore, isCodexNetworkError } from "./parse.js";
 import { copyBackCodexAuth } from "./codex-auth-copyback.js";
 import {
   buildCodexHomeRefreshProvision,
@@ -280,10 +280,13 @@ export function classifyCodexTerminalSessionFailure(
     const text = [failure.title, failure.details].filter(Boolean).join("\n");
     return CODEX_PROVIDER_AUTH_RE.test(text) ? { errorCode: "acpx_auth_required" } : null;
   }
-  if (failure.category === "service") {
+  if (failure.category === "service" || failure.category === "connection") {
     const text = [failure.title, failure.details].filter(Boolean).join("\n");
-    return CODEX_MODEL_CAPACITY_RE.test(text)
-      ? { errorCode: "codex_transient_upstream", errorFamily: "transient_upstream" }
+    if (failure.category === "service" && CODEX_MODEL_CAPACITY_RE.test(text)) {
+      return { errorCode: "codex_transient_upstream", errorFamily: "transient_upstream" };
+    }
+    return isCodexNetworkError(text)
+      ? { errorCode: "codex_network_unavailable", errorFamily: "network_unavailable" }
       : null;
   }
   // ACP's `limit` also covers context, turn, rate and configured budget limits.

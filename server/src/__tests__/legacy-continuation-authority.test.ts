@@ -183,7 +183,7 @@ describe("legacy continuation persisted authority", () => {
     await db.update(heartbeatRuns).set({ livenessState: "advanced", resultJson: { summary: "Continuing", toolCallCount: noise === "tool-calls" ? 1000 : 0 } }).where(eq(heartbeatRuns.id, second.id));
     // Enter through the sweep while the task is still in_progress, so the
     // old comment/attachment progress exemption cannot bypass exhaustion.
-    await f.createRecovery().reconcileStrandedAssignedIssues();
+    await f.createRecovery().reconcileStrandedAssignedIssues({ companyId: f.companyId });
     expect(await f.runs()).toHaveLength(3);
     expect((await f.actions()).find(a => a.status === "active")).toMatchObject({ ownerType: "board", attemptCount: 2 });
   });

@@ -22,7 +22,7 @@ function fixture(t) {
     cpSync(path.join(repository, directory), path.join(root, directory), { recursive: true });
   }
   for (const file of ["scripts/local-verify.mjs", "scripts/run-vitest-stable.mjs", "scripts/general-server-shard.mjs",
-    "scripts/test-line-shard.mjs", "scripts/ci-profile/record.mjs", "turbo.json", ".github/ci-task-matrix.json"]) {
+    "scripts/test-line-shard.mjs", "scripts/ci-profile/record.mjs", "packages/db/src/embedded-postgres-native.ts", "turbo.json", ".github/ci-task-matrix.json"]) {
     write(file, readFileSync(path.join(repository, file), "utf8"));
   }
   for (const directory of ["server/src/__tests__", "server/scripts"]) mkdirSync(path.join(root, directory), { recursive: true });
@@ -185,6 +185,35 @@ test("installed dependency code changes invalidate a real passing result", { tim
   assert.equal(changed.status, 1, changed.text);
   assert.match(changed.text, /installed dependency/);
   assert.doesNotMatch(changed.text, /reusing a passing local result/);
+});
+
+test("starting embedded Postgres on a fresh Linux installation keeps the fingerprint stable", { skip: process.platform !== "linux", timeout: 120_000 }, t => {
+  const f = fixture(t);
+  const native = `node_modules/@embedded-postgres/linux-${process.arch}/native`;
+  const library = `${native}/lib`;
+  const binaries = `${native}/bin`;
+  f.write("node_modules/embedded-postgres/package.json", '{"name":"embedded-postgres","version":"1.0.0","type":"module","exports":"./dist/index.js"}');
+  f.write("node_modules/embedded-postgres/dist/index.js", "export default class {}\n");
+  f.write(`${library}/libssl.so.1.1`, "library");
+  f.write(`${binaries}/initdb`, "binary");
+  f.write(`${binaries}/postgres`, "binary");
+  chmodSync(path.join(f.root, binaries, "initdb"), 0o644);
+  chmodSync(path.join(f.root, binaries, "postgres"), 0o644);
+  f.write("ui/src/consumer.test.ts", `import {test,expect} from "vitest"; import {chmodSync,lstatSync,statSync} from "node:fs"; import {prepareEmbeddedPostgresNativeRuntime} from "../../packages/db/src/embedded-postgres-native"; import {value} from "./leaf"; test("embedded Postgres start",async()=>{expect(value).toBe(2);await prepareEmbeddedPostgresNativeRuntime();for(const file of [${JSON.stringify(path.join(f.root, binaries, "initdb"))},${JSON.stringify(path.join(f.root, binaries, "postgres"))}]){const stat=statSync(file);if((stat.mode&0o555)!==0o555)chmodSync(file,stat.mode|0o555);expect(stat.mode&0o555).toBe(0o555);}expect(lstatSync(${JSON.stringify(path.join(f.root, library, "libssl.so.1"))}).isSymbolicLink()).toBe(true);});`);
+  const result = f.run(["--no-cache"]);
+  assert.equal(result.status, 0, result.text);
+  assert.match(result.text, /Test Files\s+1 passed/);
+  assert.doesNotMatch(result.text, /Inputs changed during verification/);
+});
+
+test("a passing test that edits an installed dependency fails verification", { timeout: 120_000 }, t => {
+  const f = fixture(t);
+  f.write("node_modules/example/index.js", "export default 1;\n");
+  f.write("ui/src/consumer.test.ts", `import {test,expect} from "vitest"; import {writeFileSync} from "node:fs"; import {value} from "./leaf"; test("dependency edit",()=>{expect(value).toBe(2);writeFileSync(${JSON.stringify(path.join(f.root, "node_modules/example/index.js"))},"export default 2;");});`);
+  const result = f.run(["--no-cache"]);
+  assert.equal(result.status, 1, result.text);
+  assert.match(result.text, /Test Files\s+1 passed/);
+  assert.match(result.text, /Inputs changed during verification/);
 });
 
 test("repository skill directory links preserve reuse while target edits invalidate it", t => {

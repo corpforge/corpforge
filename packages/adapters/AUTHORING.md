@@ -68,3 +68,42 @@ above) so the opt-in shows up in code review.
 
 For the architecture-level write-up of cross-run persistence, see
 [`docs/guides/board-operator/execution-workspaces-and-runtime-services.md`](../../docs/guides/board-operator/execution-workspaces-and-runtime-services.md#cross-run-persistence-no-remote-git-contract).
+
+## Local process evidence (`localProcessesObservable`)
+
+A pause ends only when CorpForge can prove that a cancelled run stopped. A run
+can be cancelled after `execute()` starts and before a PID is saved. Then
+CorpForge accepts only these proofs:
+
+- **No launch.** `execute()` started no local process and did not reuse one. A
+  launch that the operating system rejected does not count as a launch.
+- **An acknowledged stop.** The adapter returns
+  `executionCancellation.state: "acknowledged"` in `resultJson` after it verified
+  the stop. CorpForge trusts this answer, also when it arrives after the run is
+  already `cancelled`.
+
+If `execute()` launched or reused any local process, there is no "no launch"
+proof. It does not matter how that process ended. A version check, a model list
+or another probe before the provider therefore keeps the pause waiting when the
+run is cancelled at that point, unless the adapter acknowledges the stop.
+
+Rules for an adapter:
+
+- Set `localProcessesObservable: true` on the adapter module only when
+  `execute()` starts every local process with the asynchronous functions of
+  `node:child_process`, in its own asynchronous context. CorpForge does not
+  observe `spawnSync`, `execSync`, `execFileSync`, a native addon, or a launch
+  that another process makes.
+- Do not start a process before the provider if the adapter can avoid it. To
+  find a command, use `ensureAdapterExecutionTargetCommandResolvable`, which
+  launches nothing on a local target.
+- Call `recordReusedLocalProcess` from
+  [`local-process-ledger`](../adapter-utils/src/local-process-ledger.ts) when
+  `execute()` attaches to a process that an earlier run started.
+- Do not launch a process after `execute()` returns. A late launch permanently
+  invalidates the proof, even if it does not call `onSpawn`.
+- Without the flag, an exception from `execute()` is not proof. Return
+  `executionRecovery: { kind: "bootstrap", providerWorkStarted: false }` when no
+  provider work started. CorpForge accepts it only if it observed no launch.
+- A reported provider process (`onSpawn`) always needs its saved PID or an
+  acknowledged stop.

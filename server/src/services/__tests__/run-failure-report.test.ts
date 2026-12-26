@@ -408,6 +408,15 @@ describeEmbeddedPostgres("reportRunFailure", () => {
     expect(mockCaptureRunFailure).toHaveBeenCalledOnce();
   });
 
+  it("keeps a provider connection wait local but reports an unclassified network error", async () => {
+    await seedCompanyAndAgent({ adapterType: "claude_local" });
+    const connection = { error: "API Error: Connection refused (ECONNREFUSED)", errorCode: "claude_network_unavailable" };
+    await reportRunFailure(db, providerQuotaRun({ ...connection, resultJson: { errorFamily: "network_unavailable" } }), { phase: "execute" });
+    expect(mockCaptureRunFailure).not.toHaveBeenCalled();
+    await reportRunFailure(db, providerQuotaRun({ ...connection, errorCode: "adapter_failed", resultJson: {} }), { phase: "execute" });
+    expect(mockCaptureRunFailure).toHaveBeenCalledOnce();
+  });
+
   function codexModelCapacityRun(overrides: Partial<typeof heartbeatRuns.$inferSelect> = {}) {
     return buildRun({
       error: "ACP agent reported a terminal service failure.\nSelected model is at capacity. Please try a different model.",
