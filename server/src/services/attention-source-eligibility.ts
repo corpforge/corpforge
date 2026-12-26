@@ -99,6 +99,37 @@ export function readRunIssueId(contextSnapshot: Record<string, unknown> | null) 
   return typeof issueId === "string" && issueId.length > 0 ? issueId : null;
 }
 
+export function agentErrorFailureRunJoin(agentId: SQL, companyId: SQL) {
+  return sql`left join lateral (
+    select failure.id, failure.issue_id from (
+      select run.id, run.status,
+        substring(coalesce(run.context_snapshot ->> 'issueId', run.context_snapshot ->> 'taskId')
+          from '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') as issue_id
+      from heartbeat_runs run
+      where run.company_id = ${companyId} and run.agent_id = ${agentId}
+        and run.finished_at is not null and run.status in ('succeeded', 'failed', 'timed_out')
+      order by run.finished_at desc, run.created_at desc, run.id desc limit 1
+    ) failure where failure.status <> 'succeeded'
+  ) failure_run on true`;
+}
+
+export function agentErrorAttentionCondition(status: SQL, companyId: SQL) {
+  return sql`${status} = ${ATTENTION_AGENT_ERROR_STATUS} and not exists (
+    select 1 from issues failure_issue
+    where failure_issue.company_id = ${companyId} and failure_issue.id::text = failure_run.issue_id
+      and failure_issue.status in ('done', 'cancelled')
+  )`;
+}
+
+export async function listAttentionAgentErrors(db: Db, companyId: string, agentId?: string) {
+  return await db.execute(sql`
+    select a.id::text as "agentId", failure_run.id::text as "runId", failure_run.issue_id as "issueId"
+    from agents a ${agentErrorFailureRunJoin(sql`a.id`, sql`a.company_id`)}
+    where a.company_id = ${companyId}::uuid ${agentId ? sql`and a.id = ${agentId}::uuid` : sql``}
+      and ${agentErrorAttentionCondition(sql`a.status`, sql`a.company_id`)}
+  `) as unknown as Array<{ agentId: string; runId: string | null; issueId: string | null }>;
+}
+
 type FailedRunProbe = { id: string; agentId: string; issueId: string | null; createdAt: Date };
 
 const FAILED_RUN_PROBE_BATCH_SIZE = 1000;

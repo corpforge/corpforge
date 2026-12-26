@@ -18,7 +18,7 @@ type Db = ReturnType<typeof createDb>;
 function oracle(db: Db, scope: AttentionRetentionScope, cursor?: Cursor, sourceId?: string) {
   const issueIds = scope.issueIds ?? (scope.issueId ? [scope.issueId] : []);
   const kinds = ["decision", "issue_thread_interaction", "recovery_action", "blocker_attention", "review", "failed_run", "budget_alert", "agent_error_alert"]
-    .filter(kind => (!scope.sourceKind || scope.sourceKind === kind) && (!issueIds.length || !["budget_alert", "agent_error_alert"].includes(kind)));
+    .filter(kind => (!scope.sourceKind || scope.sourceKind === kind) && (!issueIds.length || kind !== "budget_alert"));
   if (!kinds.length) return Promise.resolve([]);
   const branches: Record<string, ReturnType<typeof sql>> = {
     decision: sql`select 'decision', d.id::text, d.company_id, d.updated_at, d.origin_issue_id::text from decisions d where d.status = 'open'`,
@@ -185,7 +185,7 @@ function oracle(db: Db, scope: AttentionRetentionScope, cursor?: Cursor, sourceI
       const actual = await listAttentionRetentionCandidates(db as never, scope);
       expect(actual).toEqual(await oracle(db, scope));
       if (scope.issueIds?.length || scope.issueId) {
-        expect(actual.some(row => ["budget_alert", "agent_error_alert"].includes(row.sourceKind))).toBe(false);
+        expect(actual.some(row => row.sourceKind === "budget_alert")).toBe(false);
       }
     }
     expect((await listAttentionRetentionCandidates(db as never, { companyId, issueId: fixture.blocked })).length).toBeGreaterThan(0);

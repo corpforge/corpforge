@@ -19,6 +19,8 @@ import {
   decisions,
   decisionTriage,
   documents,
+  environmentLeases,
+  executionWorkspaces,
   heartbeatRunEvents,
   heartbeatRuns,
   inboxDismissals,
@@ -33,6 +35,7 @@ import {
   joinRequests,
   projects,
   projectWorkspaces,
+  workspaceOperations,
 } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
@@ -40,11 +43,13 @@ import {
 } from "./helpers/embedded-postgres.js";
 import { errorHandler } from "../middleware/index.js";
 import { attentionRoutes } from "../routes/attention.js";
+import type { IssueBlockerAttention } from "@corpforge/shared";
 import { attentionService } from "../services/attention.js";
 import { issueThreadInteractionService } from "../services/issue-thread-interactions.js";
 import { decisionHistoryService } from "../services/decision-history.js";
 import { listAttentionExhaustedRuns } from "../services/attention-exhausted-runs.js";
 import { agentService } from "../services/agents.js";
+import { BLOCKER_ATTENTION_MAX_DEPTH, issueService } from "../services/issues.js";
 import { ROUTABLE_BLOCKED_ROLLOUT_AT } from "../services/routable-blocked.js";
 
 const externalUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ATTENTION_TEST_DATABASE_URL");
@@ -1996,6 +2001,300 @@ describeEmbeddedPostgres("attention service", () => {
       detail: { kind: "blocker", blockingIssue: null, blockedTaskCount: 3 },
     });
     expect(rows[0]?.subject.id).not.toBe(blockedId);
+  });
+
+  const futureMonitor = () => new Date(Date.now() + 60 * 60_000);
+
+  async function blockerRows(companyId: string) {
+    const feed = await attentionService(db).list(companyId, { userId: "board-user" });
+    return feed.items.filter((item) => item.sourceKind === "blocker_attention");
+  }
+
+  async function seedReviewDependency(prefix: string, review: Partial<typeof issues.$inferInsert>) {
+    const { companyId, workerId } = await seedCompany(prefix);
+    const reviewId = await insertIssue({
+      companyId, identifier: `${prefix}-1`, title: "Change in review", status: "in_review", assigneeAgentId: workerId,
+    });
+    await db.update(issues).set(review).where(eq(issues.id, reviewId));
+    const blockedId = await insertIssue({
+      companyId, identifier: `${prefix}-2`, title: "Waits for the review", status: "blocked", assigneeAgentId: workerId,
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: reviewId, relatedIssueId: blockedId, type: "blocks" });
+    return { companyId, reviewId, blockedId };
+  }
+
+  it("does not report a dependent as stopped while its blocker's review has a scheduled monitor", async () => {
+    const { companyId, reviewId, blockedId } = await seedReviewDependency("ARM", { monitorNextCheckAt: futureMonitor() });
+
+    expect(await blockerRows(companyId)).toEqual([]);
+    const listed = await issueService(db).list(companyId, { status: "blocked" });
+    expect(listed.find((issue) => issue.id === blockedId)).toMatchObject({ blockerAttention: { state: "covered", blockingTreeLive: true, stalledBlockerCount: 0 } });
+    const review = await issueService(db).listReviewAttention(companyId, [{ id: reviewId, companyId, status: "in_review" }]);
+    expect(review.get(reviewId)?.state).toBe("covered");
+  });
+
+  it.each<{ kind: string; review: () => Partial<typeof issues.$inferInsert> }>([
+    { kind: "no monitor", review: () => ({ monitorNextCheckAt: null }) },
+    { kind: "an overdue monitor", review: () => ({ monitorNextCheckAt: new Date(Date.now() - 60_000) }) },
+    { kind: "a monitor without an agent to wake", review: () => ({ monitorNextCheckAt: futureMonitor(), assigneeAgentId: null }) },
+  ])("reports a review with $kind as the stopped blocker", async ({ review }) => {
+    const { companyId, reviewId, blockedId } = await seedReviewDependency("ARS", review());
+
+    expect(await blockerRows(companyId)).toEqual([expect.objectContaining({
+      subject: expect.objectContaining({ id: reviewId }),
+      relatedIssue: expect.objectContaining({ id: blockedId }),
+    })]);
+    const attention = await issueService(db).listReviewAttention(companyId, [{ id: reviewId, companyId, status: "in_review" }]);
+    expect(attention.get(reviewId)?.state).toBe("stalled");
+  });
+
+  async function seedUnsavedDoneBlocker(prefix: string, run: Partial<typeof heartbeatRuns.$inferInsert> = {}) {
+    const { companyId, workerId } = await seedCompany(prefix);
+    const [project] = await db.insert(projects).values({ companyId, name: "Workspace project", status: "in_progress" }).returning();
+    const [workspace] = await db.insert(executionWorkspaces).values({
+      companyId, projectId: project!.id, mode: "isolated_workspace", strategyType: "git_worktree",
+      name: "Blocker workspace", status: "active", providerType: "git_worktree",
+    }).returning();
+    const doneId = await insertIssue({ companyId, identifier: `${prefix}-1`, title: "Finished blocker", status: "done" });
+    await db.update(issues).set({ executionWorkspaceId: workspace!.id }).where(eq(issues.id, doneId));
+    const waitingId = await insertIssue({
+      companyId, identifier: `${prefix}-2`, title: "Waits for the files", status: "blocked", assigneeAgentId: workerId,
+    });
+    const [failedRun] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: workerId, status: "failed", contextSnapshot: { issueId: doneId }, finishedAt: new Date(), ...run,
+    }).returning();
+    await db.insert(environmentLeases).values({
+      companyId, heartbeatRunId: failedRun!.id, provider: "daytona", status: "released",
+    });
+    await db.insert(workspaceOperations).values({
+      companyId, executionWorkspaceId: workspace!.id, issueId: doneId, heartbeatRunId: failedRun!.id,
+      phase: "workspace_finalize", status: "failed", startedAt: new Date(Date.now() - 60_000), finishedAt: new Date(),
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: doneId, relatedIssueId: waitingId, type: "blocks" });
+    return { companyId, workerId, doneId, waitingId };
+  }
+
+  it("reports the waiting task, not its done blocker, when the blocker's files were never saved", async () => {
+    const { companyId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFD");
+
+    const rows = await blockerRows(companyId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject: { id: waitingId, identifier: "AFD-2", status: "blocked" },
+      whyNow: "Its blocker AFD-1 is done, but the files from its last run were not saved.",
+      detail: {
+        kind: "blocker",
+        blockingIssue: null,
+        unsavedBlocker: { id: doneId, identifier: "AFD-1", title: "Finished blocker" },
+      },
+    });
+  });
+
+  it("reports the task that waits directly when the unsaved done blocker is deeper in the chain", async () => {
+    const { companyId, workerId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFC");
+    const rootId = await insertIssue({
+      companyId, identifier: "AFC-3", title: "Waits for the middle task", status: "blocked", assigneeAgentId: workerId,
+    });
+    await db.insert(issueRelations).values({ companyId, issueId: waitingId, relatedIssueId: rootId, type: "blocks" });
+
+    const rows = await blockerRows(companyId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject: { id: waitingId },
+      detail: { kind: "blocker", blockedTaskCount: 1, unsavedBlocker: { id: doneId } },
+    });
+  });
+
+  it("does not let a user assignee on the done blocker hide the task that waits for its files", async () => {
+    const { companyId, doneId, waitingId } = await seedUnsavedDoneBlocker("AFU");
+    await db.update(issues).set({ assigneeUserId: "board-user" }).where(eq(issues.id, doneId));
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([waitingId]);
+  });
+
+  it.each<{ kind: string; run: () => Partial<typeof heartbeatRuns.$inferInsert> }>([
+    { kind: "is still running", run: () => ({ status: "running", finishedAt: null }) },
+    { kind: "ended but its executor is alive", run: () => ({ controllerLeaseExpiresAt: new Date(Date.now() + 60_000) }) },
+  ])("reports nothing while the done blocker's run $kind", async ({ run }) => {
+    const { companyId } = await seedUnsavedDoneBlocker("AFL", run());
+
+    expect(await blockerRows(companyId)).toEqual([]);
+  });
+
+  async function seedBlockerChain(prefix: string, statuses: string[]) {
+    const { companyId, workerId } = await seedCompany(prefix);
+    const rows = statuses.map((status, index) => ({
+      id: randomUUID(), companyId, identifier: `${prefix}-${index + 1}`, title: `Step ${index + 1}`, status, assigneeAgentId: workerId,
+    }));
+    await db.insert(issues).values(rows);
+    await db.insert(issueRelations).values(rows.slice(1).map((row, index) => ({
+      companyId, issueId: row.id, relatedIssueId: rows[index]!.id, type: "blocks" as const,
+    })));
+    return { companyId, workerId, ids: rows.map((row) => row.id) };
+  }
+
+  async function blockerAttentionOf(companyId: string, issueId: string) {
+    const listed = await issueService(db).list(companyId, { status: "blocked" });
+    return (listed.find((issue) => issue.id === issueId) as { blockerAttention?: IssueBlockerAttention } | undefined)?.blockerAttention;
+  }
+
+  const chainLengths = [10, BLOCKER_ATTENTION_MAX_DEPTH + 3];
+  const blockedChain = (length: number, end: string) => [...Array.from({ length: length - 1 }, () => "blocked"), end];
+
+  it.each(chainLengths)("reports nothing for a chain of %i tasks whose last task is in progress", async (length) => {
+    const { companyId } = await seedBlockerChain("ACL", blockedChain(length, "in_progress"));
+
+    expect(await blockerRows(companyId)).toEqual([]);
+  });
+
+  it.each(chainLengths)("reports the last task of a stopped chain of %i tasks once", async (length) => {
+    const { companyId, ids } = await seedBlockerChain("ACS", blockedChain(length, "todo"));
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([ids.at(-1)]);
+  });
+
+  it("reports the stopped end of a long chain whose middle tasks are not blocked", async () => {
+    const { companyId, ids } = await seedBlockerChain("ACM", ["blocked", ...Array.from({ length: 11 }, () => "todo")]);
+
+    const rows = await blockerRows(companyId);
+    expect(rows.map((item) => item.subject.id)).toEqual([ids.at(-1)]);
+    expect(rows[0]?.detail).toMatchObject({ kind: "blocker", blockedTaskCount: 11 });
+  });
+
+  it("does not name a stopped task when the end of the chain was not read", async () => {
+    const { companyId, ids } = await seedBlockerChain("ACU", ["blocked", ...Array.from({ length: BLOCKER_ATTENTION_MAX_DEPTH + 1 }, () => "todo")]);
+
+    expect(await blockerRows(companyId)).toEqual([]);
+    expect(await blockerAttentionOf(companyId, ids[0]!)).toMatchObject({
+      state: "none", reason: null, unresolvedBlockerCount: 1, attentionBlockerCount: 0,
+      sampleBlockerIdentifier: null, directBlockerIssueId: null, terminalBlockerIssueId: null, terminalBlocker: null,
+    });
+  });
+
+  it("reports a stopped blocker next to a chain whose end was not read", async () => {
+    const { companyId, workerId, ids } = await seedBlockerChain("ACB", ["blocked", ...Array.from({ length: BLOCKER_ATTENTION_MAX_DEPTH + 1 }, () => "todo")]);
+    const stoppedId = await insertIssue({ companyId, identifier: "ACB-900", title: "Stopped", status: "todo", assigneeAgentId: workerId });
+    await db.insert(issueRelations).values({ companyId, issueId: stoppedId, relatedIssueId: ids[0]!, type: "blocks" });
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([stoppedId]);
+  });
+
+  it("keeps a cycle of more than eight tasks in the inbox", async () => {
+    const { companyId, ids } = await seedBlockerChain("ACY", Array.from({ length: 10 }, () => "blocked"));
+    await db.insert(issueRelations).values({ companyId, issueId: ids[0]!, relatedIssueId: ids.at(-1)!, type: "blocks" });
+
+    expect(new Set((await blockerRows(companyId)).map((item) => item.subject.id))).toEqual(new Set(ids));
+  });
+
+  it("reads densely connected long chains without repeating shared paths", async () => {
+    const { companyId, workerId } = await seedCompany("ACD");
+    const layers = Array.from({ length: 30 }, (_, layer) => Array.from({ length: layer === 0 || layer === 29 ? 1 : 3 }, (_, index) => ({
+      id: randomUUID(), companyId, identifier: `ACD-${layer * 3 + index + 1}`, title: `Layer ${layer}`,
+      status: layer === 0 ? "blocked" : "todo", assigneeAgentId: workerId,
+    })));
+    await db.insert(issues).values(layers.flat());
+    await db.insert(issueRelations).values(layers.slice(1).flatMap((layer, index) => layer.flatMap((blocker) =>
+      layers[index]!.map((waiting) => ({ companyId, issueId: blocker.id, relatedIssueId: waiting.id, type: "blocks" as const })))));
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([layers.at(-1)![0]!.id]);
+  }, 20_000);
+
+  async function seedRetryBlocker(prefix: string, run: Partial<typeof heartbeatRuns.$inferInsert>, agentStatus = "idle") {
+    const { companyId, workerId, ids } = await seedBlockerChain(prefix, ["blocked", "todo"]);
+    await db.update(agents).set({ status: agentStatus }).where(eq(agents.id, workerId));
+    const [retry] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: workerId, status: "scheduled_retry", scheduledRetryReason: "ai_connection_pool_wait",
+      contextSnapshot: { issueId: ids[1] }, ...run,
+    }).returning();
+    await db.update(issues).set({ executionRunId: retry!.id }).where(eq(issues.id, ids[1]!));
+    return { companyId, blockedId: ids[0]!, blockerId: ids[1]! };
+  }
+
+  const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+
+  it.each([["in the future", 180], ["just due", -1]] as const)("treats a blocker whose automatic retry is %s as work in progress", async (_kind, minutes) => {
+    const { companyId, blockedId } = await seedRetryBlocker("ART", { scheduledRetryAt: fromNow(minutes) });
+
+    expect(await blockerRows(companyId)).toEqual([]);
+    expect(await blockerAttentionOf(companyId, blockedId)).toMatchObject({ state: "covered", blockingTreeLive: true });
+  });
+
+  it.each<{ kind: string; run: () => Partial<typeof heartbeatRuns.$inferInsert>; agentStatus?: string }>([
+    { kind: "is long overdue", run: () => ({ scheduledRetryAt: fromNow(-6) }) },
+    { kind: "has no time", run: () => ({ scheduledRetryAt: null }) },
+    { kind: "was cancelled", run: () => ({ status: "cancelled", scheduledRetryAt: fromNow(180) }) },
+    { kind: "belongs to a paused agent", run: () => ({ scheduledRetryAt: fromNow(180) }), agentStatus: "paused" },
+  ])("reports a blocker whose automatic retry $kind", async ({ run, agentStatus }) => {
+    const { companyId, blockerId } = await seedRetryBlocker("ARX", run(), agentStatus);
+
+    expect((await blockerRows(companyId)).map((item) => item.subject.id)).toEqual([blockerId]);
+  });
+
+  async function seedAgentError(prefix: string, taskStatus: string | null) {
+    const { companyId, errorAgentId } = await seedCompany(prefix);
+    const taskId = taskStatus
+      ? await insertIssue({ companyId, identifier: `${prefix}-1`, title: "Task of the failed run", status: taskStatus })
+      : null;
+    const [failedRun] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: errorAgentId, status: "failed", contextSnapshot: taskId ? { issueId: taskId } : {},
+      finishedAt: new Date(Date.now() - 60_000),
+    }).returning();
+    return { companyId, errorAgentId, taskId, runId: failedRun!.id };
+  }
+
+  async function agentErrorRows(companyId: string) {
+    const feed = await attentionService(db).list(companyId, { userId: "board-user" });
+    return feed.items.filter((item) => item.sourceKind === "agent_error_alert");
+  }
+
+  it.each(["done", "cancelled"])("hides an agent error when the task of the failed run is %s", async (status) => {
+    const { companyId, taskId } = await seedAgentError("AEH", status);
+
+    expect(await agentErrorRows(companyId)).toEqual([]);
+    await db.update(issues).set({ status: "todo" }).where(eq(issues.id, taskId!));
+    expect(await agentErrorRows(companyId)).toHaveLength(1);
+  });
+
+  it("links the failed run and its open task from an agent error", async () => {
+    const { companyId, errorAgentId, taskId, runId } = await seedAgentError("AEO", "todo");
+
+    expect(await agentErrorRows(companyId)).toEqual([expect.objectContaining({
+      subject: expect.objectContaining({ id: errorAgentId }),
+      detail: expect.objectContaining({
+        kind: "agent_error",
+        failedRun: { id: runId, issue: { id: taskId, identifier: "AEO-1", title: "Task of the failed run" } },
+      }),
+    })]);
+  });
+
+  it("keeps an agent error whose failed run has no task", async () => {
+    const { companyId, runId } = await seedAgentError("AEN", null);
+
+    expect((await agentErrorRows(companyId))[0]?.detail).toMatchObject({
+      kind: "agent_error", failedRun: { id: runId, issue: null },
+    });
+  });
+
+  it("does not attribute an agent error to a failure that a later successful run cleared", async () => {
+    const { companyId, errorAgentId } = await seedAgentError("AES", "done");
+    await db.insert(heartbeatRuns).values({
+      companyId, agentId: errorAgentId, status: "succeeded", contextSnapshot: {}, finishedAt: new Date(),
+    });
+
+    expect((await agentErrorRows(companyId))[0]?.detail).toMatchObject({ kind: "agent_error", failedRun: null });
+  });
+
+  it("does not name a private task from an agent error to a board user who cannot read it", async () => {
+    const { companyId, taskId } = await seedAgentError("AEP", "todo");
+    await db.update(issues).set({ visibility: "private", privacyRootIssueId: taskId }).where(eq(issues.id, taskId!));
+
+    const feed = await attentionService(db).list(companyId, {
+      userId: "outsider",
+      actor: { type: "board", source: "session", userId: "outsider", companyIds: [companyId], isInstanceAdmin: false },
+    });
+    expect(feed.items.find((item) => item.sourceKind === "agent_error_alert")?.detail).toMatchObject({
+      kind: "agent_error", failedRun: null,
+    });
   });
 
   it("orders terminal blockers by blocked-work weight descending", async () => {

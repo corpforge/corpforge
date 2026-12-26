@@ -1,5 +1,5 @@
 import { isProspectiveBlockedTransition } from "./routable-blocked.js";
-import { recoveryActionAttentionCondition, requiresReviewAttention, terminalBlockerRequiresAttention, ATTENTION_AGENT_ERROR_STATUS } from "./attention-source-eligibility.js";
+import { recoveryActionAttentionCondition, requiresReviewAttention, terminalBlockerRequiresAttention, listAttentionAgentErrors } from "./attention-source-eligibility.js";
 import { attentionIssueCondition } from "./issue-visibility.js";
 import { issueService } from "./issues.js";
 import { parseIssueExecutionState } from "./issue-execution-policy.js";
@@ -220,7 +220,7 @@ export function decisionRetentionService(
     }
     if (input.sourceKind === "agent_error_alert") {
       const [source] = await database.select().from(agents).where(and(eq(agents.companyId, input.companyId), eq(agents.id, input.sourceId))).for("update");
-      if (!source || (!await existingState() && source.status !== ATTENTION_AGENT_ERROR_STATUS)) throw notFound("Attention source not found");
+      if (!source || (!await existingState() && !(await listAttentionAgentErrors(database, input.companyId, source.id)).length)) throw notFound("Attention source not found");
       await decisionRetentionService(database).syncItems(input.companyId, [{
         sourceKind: input.sourceKind, subject: { id: input.sourceId }, activityAt: source.updatedAt.toISOString(),
       }]);

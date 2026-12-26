@@ -2,7 +2,7 @@ import { and, eq, getTableColumns, inArray, isNull, sql, type SQL } from "drizzl
 import { agents, decisionRetention, decisions, heartbeatRuns,
   issueApprovals, issueRecoveryActions, issueThreadInteractions, issues, approvals, type Db } from "@corpforge/db";
 import { evaluateAgentInvokability } from "./agent-invokability.js";
-import { HUMAN_RECOVERY_OWNER_TYPES, ATTENTION_BUDGET_WARNING_PERCENT, ATTENTION_AGENT_ERROR_STATUS, collapsePendingConfirmationsToNewest, listFailedRunsWithNewerRun, loadNewestSettledConfirmationAt, readRunIssueId, requiresReviewAttention, terminalBlockerRequiresAttention } from "./attention-source-eligibility.js";
+import { HUMAN_RECOVERY_OWNER_TYPES, ATTENTION_BUDGET_WARNING_PERCENT, agentErrorAttentionCondition, agentErrorFailureRunJoin, collapsePendingConfirmationsToNewest, listFailedRunsWithNewerRun, loadNewestSettledConfirmationAt, readRunIssueId, requiresReviewAttention, terminalBlockerRequiresAttention } from "./attention-source-eligibility.js";
 import { decisionRetentionService, DEFAULT_DECISION_ARCHIVE_DAYS } from "./decision-retention.js";
 import type { createDeliveryWorkCoordinator } from "./delivery-work-coordinator.js";
 import { DELIVERY_QUEUES } from "./delivery-work-notifications.js";
@@ -69,8 +69,9 @@ const sources: Record<Kind, Source> = {
   budget_alert: { from: sql`budget_incidents b`, id: sql`b.id`, companyId: sql`b.company_id`, activityAt: sql`b.updated_at`,
     issueId: sql`null::text`, where: sql`b.status = 'open' and (b.threshold_type = 'hard' or (b.amount_limit > 0
       and round(b.amount_observed::numeric / b.amount_limit * 10000) / 100 >= ${ATTENTION_BUDGET_WARNING_PERCENT}))` },
-  agent_error_alert: { from: sql`agents a`, id: sql`a.id`, companyId: sql`a.company_id`, activityAt: sql`a.updated_at`,
-    issueId: sql`null::text`, where: sql`a.status = ${ATTENTION_AGENT_ERROR_STATUS}` },
+  agent_error_alert: { from: sql`agents a ${agentErrorFailureRunJoin(sql`a.id`, sql`a.company_id`)}`, id: sql`a.id`,
+    companyId: sql`a.company_id`, activityAt: sql`a.updated_at`, issueId: sql`failure_run.issue_id`,
+    where: agentErrorAttentionCondition(sql`a.status`, sql`a.company_id`) },
 };
 
 const CANDIDATE_PAGE_SIZE = 100;
@@ -87,7 +88,7 @@ export const ATTENTION_RETENTION_KIND_ORDER: readonly Kind[] = [...kinds].sort()
  * every candidate of every kind in every company. */
 function candidateQuery(scope: Scope, cursor: Cursor | undefined, sourceId: string | undefined, issueIds: string[]): SQL | null {
   const selected = ATTENTION_RETENTION_KIND_ORDER.filter(kind => (!scope.sourceKind || scope.sourceKind === kind)
-    && (!issueIds.length || !["budget_alert", "agent_error_alert"].includes(kind))
+    && (!issueIds.length || kind !== "budget_alert")
     && (!cursor || kind >= cursor.sourceKind));
   if (!selected.length) return null;
   if (sourceId !== undefined && !CANONICAL_UUID.test(sourceId)) return null;

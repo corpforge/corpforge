@@ -208,6 +208,11 @@ Execution work is paused because the next move belongs to a reviewer or approver
 
 An external review service can also be a valid review path when the issue keeps an agent assignee and has an active one-shot monitor that will wake that assignee to check the service later.
 
+A dependent of an `in_review` task uses the same review-path rule as the review
+itself. The dependent is not reported as stopped while that review has a valid
+path. A monitor is a valid path only while it can fire: its time is in the future
+and the task has an agent assignee and no user assignee.
+
 For a native completion review addressed to an agent, the server saves the review
 card and a durable reviewer wake in the same transaction. The reviewer can act
 on the child task even when its own parent task waits for that child. The child
@@ -255,6 +260,11 @@ expires. The next run that reuses that worktree still verifies its branch before
 it starts.
 A run that used a remote environment, or a workspace with remote storage, keeps
 the wait until its files are saved.
+
+The inbox never reports a done blocker as the stopped task. While the blocker's
+last run can still save its files, there is no inbox item. When that run can no
+longer save them, the inbox reports the task that waits directly for the blocker
+and names the blocker in the item data.
 
 Daytona file export can preserve an already captured workspace archive when the
 guarded download copy runs out of sandbox capacity. It removes partial copies,
@@ -2041,6 +2051,15 @@ A healthy `blocked` issue has an explicit waiting path:
 A blocker chain is covered only when its unresolved leaf is live or explicitly waiting. An intermediate `blocked` issue does not make the chain healthy by itself.
 
 A `blocked` issue is stalled when the unresolved blocker leaf has no active run, queued wake, typed participant, pending interaction or approval, user owner, external owner/action, or recovery action. In that case the parent should show the first stalled leaf instead of presenting the dependency as calmly covered.
+
+A task with an automatic retry (`scheduled_retry`) is live while that retry can
+start by itself: it has a time, its agent can be invoked, and the time is not more
+than five minutes in the past. After that margin the task is reported as stopped.
+
+The blocker walk is bounded. If it does not reach the end of a chain and finds no
+stopped task, the result is unknown: `blockerAttention.state` is `none`, no
+blocker is named, and the inbox shows no item. Unknown is not stopped. A blocked
+task that is nearer to a stopped leaf still reports that leaf.
 
 ## 9. Crash and Restart Recovery
 

@@ -1,4 +1,4 @@
-import { recoveryActionAttentionCondition, ATTENTION_BUDGET_WARNING_PERCENT, ATTENTION_AGENT_ERROR_STATUS, collapsePendingConfirmationsToNewest, loadNewestSettledConfirmationAt, readRunIssueId, listFailedRunsWithNewerRun, requiresReviewAttention, terminalBlockerRequiresAttention } from "./attention-source-eligibility.js";
+import { recoveryActionAttentionCondition, ATTENTION_BUDGET_WARNING_PERCENT, listAttentionAgentErrors, collapsePendingConfirmationsToNewest, loadNewestSettledConfirmationAt, readRunIssueId, listFailedRunsWithNewerRun, requiresReviewAttention, terminalBlockerRequiresAttention } from "./attention-source-eligibility.js";
 import { approvalExecutionIssueCondition, firstApprovalIssueId } from "./approval-visibility.js";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
@@ -1494,6 +1494,7 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
           sampleBlockerIdentifier?: string | null;
           blockingTreeLive?: boolean;
           terminalBlockerIssueId?: string | null;
+          unsavedBlockerIssueId?: string | null;
         } | null;
         unblockDescriptor?: { owner: { userId: string } | { agentId: string } | "board"; action: string } | null;
         blockedTransitionAt?: Date | null;
@@ -1504,7 +1505,10 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
         .filter((issueId): issueId is string => Boolean(issueId));
       const [blockedIssueSummaries, terminalBlockerSummaries, blockerImageMap, blockingIssues] = await Promise.all([
         issueSummaryMap(db, companyId, blockedIssues.map((issue) => issue.id), readCondition),
-        issueSummaryMap(db, companyId, terminalBlockerIssueIds, readCondition),
+        issueSummaryMap(db, companyId, [
+          ...terminalBlockerIssueIds,
+          ...typedBlockedIssues.map((issue) => issue.blockerAttention?.unsavedBlockerIssueId),
+        ], readCondition),
         loadImages(
           db,
           companyId,
@@ -1518,6 +1522,7 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
         issueSummary: IssueSummaryRow | null;
         terminalSummary: IssueSummaryRow | IssueSubjectRow;
         state: "stalled" | "needs_attention";
+        unsavedBlockerIssueId: string | null;
       }>();
 
       for (const issue of typedBlockedIssues) {
@@ -1566,6 +1571,7 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             issueSummary,
             terminalSummary,
             state: blockerAttention.state,
+            unsavedBlockerIssueId: blockerAttention.unsavedBlockerIssueId ?? null,
           });
         }
       }
@@ -1575,11 +1581,16 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
         const blockedTaskCount = blockedWorkCounts.get(terminalIssueId) ?? 0;
         const taskLabel = blockedTaskCount === 1 ? "task" : "tasks";
         const dedupKey = `blocker:${terminalIssueId}`;
+        const unsavedSummary = candidate.unsavedBlockerIssueId
+          ? terminalBlockerSummaries.get(candidate.unsavedBlockerIssueId) ?? null
+          : null;
         add(createItem({
           companyId,
           sourceKind: "blocker_attention",
           subject: issueSubject(prefix, candidate.terminalSummary),
-          whyNow: candidate.state === "needs_attention"
+          whyNow: candidate.unsavedBlockerIssueId
+            ? `Its blocker ${unsavedSummary?.identifier ? `${unsavedSummary.identifier} ` : ""}is done, but the files from its last run were not saved.`
+            : candidate.state === "needs_attention"
             ? `Blocks ${blockedTaskCount} ${taskLabel} and needs human attention.`
             : `Blocks ${blockedTaskCount} ${taskLabel}; choose the next owner or action.`,
           decisionVerbs: decisionVerbs(
@@ -1601,6 +1612,13 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             kind: "blocker",
             blockingIssue: null,
             blockedTaskCount,
+            unsavedBlocker: candidate.unsavedBlockerIssueId
+              ? {
+                  id: unsavedSummary?.id ?? null,
+                  identifier: unsavedSummary?.identifier ?? null,
+                  title: unsavedSummary?.title ?? null,
+                }
+              : null,
             images: issueImages(blockerImageMap, terminalIssueId),
           },
         }));
@@ -1827,7 +1845,10 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
         }));
       }
 
-      const erroredAgents = await db
+      const agentErrors = new Map((await listAttentionAgentErrors(db, companyId)).map((row) => [row.agentId, row]));
+      const failureIssueMap = await issueSummaryMap(db, companyId,
+        [...agentErrors.values()].map((row) => row.issueId), readCondition);
+      const erroredAgents = agentErrors.size === 0 ? [] : await db
         .select({
           id: agents.id,
           companyId: agents.companyId,
@@ -1839,10 +1860,12 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
           updatedAt: agents.updatedAt,
         })
         .from(agents)
-        .where(and(eq(agents.companyId, companyId), eq(agents.status, ATTENTION_AGENT_ERROR_STATUS)))
+        .where(and(eq(agents.companyId, companyId), inArray(agents.id, [...agentErrors.keys()])))
         .orderBy(desc(agents.updatedAt), desc(agents.id));
 
       for (const agent of erroredAgents) {
+        const failure = agentErrors.get(agent.id);
+        const failureIssue = failure?.issueId ? failureIssueMap.get(failure.issueId) ?? null : null;
         const dedupKey = `agent_error:${agent.id}`;
         add(createItem({
           companyId,
@@ -1863,8 +1886,8 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             { id: "dismiss", label: "Dismiss", description: "Dismiss this alert." },
           ),
           inlineResolvable: true,
-          entryRule: "agents.status = 'error'",
-          exitRule: "Agent leaves error status or the row is dismissed.",
+          entryRule: "agents.status = 'error' and the task of the failed run, if any, is open",
+          exitRule: "Agent leaves error status, the task of the failed run closes, or the row is dismissed.",
           dedupKey,
           severity: "high",
           activityAt: toIso(agent.updatedAt),
@@ -1875,6 +1898,14 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             kind: "agent_error",
             agentName: agent.name,
             failureReasonExcerpt: excerpt(agent.errorReason),
+            failedRun: failure?.runId && (!failure.issueId || failureIssue)
+              ? {
+                  id: failure.runId,
+                  issue: failureIssue
+                    ? { id: failureIssue.id, identifier: failureIssue.identifier, title: failureIssue.title }
+                    : null,
+                }
+              : null,
             images: [],
           },
         }));
