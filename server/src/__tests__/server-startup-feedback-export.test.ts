@@ -678,7 +678,8 @@ vi.mock("../auth/better-auth.js", () => ({
   resolveBetterAuthSessionFromHeaders: vi.fn(async () => null),
 }));
 
-import { startServer } from "../index.ts";
+import { startServer, type StartedServer } from "../index.ts";
+import type { ServerShutdownCause } from "../services/server-shutdown-cause.js";
 import { reconcileSafeNativeReplacements } from "../services/native-runtime/native-safe-replacement.js";
 import { EXECUTION_RECONCILIATION_INTERVAL_MS } from "../services/execution-control-deadline.js";
 
@@ -1724,16 +1725,17 @@ describe("startServer feedback export wiring", () => {
     } finally { release(); await starting; timer.mockRestore(); }
   });
 
-  it.each([
+  it.each<{ given: Parameters<StartedServer["shutdown"]>; cause: ServerShutdownCause }>([
     { given: ["SIGTERM", "requested"], cause: "requested" },
     { given: ["SIGTERM", "host_lost"], cause: "host_lost" },
     { given: ["SIGTERM"], cause: "signal" },
     { given: [], cause: "signal" },
-  ] as const)("drains running work with the shutdown cause $cause for $given", async ({ given, cause }) => {
+  ])("drains running work with the shutdown cause $cause for $given", async ({ given, cause }) => {
     loadConfigMock.mockReturnValue(buildTestConfig({ heartbeatSchedulerEnabled: true }));
     const drain = vi.fn(async () => undefined);
-    heartbeatServiceFactoryMock.mockReturnValueOnce({ ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
-      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) });
+    const heartbeat = { ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
+      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) };
+    heartbeatServiceFactoryMock.mockReturnValueOnce(heartbeat);
     const interval = vi.spyOn(globalThis, "setInterval").mockImplementation(() => 1 as unknown as ReturnType<typeof setInterval>);
     try {
       const server = await startServer();
@@ -1749,8 +1751,9 @@ describe("startServer feedback export wiring", () => {
     loadConfigMock.mockReturnValue(buildTestConfig({ heartbeatSchedulerEnabled: true, databaseMode: "embedded-postgres",
       databaseUrl: undefined }));
     const drain = vi.fn(async () => undefined);
-    heartbeatServiceFactoryMock.mockReturnValueOnce({ ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
-      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) });
+    const heartbeat = { ...heartbeatServiceMock, drainRunningRunsForShutdown: drain,
+      prepareHotRestartShutdown: vi.fn(async () => ({ skipDrain: false })) };
+    heartbeatServiceFactoryMock.mockReturnValueOnce(heartbeat);
     const interval = vi.spyOn(globalThis, "setInterval").mockImplementation(() => 1 as unknown as ReturnType<typeof setInterval>);
     const kill = vi.spyOn(process, "kill").mockReturnValue(true);
     try {
