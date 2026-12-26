@@ -778,6 +778,20 @@ Future issue, comment, and document writes sync references automatically without
 
 This mode is ideal for local development and one-command installs.
 
+### Recovery of the embedded database
+
+If embedded PostgreSQL stops unexpectedly, the server starts it again on the same port.
+
+- **Memory shortage:** the server retries without a limit. The wait grows from 1 second to 60 seconds. A memory exit code of PostgreSQL decides first. Otherwise, the last log line that explains the stop decides. Lines about a client or a query do not count.
+- **Other causes**, such as damaged data: the server stops after three attempts. A restart that lasts less than one minute counts as a failed attempt.
+- **Unclear cause**, such as `spawn UNKNOWN`: the server uses the cause of the previous failure.
+- The server never starts a second PostgreSQL while `postmaster.pid` names a live process.
+- The server starts PostgreSQL with `lc_messages=C`, because it reads the log. This setting overrides `postgresql.conf`.
+
+If only the server dies, Windows stops PostgreSQL with it, and the next server starts its own. On other systems, PostgreSQL can stay alive. The next server reuses it and does not supervise it.
+
+A server that holds running work does not wait for hours. If its controller instance lease cannot be renewed for 60 seconds, it exits, and the next server start recovers the runs (see "controller instance lease" in `doc/execution-semantics.md`). CorpForge Desktop starts that server again. Without the desktop app, use a process supervisor.
+
 Docker note: the Docker quickstart image also uses embedded PostgreSQL by default. Persist `/corpforge` to keep DB state across container restarts (see `doc/DOCKER.md`).
 
 ## 2. Local PostgreSQL (Docker)
