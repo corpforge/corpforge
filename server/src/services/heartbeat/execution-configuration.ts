@@ -16,8 +16,8 @@ import { createAgentIdentityRedactor } from "../agent-identity-redaction.js";
 import { agentIdentityService, supportsManagedAgentIdentity } from "../agent-identity.js";
 import { readAiConnectionConfigurationFailure, readAiCredentialAccessFailure } from "../ai-connection-configuration-failure.js";
 import { AI_AUTH_ENV_KEYS, isAiConnectionBusy, prepareManagedAiRuntime, stripAiAuthBindings } from "../ai-connection-runtime.js";
-import { managedProviderAccount, resolveProviderAccount, taskProviderConfig } from "../provider-account.js";
-import { configuredProviderModel, PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity } from "../provider-limit-identity.js";
+import { managedProviderAccount, resolveProviderAccount, resolveProviderModel, taskProviderConfig } from "../provider-account.js";
+import { PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity } from "../provider-limit-identity.js";
 import { managedAiSessionIdentityCompatible } from "../ai-connection-session.js";
 import type { companySkillService } from "../company-skills.js";
 import { connectionIntentService } from "../connection-intents.js";
@@ -252,12 +252,12 @@ export async function prepareHeartbeatExecutionConfiguration(db: Db, input: Hear
     await db.update(heartbeatRuns).set({ contextSnapshot: sql`coalesce(${heartbeatRuns.contextSnapshot}, '{}'::jsonb) || ${JSON.stringify({ aiConnection: context.aiConnection, ...(context.aiRouterTaskKey ? { aiRouterTaskKey: context.aiRouterTaskKey } : {}), ...(context.aiRouterSelection ? { aiRouterSelection: context.aiRouterSelection } : {}) })}::jsonb` }).where(eq(heartbeatRuns.id, run.id));
   }
   if (!persistedNativeExecutionInput) {
-    const providerConfig = taskProviderConfig(agent, sourceWorkspaceConfig);
+    const provider = { agent: { ...agent, adapterConfig: taskProviderConfig(agent, sourceWorkspaceConfig) },
+      environmentId: selectedEnvironmentId, scopedEnv: [taskProjectContext?.env, routineEnvContext.env] };
     const account = managedAiRuntime?.attribution.grantId
       ? managedProviderAccount(agent.companyId, managedAiRuntime.attribution.grantId)
-      : await resolveProviderAccount(db, { agent: { ...agent, adapterConfig: providerConfig }, responsibleUserId,
-        environmentId: selectedEnvironmentId, scopedEnv: [taskProjectContext?.env, routineEnvContext.env] });
-    const identity = providerLimitIdentity(account?.key, configuredProviderModel(providerConfig));
+      : await resolveProviderAccount(db, { ...provider, responsibleUserId });
+    const identity = providerLimitIdentity(account?.key, await resolveProviderModel(db, provider));
     if (identity) context[PROVIDER_LIMIT_IDENTITY_KEY] = identity;
     else delete context[PROVIDER_LIMIT_IDENTITY_KEY];
   }

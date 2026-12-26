@@ -92,10 +92,8 @@ export async function agentProviderLimitCooldown(db: Db, input: {
     const observed = row.observedAt.getTime();
     const relevant = (key: string | null) => key !== null && (key === limitedKey || key === currentKey);
     // The provider accepted work after this point, so its allowance was restored.
-    if (successes.some(success => {
-      const key = providerLimitIdentityKey(readProviderLimitIdentity(success.identity));
-      return success.at.getTime() >= observed && (key === null || limitedKey === null || relevant(key));
-    })) continue;
+    if (successes.some(success => success.at.getTime() >= observed
+      && (limitedKey === null || relevant(providerLimitIdentityKey(readProviderLimitIdentity(success.identity)))))) continue;
     if (limitedKey && Object.entries(usageConfirmedAt).some(([key, at]) => relevant(key) && at >= observed)) continue;
     let recorded = limitEvidence(readProviderFailure(row.providerFailure), row.observedAt, row.id);
     if (recorded === null && PROVIDER_LIMIT_ERROR_CODES.includes(row.errorCode ?? "")) {

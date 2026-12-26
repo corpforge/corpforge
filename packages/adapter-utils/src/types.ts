@@ -518,8 +518,20 @@ export interface AcpTargetDescriptor {
   };
 }
 
+export interface AdapterProviderModelInput {
+  config: Record<string, unknown>;
+  env: Record<string, string | null>;
+  inheritedEnv: Record<string, string | undefined>;
+}
+
+export interface AdapterProviderModel {
+  envKeys: readonly string[];
+  resolve(input: AdapterProviderModelInput): string | null;
+}
+
 export interface ServerAdapterModule {
   type: string;
+  providerModel?: AdapterProviderModel;
   execute(ctx: AdapterExecutionContext): Promise<AdapterExecutionResult>;
   testEnvironment(ctx: AdapterEnvironmentTestContext): Promise<AdapterEnvironmentTestResult>;
   acp?: AcpTargetDescriptor;

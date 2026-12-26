@@ -3,10 +3,11 @@
 import { act, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot, type Root } from "react-dom/client";
-import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type Issue } from "@corpforge/shared";
+import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type Issue, type TaskInterruptionPresentation } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/api-error";
-import { IssueMonitorBanner, IssueMonitorComposerStrip } from "./IssueMonitorBanner";
+import * as monitorSurfaces from "./IssueMonitorBanner";
+import { IssueMonitorBanner, IssueMonitorComposerStrip, hasVisibleMonitorSurface } from "./IssueMonitorBanner";
 
 const issuesApi = vi.hoisted(() => ({ checkProviderLimitNow: vi.fn() }));
 const agentsApi = vi.hoisted(() => ({ providerLimit: vi.fn(), checkProviderLimitNow: vi.fn() }));
@@ -39,11 +40,16 @@ const limitWaits = {
   } as unknown as Issue,
 };
 
+const resumedIssue = { id: "issue-1", status: "in_progress", scheduledRetry: null, executionState: null } as unknown as Issue;
+const interruption: TaskInterruptionPresentation = { intentId: null, responsibility: "system", state: "retry_scheduled", nextRetryAt: RESET_AT,
+  canRetry: true, userAction: null, sourceRunIds: ["run-1"], observedRunId: "run-1" };
+
 let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  client.clear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -54,8 +60,9 @@ afterEach(() => {
   container.remove();
 });
 
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 async function render(node: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
   });
@@ -117,6 +124,59 @@ describe("task waiting for the provider usage limit", () => {
     await act(async () => { fail(new Error("offline")); });
     await settled(() => expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy());
     expect(button("Check usage limit")?.disabled).toBe(false);
+  });
+
+  it.each(Object.entries(limitWaits))("keeps the result visible after a %s ends", async (_name, issue) => {
+    const message = "Usage is available. CorpForge resumed 1 task that waited for this account.";
+    issuesApi.checkProviderLimitNow.mockResolvedValue({ outcome: "usage_available", message, resumed: 1, keptWaiting: 0 });
+    await render(<IssueMonitorBanner issue={issue} />);
+    await click("Check usage limit");
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe(message));
+    await render(<IssueMonitorBanner issue={resumedIssue} hasActiveRun />);
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(message);
+    expect(container.textContent).not.toContain("Waiting for the provider usage limit");
+    expect(container.querySelector("button")).toBeNull();
+  });
+
+  it("shows a result that arrives after the wait ended", async () => {
+    let finish!: (result: unknown) => void;
+    issuesApi.checkProviderLimitNow.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    await render(<IssueMonitorBanner issue={limitWaits["scheduled retry"]} />);
+    await click("Check usage limit");
+    await render(<IssueMonitorBanner issue={resumedIssue} hasActiveRun />);
+    expect(container.textContent).toBe("");
+    await act(async () => { finish({ outcome: "usage_available", message: "Usage is available.", resumed: 1, keptWaiting: 0 }); });
+    await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe("Usage is available."));
+  });
+
+  it.each(Object.entries(limitWaits))("shows one notice for a %s", async (_name, issue) => {
+    await render(<><IssueMonitorBanner issue={issue} /><IssueMonitorComposerStrip issue={issue} /></>);
+    expect(container.textContent!.split("Waiting for the provider usage limit")).toHaveLength(2);
+    expect(hasVisibleMonitorSurface(issue)).toBe(false);
+  });
+
+  it.each(Object.entries(limitWaits))("replaces the task's own retry notice for a %s", (_name, issue) => {
+    expect(monitorSurfaces.providerLimitBannerReplacesInterruption({ ...issue, interruption }, false)).toBe(true);
+  });
+
+  it("keeps the task's own notice for other waits and other controls", () => {
+    const replaces = (issue: Issue, overrides: Partial<TaskInterruptionPresentation> = {}, hasActiveRun = false) =>
+      monitorSurfaces.providerLimitBannerReplacesInterruption({ ...issue, interruption: { ...interruption, ...overrides } }, hasActiveRun);
+    const limit = limitWaits["scheduled retry"];
+    expect(replaces(scheduledRetry({ scheduledRetryReason: "transient_failure", waitKind: null }))).toBe(false);
+    expect(replaces(scheduledRetry({ waitKind: "activity_hours" }))).toBe(false);
+    expect(replaces(resumedIssue)).toBe(false);
+    expect(replaces(limit, { responsibility: "user", state: "waiting_for_user", userAction: "budget" })).toBe(false);
+    expect(replaces(limit, { recoveryStep: "saving_previous_files" })).toBe(false);
+    expect(replaces(limitWaits["quota monitor"], {}, true)).toBe(false);
+  });
+
+  it("keeps Retry for a blocked native task that CorpForge does not resume at the reset", () => {
+    const hold = limitWaits["blocked native task"];
+    for (const evidence of [{}, { providerLimitResetAt: RESET_AT, providerLimitResume: { state: "not_retried" } }]) {
+      const issue = { ...hold, interruption, activeRecoveryAction: { ...hold.activeRecoveryAction!, evidence } } as Issue;
+      expect(monitorSurfaces.providerLimitBannerReplacesInterruption(issue, false)).toBe(false);
+    }
   });
 
   it("keeps monitor cancellation for a quota monitor only", async () => {

@@ -1801,7 +1801,7 @@ async function startServerWithDatabaseTeardown(
     if (config.heartbeatSchedulerEnabled) await heartbeat.registerProviderLimitResumeWork(deliveryWork,
       () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped,
       () => budgetResumeDelivery.prepareChatRetry).ready;
-    if (config.heartbeatSchedulerEnabled) {
+    if (config.heartbeatSchedulerEnabled && !isWarmStandby()) {
       await timeStartupRecovery("provider_limit_waits", () => heartbeat.resumeConfirmedProviderLimitWaits(budgetResumeDelivery.prepareChatRetry))
         .catch(err => logger.error({ err }, "startup provider limit recovery failed"));
     }

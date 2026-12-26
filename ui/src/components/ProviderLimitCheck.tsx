@@ -34,16 +34,6 @@ export function ProviderLimitCheckMessage({ check }: { check: ProviderLimitCheck
   return check.data ? <p role="status">{check.data.message}</p> : null;
 }
 
-export function ProviderLimitCheckAction({ issueId }: { issueId: string }) {
-  const check = useProviderLimitCheck({ kind: "issue", issueId });
-  return (
-    <div className="flex flex-col items-start gap-2 text-xs">
-      <ProviderLimitCheckButton check={check} />
-      <ProviderLimitCheckMessage check={check} />
-    </div>
-  );
-}
-
 export function AgentProviderLimitBanner({ agentId, companyId }: { agentId: string; companyId: string }) {
   const { data: wait, error, isFetching, refetch } = useQuery({
     queryKey: [...queryKeys.heartbeats(companyId, agentId), "provider-limit"],

@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { resolveDecisionSigningSecret } from "./decision-signing.js";
 
 export const PROVIDER_LIMIT_IDENTITY_KEY = "providerLimitIdentity";
-const DEFAULT_MODEL = "default";
+export const DEFAULT_MODEL = "default";
 const MODEL_ARGUMENT_RE = /^(?:-m|-p|--model|--profile)(?:=|$)|\bmodel(?:_provider)?\s*=/;
 
 export type ProviderLimitIdentity = { account: string; model: string };

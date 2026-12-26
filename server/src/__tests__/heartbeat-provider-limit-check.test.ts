@@ -3,12 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
 import { agentRuntimeState, agents, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issues, projects } from "@corpforge/db";
 import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME } from "@corpforge/shared";
-import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
+import { findActiveServerAdapter, registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { agentService } from "../services/agents.js";
+import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
@@ -24,12 +25,16 @@ describePostgres("provider usage limit check", () => {
   let db: ReturnType<typeof createDb>;
   let heartbeat: ReturnType<typeof heartbeatService>;
   const adapterType = "codex_local";
+  const modelVariables = { claude_local: "ANTHROPIC_MODEL", gemini_local: "GEMINI_MODEL", kimi_local: "KIMI_MODEL_NAME" } as const;
+  type AdapterType = typeof adapterType | keyof typeof modelVariables;
+  const adapterTypes: AdapterType[] = [adapterType, "claude_local", "gemini_local", "kimi_local"];
   const dispatched = new Set<string>();
   type Setup = { model: string | null; key: string | null };
   const probe = { checks: available, calls: 0, models: [] as Array<string | null>, before: async () => {}, limited: (_setup: Setup) => false };
   const provider = { resetAt: null as Date | null };
   const setupOf = (config: Record<string, unknown>): Setup => ({
-    model: typeof config.model === "string" ? config.model : null,
+    model: typeof config.model === "string" ? config.model
+      : Object.values(modelVariables).map(name => (config.env as Record<string, unknown> | undefined)?.[name]).find((value): value is string => typeof value === "string") ?? null,
     key: String((config.env as Record<string, unknown> | undefined)?.OPENAI_API_KEY ?? "") || null,
   });
   const contexts: Array<Record<string, unknown>> = [];
@@ -42,8 +47,8 @@ describePostgres("provider usage limit check", () => {
     home = await mkdtemp(path.join(tmpdir(), "corpforge-provider-check-"));
     process.env.CORPFORGE_HOME = home;
     heartbeat = heartbeatService(db);
-    registerServerAdapter({
-      type: adapterType, supportsLocalAgentJwt: false,
+    for (const type of adapterTypes) registerServerAdapter({
+      ...findActiveServerAdapter(type)!, type, supportsLocalAgentJwt: false,
       execute: async input => {
         contexts.push(input.context);
         if (provider.resetAt) {
@@ -60,7 +65,7 @@ describePostgres("provider usage limit check", () => {
         probe.models.push(setup.model);
         await probe.before();
         const checks = probe.limited(setup) ? limited : probe.checks;
-        return { adapterType, testedAt: new Date().toISOString(), checks,
+        return { adapterType: type, testedAt: new Date().toISOString(), checks,
           status: checks.some(check => check.level === "error") ? "fail" : checks.some(check => check.level === "warn") ? "warn" : "pass" };
       },
     });
@@ -77,7 +82,7 @@ describePostgres("provider usage limit check", () => {
 
   afterAll(async () => {
     await heartbeat?.drainActiveRunExecutions();
-    unregisterServerAdapter(adapterType);
+    for (const type of adapterTypes) unregisterServerAdapter(type);
     await db?.$client.end({ timeout: 0 });
     await temporary?.cleanup();
     if (oldHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = oldHome;
@@ -101,9 +106,9 @@ describePostgres("provider usage limit check", () => {
       executionRecovery: { kind: "bootstrap", providerWorkStarted: false } },
   });
 
-  async function seedAgent(company: Company, adapterConfig: Record<string, unknown> = {}, issue: Partial<typeof issues.$inferInsert> = {}) {
+  async function seedAgent(company: Company, adapterConfig: Record<string, unknown> = {}, issue: Partial<typeof issues.$inferInsert> = {}, type: AdapterType = adapterType) {
     const agentId = randomUUID(), issueId = randomUUID();
-    await db.insert(agents).values({ id: agentId, companyId: company.companyId, name: `Agent ${agentId.slice(0, 6)}`, adapterType, status: "idle", adapterConfig });
+    await db.insert(agents).values({ id: agentId, companyId: company.companyId, name: `Agent ${agentId.slice(0, 6)}`, adapterType: type, status: "idle", adapterConfig });
     await db.insert(issues).values({ id: issueId, companyId: company.companyId, title: "Limited work", status: "todo", assigneeAgentId: agentId, responsibleUserId: company.userId, ...issue });
     return { ...company, agentId, issueId };
   }
@@ -145,9 +150,9 @@ describePostgres("provider usage limit check", () => {
   async function scheduledRetry(f: Fixture) {
     return (await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId), eq(heartbeatRuns.status, "scheduled_retry"))))[0];
   }
-  async function waitingAgent(company: Company, adapterConfig: Record<string, unknown> = {}, issue: Partial<typeof issues.$inferInsert> = {}) {
-    const f = await seedAgent(company, adapterConfig, issue);
-    await reachLimit(f);
+  async function waitingAgent(company: Company, adapterConfig: Record<string, unknown> = {}, issue: Partial<typeof issues.$inferInsert> = {}, type: AdapterType = adapterType) {
+    const f = await seedAgent(company, adapterConfig, issue, type);
+    await reachLimit(f, undefined, issue.projectId ? { projectId: issue.projectId } : {});
     await wake(f);
     const waiting = await scheduledRetry(f);
     expect(waiting?.contextSnapshot).toMatchObject({ wakeReason: "provider_limit_retry" });
@@ -279,7 +284,7 @@ describePostgres("provider usage limit check", () => {
     await db.update(agents).set({ status: "paused", lifecycleState: "paused", pauseReason: "manual" }).where(eq(agents.id, paused.agentId));
     const cancelled = await waitingAgent(company);
     await db.update(issues).set({ status: "cancelled" }).where(eq(issues.id, cancelled.issueId));
-    expect(await check(active)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 2 });
+    expect(await check(active)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
     await settle();
     await expectUntouched(paused.waiting);
     expect(dispatched.has(cancelled.waiting.id)).toBe(false);
@@ -428,5 +433,132 @@ describePostgres("provider usage limit check", () => {
     expect(await confirmation()).toEqual(saved);
     expect(contexts.length).toBeGreaterThan(0);
     for (const context of contexts) expect(context).not.toHaveProperty("providerLimitIdentity");
+  }, 60_000);
+
+  it("clears a limit with a known account and model only after a success of that account and model", async () => {
+    const f = await waitingAgent(await seedCompany(), { model: "model-one" });
+    const [limitedRun] = await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId), eq(heartbeatRuns.errorCode, "provider_quota")));
+    const succeed = (contextSnapshot: Record<string, unknown>) => db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId,
+      invocationSource: "automation", triggerDetail: "system", status: "succeeded", startedAt: new Date(), finishedAt: new Date(), contextSnapshot });
+
+    await succeed({});
+    expect((await addTask(f)).waiting?.contextSnapshot).toMatchObject({ wakeReason: "provider_limit_retry" });
+    await expectUntouched(f.waiting);
+
+    await succeed({ providerLimitIdentity: limitedRun!.contextSnapshot?.providerLimitIdentity });
+    expect((await addTask(f)).waiting).toBeUndefined();
+  }, 60_000);
+
+  it("keeps clearing a limit that was saved without an account after any success", async () => {
+    const f = await seedAgent(await seedCompany());
+    await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, ...limitFailure() });
+    await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, invocationSource: "automation", triggerDetail: "system",
+      status: "succeeded", startedAt: new Date(), finishedAt: new Date() });
+    await wake(f);
+    expect(await scheduledRetry(f)).toBeUndefined();
+  }, 60_000);
+
+  describe.each(Object.entries(modelVariables) as Array<[keyof typeof modelVariables, string]>)("%s with the model in %s", (type, variable) => {
+    it("resumes only the agent whose model was confirmed", async () => {
+      const company = await seedCompany();
+      const first = await waitingAgent(company, { env: { [variable]: "model-one" } }, {}, type);
+      const second = await waitingAgent(company, { env: { [variable]: "model-two" } }, {}, type);
+      const explicit = await waitingAgent(company, { model: "model-one" }, {}, type);
+      probe.limited = setup => setup.model === "model-two";
+      const result = await check(first);
+      expect(result).toMatchObject({ outcome: "usage_available", resumed: 2, keptWaiting: 1 });
+      expect(result.message).toContain("model-two");
+      expect([...probe.models].sort()).toEqual(["model-one", "model-two"]);
+      await settle();
+      expect(dispatched.has(first.waiting.id) && dispatched.has(explicit.waiting.id)).toBe(true);
+      await expectUntouched(second.waiting);
+    }, 90_000);
+
+    it("uses the model of the project", async () => {
+      const company = await seedCompany();
+      const plain = await waitingAgent(company, { env: { [variable]: "model-one" } }, {}, type);
+      const projectId = randomUUID();
+      await db.insert(projects).values({ id: projectId, companyId: company.companyId, name: "Own model", env: { [variable]: "model-two" } });
+      const scoped = await waitingAgent(company, { env: { [variable]: "model-one" } }, { projectId }, type);
+      probe.limited = setup => setup.model === "model-two";
+      expect(await check(plain)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
+      expect([...probe.models].sort()).toEqual(["model-one", "model-two"]);
+      await settle();
+      await expectUntouched(scoped.waiting);
+    }, 90_000);
+  });
+
+  describe("with the scheduler listening", () => {
+    let coordinator: ReturnType<typeof createDeliveryWorkCoordinator>;
+    const errors: unknown[] = [];
+    beforeEach(async () => {
+      errors.length = 0;
+      coordinator = createDeliveryWorkCoordinator({ owner: db, canRun: () => true, canReconcile: () => true, onError: error => { errors.push(error); } });
+      await heartbeat.registerRunDispatchWork(coordinator, () => true).ready;
+    });
+    afterEach(async () => {
+      await coordinator.stop();
+      await heartbeat.drainActiveRunExecutions();
+      expect(errors).toEqual([]);
+    });
+
+    it("counts the tasks of an account that start while the scheduler runs", async () => {
+      const company = await seedCompany();
+      const first = await waitingAgent(company), second = await waitingAgent(company);
+      expect(await check(first)).toMatchObject({ outcome: "usage_available", resumed: 2, keptWaiting: 0 });
+      await expect.poll(() => [first, second].every(f => dispatched.has(f.waiting.id)), { timeout: 20_000 }).toBe(true);
+    }, 60_000);
+
+    const rounds = [1, 2, 3].flatMap(round => [[1, "1 task", round], [2, "2 tasks", round]] as Array<[number, string, number]>);
+    it.each(rounds)("counts %i that the scheduler promotes before the check does (%s, round %i)", async (count, label) => {
+      const company = await seedCompany();
+      const tasks = [await waitingAgent(company)];
+      while (tasks.length < count) tasks.push(await waitingAgent(company));
+      const waitingIds = new Set(tasks.map(task => task.waiting.id));
+      const start = db.transaction.bind(db);
+      const promotedFirst = new Set<string>();
+      const spy = vi.spyOn(db, "transaction").mockImplementation((async (...input: Parameters<typeof start>) => {
+        const result = await start(...input);
+        const id = (result as { id?: string } | null)?.id;
+        if (id && waitingIds.has(id) && !promotedFirst.has(id)) {
+          promotedFirst.add(id);
+          await expect.poll(async () => (await read(id)).status, { timeout: 20_000 }).not.toBe("scheduled_retry");
+        }
+        return result;
+      }) as typeof db.transaction);
+      try {
+        const result = await check(tasks[0]!);
+        expect(result).toMatchObject({ outcome: "usage_available", resumed: count, keptWaiting: 0 });
+        expect(result.message).toBe(`Usage is available. CorpForge resumed ${label} that waited for this account.`);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(promotedFirst).toEqual(waitingIds);
+      await expect.poll(() => [...waitingIds].every(id => dispatched.has(id)), { timeout: 20_000 }).toBe(true);
+    }, 60_000);
+  });
+
+  it("does not say that it resumed tasks when a control stopped them all", async () => {
+    const f = await waitingAgent(await seedCompany());
+    await db.update(agents).set({ status: "paused", lifecycleState: "paused", pauseReason: "manual" }).where(eq(agents.id, f.agentId));
+    const result = await check(f);
+    expect(result).toMatchObject({ outcome: "usage_available", resumed: 0, keptWaiting: 1 });
+    expect(result.message).toBe("Usage is available. 1 task did not start because another control still applies.");
+    await expectUntouched(f.waiting);
+  }, 60_000);
+
+  it.each(["cancelled", "done"] as const)("ignores the pending retry of a %s task", async status => {
+    const company = await seedCompany();
+    const ended = await waitingAgent(company);
+    await db.update(issues).set({ status }).where(eq(issues.id, ended.issueId));
+    expect(await check(ended)).toMatchObject({ outcome: "nothing_waiting", resumed: 0, keptWaiting: 0 });
+    expect(await heartbeat.checkProviderLimit({ companyId: company.companyId, agentId: ended.agentId, actor: company.actor }))
+      .toMatchObject({ outcome: "nothing_waiting" });
+    expect(await heartbeat.agentProviderLimitWait(company.companyId, ended.agentId)).toEqual({ waiting: 0, resetAt: null });
+    expect(probe.calls).toBe(0);
+    const active = await waitingAgent(company);
+    expect(await check(active)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+    await settle();
+    expect(dispatched.has(ended.waiting.id)).toBe(false);
   }, 60_000);
 });

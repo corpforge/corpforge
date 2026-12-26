@@ -3196,7 +3196,12 @@ When the models have different results, the message says what resumed, what keep
 waiting, and why.
 
 Each run records the account and the model that it uses when it starts. The task
-can change the model of its agent, so the run records the model of the task. The
+can change the model of its agent, so the run records the model of the task. When
+no model is configured, an environment variable can select it. The adapter's
+`providerModel` names that variable and returns the model, from the values of the
+agent, the environment, the project, the routine and the CorpForge host. When
+CorpForge cannot know the model, for example because the variable is a secret, the
+run records no account and no model, and a check does not resume its work. The
 account is a fingerprint: an HMAC, keyed with the instance's signing secret, of
 the account that `resolveProviderAccount`
 (`server/src/services/provider-account.ts`) returns. This function is the only
@@ -3218,13 +3223,20 @@ Thus a confirmation of account B does not clear a limit of account A. When the
 agent uses account A again, its limit holds work until the reset. A failure from
 a release that did not record the account, or a failure whose model CorpForge
 could not verify, holds work until its reset or until a later successful run. A
-check does not clear it, and the message does not count it as resumed.
+check does not clear it, and the message does not count it as resumed. A
+successful run that did not record its account and model does not clear a limit
+that has them.
 
 The check resumes the three forms of a provider-limit wait: a scheduled retry, a
 blocked native task with a `native_provider_usage_limit` action, and an
 `AI provider quota` monitor. It uses the existing promotion, Retry and monitor
 paths, so pause, cancellation, budget, approvals, activity hours, blockers and
-checkout still apply. It does not resume an activity-hours wait. Clicks for the
+checkout still apply. It does not resume an activity-hours wait. A task that is
+done or cancelled does not count as waiting and does not cause a request. The
+message counts a task as resumed when its run is queued, running or finished,
+also when the retry scheduler promoted it first. It does not count a run that a
+control cancelled or left scheduled. The task page shows one notice with one
+button during the wait, and keeps the result after the wait ends. Clicks for the
 same account share one check in a server process. Only a person who can change
 the task, or wake the agent, can start a check. Agents cannot start one.
 

@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb } from "@corpforge/db";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { agents, authUsers, companies, companyMemberships, createDb, environments } from "@corpforge/db";
 import { aiConnectionService } from "../services/ai-connections.js";
-import { resolveProviderAccount } from "../services/provider-account.js";
+import { resolveProviderAccount, resolveProviderModel } from "../services/provider-account.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -36,7 +36,13 @@ describePostgres("provider account identity", () => {
       const [agent] = await db.select().from(agents).where(eq(agents.id, id));
       return resolveProviderAccount(db, { agent: agent!, responsibleUserId: userId, environmentId: null });
     };
-    return { connect, account };
+    const model = async (adapterType: string, adapterConfig: Record<string, unknown>, options: {
+      scopedEnv?: unknown[]; environmentId?: string; runtimeConfig?: Record<string, unknown>;
+    } = {}) => {
+      const [agent] = await db.insert(agents).values({ companyId, name: "Model agent", adapterType, adapterConfig, runtimeConfig: options.runtimeConfig ?? {} }).returning();
+      return resolveProviderModel(db, { agent: agent!, environmentId: options.environmentId ?? null, scopedEnv: options.scopedEnv });
+    };
+    return { companyId, connect, account, model };
   }
   const managed = (grant: { connectionId: string; grantId: string }) => ({ runtimeConfig: { aiConnection: {
     provider: "openai", method: "api_key", mode: "delegated", connectionId: grant.connectionId, grantId: grant.grantId } } });
@@ -49,6 +55,52 @@ describePostgres("provider account identity", () => {
     expect(await company.account(managed(first))).toEqual(account);
     expect((await company.account(managed(second)))?.key).not.toBe(account!.key);
     expect((await company.account())?.key).not.toBe(account!.key);
+  });
+
+  describe("model", () => {
+    const secret = { type: "secret_ref", secretId: randomUUID() };
+    afterEach(() => { vi.unstubAllEnvs(); });
+
+    it.each([["claude_local", "ANTHROPIC_MODEL"], ["gemini_local", "GEMINI_MODEL"], ["kimi_local", "KIMI_MODEL_NAME"]])("reads %s's variable from every place that can set it", async (type, name) => {
+      vi.stubEnv(name, "");
+      const { model } = await seedCompany();
+      expect(await model(type, { env: { [name]: "from-agent" } })).toBe("from-agent");
+      expect(await model(type, { env: { [name]: { type: "plain", value: "from-agent" } } })).toBe("from-agent");
+      expect(await model(type, { env: { [name]: "from-agent" } }, { scopedEnv: [{ [name]: "from-project" }, null] })).toBe("from-project");
+      expect(await model(type, { model: "explicit", env: { [name]: secret } })).toBe("explicit");
+      expect(await model(type, { env: { [name]: secret } })).toBeNull();
+      expect(await model(type, { env: { [name]: "from-agent" }, extraArgs: ["--model", "other"] })).toBeNull();
+      const [environment] = await db.insert(environments).values({ name: `Remote ${type}`, driver: "ssh", envVars: { [name]: "from-environment" } }).returning();
+      expect(await model(type, {}, { environmentId: environment!.id })).toBe("from-environment");
+    });
+
+    it("uses the host's variable only for local work", async () => {
+      const { model } = await seedCompany();
+      const [remote] = await db.insert(environments).values({ name: "Remote host", driver: "ssh" }).returning();
+      const names = [["claude_local", "ANTHROPIC_MODEL", "claude-opus-5-5"], ["kimi_local", "KIMI_MODEL_NAME", "default"]] as const;
+      for (const [type, name, fallback] of names) {
+        vi.stubEnv(name, "from-host");
+        expect(await model(type, {})).toBe("from-host");
+        expect(await model(type, {}, { environmentId: remote!.id })).toBe(fallback);
+      }
+      vi.stubEnv("GEMINI_MODEL", "from-host");
+      expect(await model("gemini_local", {})).toBeNull();
+    });
+
+    it("ignores the Claude variable that a managed connection removes", async () => {
+      vi.stubEnv("ANTHROPIC_MODEL", "from-host");
+      const { model } = await seedCompany();
+      expect(await model("claude_local", { env: { ANTHROPIC_MODEL: "from-agent" } }, managed({ connectionId: randomUUID(), grantId: randomUUID() })))
+        .toBe("claude-opus-5-5");
+    });
+
+    it("reads the Codex configuration variable", async () => {
+      const { model } = await seedCompany();
+      expect(await model("codex_local", {})).toBe("default");
+      expect(await model("codex_local", { env: { CODEX_CONFIG: JSON.stringify({ model: "from-config" }) } })).toBe("from-config");
+      expect(await model("codex_local", { env: { CODEX_CONFIG: secret } })).toBeNull();
+      expect(await model("codex_local", { model: "explicit", env: { CODEX_CONFIG: secret } })).toBe("explicit");
+    });
   });
 
   it("does not claim an account it cannot prove", async () => {

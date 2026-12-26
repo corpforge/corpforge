@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { agentRuntimeState, agents, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@corpforge/db";
 import type { AdapterEnvironmentCheck, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
 import {
@@ -113,7 +113,10 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         issueId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'issueId'`,
         wakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeReason'`,
         errorFamily: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'errorFamily'`,
-      }).from(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.status, "scheduled_retry"))),
+      }).from(heartbeatRuns).leftJoin(issues, and(eq(issues.companyId, heartbeatRuns.companyId),
+        sql`${issues.id}::text = ${heartbeatRuns.contextSnapshot} ->> 'issueId'`))
+        .where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.status, "scheduled_retry"),
+          or(isNull(issues.id), notInArray(issues.status, ["done", "cancelled"])))),
       db.select({ id: issues.id, nextCheckAt: issues.monitorNextCheckAt, responsibleUserId: issues.responsibleUserId,
         sourceRunId: sql<string | null>`${issues.executionPolicy} #>> '{monitor,externalRef}'`,
         agentId: heartbeatRuns.agentId, runUserId: heartbeatRuns.responsibleUserId,
@@ -221,29 +224,38 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     }
   }
 
+  const hasStarted = (run: Pick<HeartbeatRun, "status" | "startedAt">) => ["queued", "running"].includes(run.status)
+    || (run.startedAt !== null && !["scheduled_retry", "cancelled"].includes(run.status));
+
   async function startScheduledRetry(companyId: string, runId: string, actor: Actor): Promise<boolean> {
     const [scheduled] = await db.select({ run: heartbeatRuns, agentName: agents.name }).from(heartbeatRuns)
       .innerJoin(agents, eq(agents.id, heartbeatRuns.agentId))
-      .where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.id, runId), eq(heartbeatRuns.status, "scheduled_retry")));
+      .where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.id, runId)));
     if (!scheduled) return false;
+    if (scheduled.run.status !== "scheduled_retry") return hasStarted(scheduled.run);
     const now = new Date();
     const gate = await deps.runDispatch.evaluateScheduledRetryGate({ runId, companyId, now,
       retryReasonOverride: scheduled.run.scheduledRetryReason ?? "" });
     if (!gate.allowed) return false;
     const advanced = await deps.advanceScheduledRetry(scheduled, { actor, now });
-    return advanced?.promotion.outcome === "promoted";
+    if (advanced?.promotion.outcome === "promoted") return true;
+    const [current] = await db.select({ status: heartbeatRuns.status, startedAt: heartbeatRuns.startedAt }).from(heartbeatRuns)
+      .where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.id, runId)));
+    return Boolean(current && hasStarted(current));
   }
 
   async function resumeWait(companyId: string, wait: ResolvedWait, actor: Actor, prepareChatRetry?: PrepareChatRetry): Promise<boolean> {
     if (wait.kind === "scheduled_retry") return startScheduledRetry(companyId, wait.id, actor);
     if (!await deps.canStartWork(wait.provider.agent, wait.issueId)) return false;
     if (wait.kind === "monitor") {
+      if (!wait.sourceRunId) return false;
+      const successors = and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.retryOfRunId, wait.sourceRunId));
+      const earlier = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
+        .where(and(successors, ne(heartbeatRuns.status, "scheduled_retry")));
       const triggered = await deps.triggerIssueMonitor(wait.id, { ...actor, now: new Date() });
-      if (triggered.outcome !== "triggered" || !wait.sourceRunId) return false;
-      const [successor] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
-        eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.retryOfRunId, wait.sourceRunId),
-        eq(heartbeatRuns.status, "scheduled_retry"), ne(heartbeatRuns.id, wait.sourceRunId),
-      )).orderBy(desc(heartbeatRuns.createdAt)).limit(1);
+      if (triggered.outcome !== "triggered") return false;
+      const [successor] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(successors,
+        earlier.length ? notInArray(heartbeatRuns.id, earlier.map(run => run.id)) : undefined)).orderBy(desc(heartbeatRuns.createdAt)).limit(1);
       return successor ? startScheduledRetry(companyId, successor.id, actor) : false;
     }
     const requested = await requestProviderLimitResumeRetry(db, { companyId, actionId: wait.id, prepareChatRetry, usageConfirmed: true });
@@ -308,7 +320,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
     if (outcomes.has("available")) {
       return { outcome: "usage_available", resumed, keptWaiting, message: join(
-        `Usage is available. CorpForge resumed ${tasks(resumed)} that waited for this account.`,
+        "Usage is available.", resumed ? `CorpForge resumed ${tasks(resumed)} that waited for this account.` : "",
         controlled ? `${tasks(controlled)} did not start because another control still applies.` : "", ...notes, unverifiedNote) };
     }
     const unchanged = "Nothing was started and the scheduled time did not change.";

@@ -65,7 +65,6 @@ import { extractProviderIdWithFallback } from "../../lib/model-utils";
 import { formatRetryReason, RETRY_WAIT_LABELS } from "../../lib/runRetryState";
 import { useRetryNowMutation } from "../../hooks/useRetryNowMutation";
 import { RetryErrorBand } from "../IssueScheduledRetryCard";
-import { ProviderLimitCheckAction } from "../ProviderLimitCheck";
 import { StatusIcon } from "../StatusIcon";
 import { PriorityIcon } from "../PriorityIcon";
 import { SHOW_TASK_PRIORITY_UI } from "../../lib/ui-flags";
@@ -1556,9 +1555,7 @@ export function IssueProperties({
           retryNow.mutate();
         }}
       />
-      <Separator className="my-1" />
-      {scheduledRetry.waitKind === "provider_limit" ? <ProviderLimitCheckAction issueId={issue.id} /> : null}
-      {scheduledRetry.waitKind ? null : <div className="flex items-center justify-between gap-2">
+      {scheduledRetry.waitKind ? null : <><Separator className="my-1" /><div className="flex items-center justify-between gap-2">
         <Button
           type="button"
           size="sm"
@@ -1597,7 +1594,7 @@ export function IssueProperties({
                   ? "Pulls continuation forward immediately"
                   : "Pulls retry forward immediately"}
         </span>
-      </div>}
+      </div></>}
     </div>
   ) : null;
   const monitorContent = (

@@ -2,13 +2,14 @@ import { createHash } from "node:crypto";
 import { companySecrets, environments, issues, projects, userSecretDefinitions, type agents, type Db } from "@corpforge/db";
 import { agentHarnessType, aiRuntimeConnectionBindingSchema } from "@corpforge/shared";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { findActiveServerAdapter } from "../adapters/index.js";
 import { parseObject } from "../adapters/utils.js";
 import { AI_AUTH_ENV_KEYS } from "./ai-connection-runtime.js";
 import { aiConnectionService } from "./ai-connections.js";
 import { parseIssueAssigneeAdapterOverrides, parseIssueExecutionWorkspaceSettings } from "./execution-workspace-policy.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { nativeTaskOverridesApply, resolveCorpforgeRunnerProviderProfile } from "./native-runtime/provider-profile.js";
-import { configuredProviderModel, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
+import { configuredProviderModel, DEFAULT_MODEL, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
 import { resolveCoreTrustPreset } from "./trust-preset-resolver.js";
 
 type Agent = typeof agents.$inferSelect;
@@ -26,9 +27,29 @@ function canonical(value: unknown): string {
     ? Object.fromEntries(Object.entries(nested).sort(([a], [b]) => a.localeCompare(b))) : nested);
 }
 
-export function providerCredentialEnv(env: unknown): Record<string, unknown> {
+const modelEnvKeys = (adapterType: string) => findActiveServerAdapter(adapterType)?.providerModel?.envKeys ?? [];
+
+function providerCredentialEnv(adapterType: string, env: unknown): Record<string, unknown> {
+  const modelKeys = modelEnvKeys(adapterType);
   return Object.fromEntries(Object.entries(parseObject(env)).filter(([key]) =>
-    !UNRELATED_CREDENTIALS.has(key) && ((AI_AUTH_ENV_KEYS as readonly string[]).includes(key) || CREDENTIAL_ENV_RE.test(key))));
+    !UNRELATED_CREDENTIALS.has(key) && !modelKeys.includes(key)
+    && ((AI_AUTH_ENV_KEYS as readonly string[]).includes(key) || CREDENTIAL_ENV_RE.test(key))));
+}
+
+function providerEnv(adapterType: string, env: unknown): Record<string, unknown> {
+  const modelKeys = modelEnvKeys(adapterType);
+  return { ...providerCredentialEnv(adapterType, env),
+    ...Object.fromEntries(Object.entries(parseObject(env)).filter(([key]) => modelKeys.includes(key))) };
+}
+
+const readEnvironment = async (db: Db, environmentId: string | null) => environmentId
+  ? (await db.select({ id: environments.id, driver: environments.driver, envVars: environments.envVars })
+    .from(environments).where(eq(environments.id, environmentId)))[0] : undefined;
+
+function readEnvValue(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  const binding = parseObject(value);
+  return binding.type === "plain" && typeof binding.value === "string" ? binding.value : null;
 }
 
 async function pinCredentialVersions(db: Db, companyId: string, userId: string | null, env: Record<string, unknown>) {
@@ -74,19 +95,40 @@ export async function resolveProviderAccount(db: Db, input: {
     const grantId = selected?.attribution.grantId;
     return grantId ? managedProviderAccount(agent.companyId, grantId) : null;
   }
-  const [environment] = input.environmentId ? await db.select({ id: environments.id, driver: environments.driver,
-    envVars: environments.envVars }).from(environments).where(eq(environments.id, input.environmentId)) : [];
+  const environment = await readEnvironment(db, input.environmentId);
   if (input.environmentId && !environment) return null;
-  const environmentEnv = providerCredentialEnv(environment?.envVars);
+  const credentialEnv = (env: unknown) => providerCredentialEnv(agent.adapterType, env);
+  const environmentEnv = credentialEnv(environment?.envVars);
   const placement = !environment || (environment.driver === "local" && !Object.keys(environmentEnv).length) ? "local" : environment.id;
   const model = typeof config.model === "string" && config.model.includes("/") ? config.model.split("/", 1)[0] : null;
-  const env = Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(providerCredentialEnv)) as Record<string, unknown>;
+  const env = Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(credentialEnv)) as Record<string, unknown>;
   const session = createHash("sha256").update(canonical({
     harness: agentHarnessType(agent.adapterType, config), model, placement,
     env: await pinCredentialVersions(db, agent.companyId, input.responsibleUserId, env),
     config: Object.fromEntries(SESSION_CONFIG_KEYS.flatMap(key => config[key] == null ? [] : [[key, config[key]]])),
   })).digest("hex");
   return { key: `session:${agent.companyId}:${session}` };
+}
+
+export async function resolveProviderModel(db: Db, input: {
+  agent: Agent;
+  environmentId: string | null;
+  scopedEnv?: unknown[];
+}): Promise<string | null> {
+  const { agent } = input;
+  const config = parseObject(agent.adapterConfig);
+  const configured = configuredProviderModel(config);
+  const providerModel = findActiveServerAdapter(agent.adapterType)?.providerModel;
+  if (!configured || !providerModel) return configured;
+  const environment = await readEnvironment(db, input.environmentId);
+  if (input.environmentId && !environment) return null;
+  const managed = Boolean(parseObject(agent.runtimeConfig).aiConnection);
+  const applies = ([key]: [string, unknown]) => !managed || !(AI_AUTH_ENV_KEYS as readonly string[]).includes(key);
+  const env = Object.fromEntries([environment?.envVars, config.env, ...(input.scopedEnv ?? [])]
+    .flatMap(layer => Object.entries(parseObject(layer)).filter(applies)).map(([key, value]) => [key, readEnvValue(value)]));
+  const inheritedEnv = !environment || environment.driver === "local" ? Object.fromEntries(Object.entries(process.env).filter(applies)) : {};
+  const model = providerModel.resolve({ config, env, inheritedEnv });
+  return model === "" ? DEFAULT_MODEL : model;
 }
 
 export function taskProviderConfig(agent: Agent, merged: Record<string, unknown>): Record<string, unknown> {
@@ -122,7 +164,7 @@ export async function resolveTaskProvider(db: Db, input: {
   const routine = await input.readRoutineEnv(companyId, task?.issue ?? null);
   const scopedEnv = ([["project", task?.project?.id, task?.project?.env], ["routine", routine.routineId, routine.env]] as const)
     .flatMap(([consumerType, consumerId, raw]) => {
-      const env = providerCredentialEnv(raw);
+      const env = providerEnv(agent.adapterType, raw);
       return consumerId && Object.keys(env).length ? [{ consumerType, consumerId, env }] : [];
     });
   const lowTrust = task && resolveCoreTrustPreset({ companyId, agent: { companyId, permissions: agent.permissions },
@@ -130,7 +172,7 @@ export async function resolveTaskProvider(db: Db, input: {
     issue: { companyId, executionPolicy: task.issue.executionPolicy } } as Parameters<typeof resolveCoreTrustPreset>[0]).kind === "low_trust_review";
   const environmentId = (lowTrust ? parseIssueExecutionWorkspaceSettings(task.issue.executionWorkspaceSettings, { includeEnvironmentId: true })?.environmentId : null)
     ?? task?.project?.environmentId ?? agent.defaultEnvironmentId ?? (await instanceSettingsService(db).get()).defaultEnvironmentId ?? null;
-  const account = await resolveProviderAccount(db, { agent, responsibleUserId: input.responsibleUserId, environmentId,
-    scopedEnv: scopedEnv.map(scope => scope.env) });
-  return { agent, environmentId, scopedEnv, account, identity: providerLimitIdentity(account?.key, configuredProviderModel(agent.adapterConfig)) };
+  const provider = { agent, environmentId, scopedEnv: scopedEnv.map(scope => scope.env) };
+  const account = await resolveProviderAccount(db, { ...provider, responsibleUserId: input.responsibleUserId });
+  return { agent, environmentId, scopedEnv, account, identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };
 }
