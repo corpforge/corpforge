@@ -264,6 +264,7 @@ export {
   boundHeartbeatRunEventPayloadForStorage,
   compactRunLogChunk,
 } from "./heartbeat/run-log.js";
+import { appendMemoryLimitNote } from "./heartbeat/windows-memory-limit.js";
 export { buildCorpforgeTaskMarkdown } from "./heartbeat/task-markdown.js";
 
 import { decisionModelService } from "./decision-models.js";
@@ -3494,6 +3495,7 @@ export function heartbeatService(
         const hasInstructionFilesystem = nativeRuntimeResolution.kind !== "native"
           ? adapter.supportsInstructionsBundle === true
           : nativeRuntimeHasInstructionFilesystem(nativeRuntimeResolution.profile.backend);
+        appendMemoryLimitNote(context, executionTarget);
         const runtimeSelection = await prepareAndSelectHeartbeatRuntime(db, {
           run,
           agent,
@@ -3657,6 +3659,7 @@ export function heartbeatService(
             getRun,
             cancelRunInternal,
             enqueueWakeup,
+            appendRunEvent,
             persistRunProcessMetadata: async (processRunId, meta) => {
               if (!issueId || (executionTarget && executionTarget.kind !== "local")) {
                 return persistRunProcessMetadata(processRunId, meta);

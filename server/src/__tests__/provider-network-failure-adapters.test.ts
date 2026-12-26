@@ -222,6 +222,7 @@ describe("provider connection failures reported by the local adapters", () => {
       const base = { pid: 1, startedAt: new Date().toISOString(), signal: null, timedOut: false, stderr: "" };
       return args.includes("--list-models")
         ? { ...base, exitCode: 0, stdout: "provider  model\ngoogle    gemini-3-flash-preview" }
+        : args.includes("login") ? { ...base, exitCode: 0, stdout: "" }
         : { ...base, exitCode: 1, stdout: "", ...output };
     });
     return adapter.execute({

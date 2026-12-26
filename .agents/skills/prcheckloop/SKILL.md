@@ -3,7 +3,7 @@ name: prcheckloop
 description: >
   Iterate on a GitHub PR until latest-head checks are green or a precise blocker
   is named. Use when a PR still has failing or pending checks after review fixes,
-  including after greploop.
+  including after a CodeRabbit review.
 ---
 
 # PRCheckloop
@@ -109,6 +109,10 @@ Treat these as failures:
 - check runs: `FAILURE`, `TIMED_OUT`, `CANCELLED`, `ACTION_REQUIRED`, `STARTUP_FAILURE`, `STALE`
 - status contexts: `FAILURE`, `ERROR`
 
+Leave the `CodeRabbit` check out of this inventory and out of the exit conditions.
+It is an advisory review, not CI: do not wait for it, repair it, or escalate it.
+Report its state separately.
+
 If no checks appear for the latest SHA, inspect `.github/workflows/`, workflow
 path filters, and branch protection expectations. If the missing check cannot be
 caused or fixed from the repo, escalate.
@@ -162,7 +166,7 @@ Then refresh the PR metadata, get the new `HEAD_SHA`, and restart from Step 3.
 
 Exit the loop only when:
 
-- all checks for the latest head SHA are green, or
+- all checks for the latest head SHA, except `CodeRabbit`, are green, or
 - a blocker remains after reasonable repair effort, or
 - the max iteration count is reached
 
@@ -202,5 +206,4 @@ When the skill completes, report:
 
 - This skill is intentionally narrower than `check-pr`: it is a repair loop for
   PR checks.
-- This skill complements `greploop`: Greptile can be perfect while CI is still
-  red.
+- A clean CodeRabbit review does not mean that CI is green.

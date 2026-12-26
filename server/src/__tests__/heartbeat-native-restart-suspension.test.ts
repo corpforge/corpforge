@@ -37,6 +37,7 @@ import { OWNABLE_KINDS } from "../services/recovery/ownership-registry.js";
 import { currentProcessProbe, proveOwnerGone } from "../services/owner-proof.js";
 import { createRunLogWriterAuthority } from "../services/heartbeat/run-log-authority.js";
 import { resolveHotRestartIntentPath, writeHotRestartIntent } from "../services/hot-restart.js";
+import * as hotRestart from "../services/hot-restart.js";
 import fs from "node:fs/promises";
 import { detachNativeSessionsForRestart } from "../services/native-runtime/native-session-executor.js";
 
@@ -860,7 +861,7 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
       const onClaim = vi.fn();
       try {
         const dispositions = await claimNativeRestartRecoveries({ db: f.db, restartKind: "hard", runIds: [f.runId], onClaim });
-        expect(probe.observed).toEqual([priorPid]);
+        expect(new Set(probe.observed)).toEqual(new Set([priorPid]));
         expect(onClaim).toHaveBeenCalledOnce();
         expect(dispositions).toHaveLength(1);
         expect(dispositions[0]).toMatchObject({ runId: f.runId, leaseOwner: expect.any(String) });
@@ -871,6 +872,30 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
         expect(owner.resultId).toBeNull();
         expect(await f.db.select().from(nativeRunResults).where(eq(nativeRunResults.runId, f.runId))).toEqual([]);
       } finally { probe.restore(); }
+    }, 60_000);
+
+    it("reads a reused controller PID's start time on Windows before it locks the claim", async () => {
+      const actual = await controllerProcess.currentControllerProcess();
+      const f = await seedClaim("CLAIM-WINDOWS-REUSED", "expired", actual.hostHash);
+      const probe = observeOwnerPid(true);
+      const lockedDuringRead: boolean[] = [];
+      const read = vi.spyOn(hotRestart, "readProcessStartedAt").mockImplementation(async pid => {
+        if (pid === priorPid) lockedDuringRead.push(await f.db.transaction(tx => tx.select({ id: heartbeatRuns.id })
+          .from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId)).for("update", { noWait: true })).then(() => false, () => true));
+        return new Date().toISOString();
+      });
+      const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+      Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+      const onClaim = vi.fn();
+      try {
+        await claimNativeRestartRecoveries({ db: f.db, restartKind: "hard", runIds: [f.runId], onClaim });
+        expect(lockedDuringRead).toEqual([false]);
+        expect(onClaim).toHaveBeenCalledOnce();
+      } finally {
+        Object.defineProperty(process, "platform", platform);
+        read.mockRestore();
+        probe.restore();
+      }
     }, 60_000);
 
     it("keeps this boot's actual PID fenced even when its old stamp is NULL", async () => {
@@ -1449,7 +1474,7 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
       try {
         await claimNativeRestartRecoveries({ db: f.db, restartKind: "hard", runIds: [f.runId], onClaim });
         expect(onClaim).toHaveBeenCalledOnce();
-        expect(probe.observed).toEqual([priorPid]);
+        expect(new Set(probe.observed)).toEqual(new Set([priorPid]));
         const [settled] = await f.db.select().from(issueRecoveryActions).where(eq(issueRecoveryActions.id, attention.id));
         expect(settled).toMatchObject({ status: "resolved", outcome: "restored", evidence: attention.evidence });
         expect(settled.evidence.executionReconciliation).toBeUndefined();

@@ -150,6 +150,13 @@ export function isAntigravityAuthRequiredError(text: string): boolean {
 
 const ANTIGRAVITY_PROVIDER_RE = /\bcloudcode-pa(?:\.sandbox)?\.googleapis\.com\b|\boauth2\.googleapis\.com\b/i;
 
+const SIGN_IN_NETWORK_RE =
+  /\bdial (?:tcp|udp)\b|\bproxyconnect\b|\bconnectex:|\bwsarecv:|\bTLS handshake timeout\b|\bcontext deadline exceeded\b/i;
+
+export function isAntigravitySignInNetworkError(text: string): boolean {
+  return isProviderNetworkFailure(text) || SIGN_IN_NETWORK_RE.test(text);
+}
+
 export function isAntigravityNetworkError(text: string): boolean {
   return isProviderNetworkFailure(text, ANTIGRAVITY_PROVIDER_RE);
 }

@@ -19,7 +19,9 @@ import { loadNativeRunnerCheckpoint, nativeRunnerCheckpointWriter } from "./nati
 import { createNativeControllerRecovery } from "./native-controller-recovery.js";
 import { currentNativeControllerIdentity } from "./native-restart-recovery.js";
 import { lockSourceRecoveryCoordinators } from "./native-source-recovery-ownership.js";
+import * as hotRestart from "../hot-restart.js";
 import { readProcessStartedAt } from "../hot-restart.js";
+import { currentProcessSpaceHash } from "../controller-process-identity.js";
 import {
   buildNativeExecutionWithCheckpoint, findNativeSessionResumeRun, nativeToolContractFingerprintForTarget,
 } from "./native-session-resume.js";
@@ -474,6 +476,56 @@ describe.skipIf(!recoveryPostgresSupport.supported)("follow-up after a recovered
     await fixture.assertBackup();
     expect(await archivedOwners(fixture.root)).toEqual([]);
   }, 60_000);
+
+  it.each(["reused PID", "reused PID without a recorded host", "live owner", "owner changed before the lock"] as const)(
+    "reads the prior controller's start time on Windows before it locks the rows: %s", async scenario => {
+      const fixture = await staleProjection(), { prior, latest, followUp, path, root } = fixture;
+      const children = [0, 1].map(() => spawn(process.execPath, ["-e", "setInterval(() => {}, 1_000)"], { stdio: "ignore" }));
+      await Promise.all(children.map(child => new Promise(resolve => child.once("spawn", resolve))));
+      const [owner, replacement] = children.map(child => child.pid!);
+      const recordedAt = new Date(Date.now() - 60_000);
+      const [run] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, prior.runId));
+      const { nativeControllerRecovery: _pointer, ...profile } = run.runnerProfileJson!;
+      await db.update(heartbeatRuns).set({ runnerProfileJson: profile }).where(eq(heartbeatRuns.id, prior.runId));
+      await db.update(nativeRunFinalizations).set({ controllerPid: owner, controllerProcessStartedAt: recordedAt,
+        controllerHostHash: scenario === "reused PID without a recorded host" ? null : currentProcessSpaceHash() })
+        .where(eq(nativeRunFinalizations.runId, prior.runId));
+      const reads: { pid: number; locked: boolean }[] = [];
+      const read = vi.spyOn(hotRestart, "readProcessStartedAt").mockImplementation(async pid => {
+        if (pid !== owner && pid !== replacement) return recordedAt.toISOString();
+        reads.push({ pid, locked: await db.transaction(tx => tx.select({ id: nativeRunFinalizations.runId })
+          .from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, prior.runId))
+          .for("update", { noWait: true })).then(() => false, () => true) });
+        if (scenario === "owner changed before the lock" && !reads.at(-1)!.locked) {
+          await db.update(nativeRunFinalizations).set({ controllerPid: replacement })
+            .where(eq(nativeRunFinalizations.runId, prior.runId));
+        }
+        return scenario === "live owner" ? recordedAt.toISOString() : new Date().toISOString();
+      });
+      const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+      Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+      try {
+        const outcome = await followUp.start();
+        expect(reads).toEqual([{ pid: owner, locked: false }]);
+        if (scenario === "live owner" || scenario === "owner changed before the lock") {
+          expect(outcome).toBe("native_runner_checkpoint_projection_held:controller_controller_still_alive");
+          expect(await readFile(path, "utf8")).toBe(fixture.originalBytes);
+          expect(await archivedOwners(root)).toEqual([]);
+        } else {
+          expect(outcome).toBe(ADMITTED);
+          expect(JSON.parse(await readFile(path, "utf8")).identity).toEqual(latest.identity);
+          expect(await archivedOwners(root)).toEqual([prior.runId]);
+        }
+        await fixture.assertBackup();
+      } finally {
+        Object.defineProperty(process, "platform", platform);
+        read.mockRestore();
+        await Promise.all(children.map(child => new Promise(resolve => {
+          child.once("exit", resolve);
+          child.kill("SIGKILL");
+        })));
+      }
+    }, 60_000);
 
   it.each([false, true])("does not overwrite a current owner while waiting for its coordinator lock (external=%s)", async external => {
     const fixture = await staleProjection("codex", external);
