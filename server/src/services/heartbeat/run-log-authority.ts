@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
-import { legacyControllerBootId } from "../legacy-controller-lease.js";
+import { legacyControllerBootId, LegacyControllerLeaseLostError } from "../legacy-controller-lease.js";
 import { currentNativeControllerIdentity } from "../native-runtime/native-restart-recovery.js";
 
 export function createRunLogWriterAuthority(
   db: Db,
   admitted: typeof heartbeatRuns.$inferSelect,
+  execution: AbortSignal,
   nativeLeaseOwner?: string,
 ) {
   return async () => {
@@ -29,7 +30,8 @@ export function createRunLogWriterAuthority(
       );
     if (!run) throw new Error("run_log_writer_authority_lost");
     if (run.runtimeMode !== "native") {
-      if (run.controllerBootId !== legacyControllerBootId || !run.leaseExpiresAt)
+      if (run.controllerBootId !== legacyControllerBootId || !run.leaseExpiresAt
+        || execution.reason instanceof LegacyControllerLeaseLostError)
         throw new Error("run_log_writer_authority_lost");
       return;
     }

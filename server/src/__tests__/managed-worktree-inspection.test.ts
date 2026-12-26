@@ -35,24 +35,18 @@ async function replaceListProbe(root: string, body: string) {
   vi.stubEnv("PATH", `${bin}${path.delimiter}${process.env.PATH ?? ""}`);
 }
 
-function unplugVolume(failedProbes: number) {
-  const stat = fs.stat.bind(fs);
-  let left = failedProbes;
-  vi.spyOn(fs, "stat").mockImplementation((async (...args: Parameters<typeof fs.stat>) => {
-    if (left > 0) {
-      left -= 1;
-      throw Object.assign(new Error("ENOENT: volume is absent"), { code: "ENOENT" });
-    }
-    return stat(...args);
-  }) as typeof fs.stat);
+function unplugVolume() {
+  return vi.spyOn(fs, "stat").mockRejectedValue(Object.assign(new Error("ENOENT: volume is absent"), { code: "ENOENT" }));
 }
 
 describe("managed worktree registration inspection", () => {
-  it("waits for a volume that comes back before it judges the worktree", async () => {
+  it("does not wait for an absent volume while it inspects a worktree", async () => {
     const { repo, worktree } = await fixture();
-    unplugVolume(3);
+    unplugVolume();
+    const startedAt = Date.now();
     expect(await inspectManagedGitWorktreeBranch({ repoRoot: repo, worktreePath: worktree, expectedBranchName: "work" }))
-      .toMatchObject({ valid: true, reasonCode: null });
+      .toMatchObject({ valid: false, reasonCode: "missing_worktree" });
+    expect(Date.now() - startedAt).toBeLessThan(400);
   });
 
   it("reports a deleted worktree at once when its volume is present", async () => {
@@ -64,15 +58,17 @@ describe("managed worktree registration inspection", () => {
     expect(Date.now() - startedAt).toBeLessThan(400);
   });
 
-  it("waits for a volume that comes back while it prepares a saved workspace", async () => {
+  it("does not wait for an absent volume while it restores a saved workspace under a caller's lock", async () => {
     const { repo, worktree } = await fixture();
-    unplugVolume(3);
+    unplugVolume();
+    const startedAt = Date.now();
     await expect(ensurePersistedExecutionWorkspaceAvailable({
       base: { baseCwd: repo, source: "project_primary", projectId: "project", workspaceId: "workspace", repoUrl: null, repoRef: "HEAD" },
       workspace: { id: "execution-workspace", mode: "isolated_workspace", strategyType: "git_worktree", cwd: worktree, providerRef: worktree, projectId: "project", projectWorkspaceId: "workspace", repoUrl: null, baseRef: "HEAD", branchName: "work" },
       issue: { id: "issue", identifier: "TEST-1", title: "Preserve workspace" },
       agent: { id: "agent", name: "Agent", companyId: "company" },
-    })).resolves.toMatchObject({ cwd: worktree, created: false });
+    })).rejects.toThrow("base project checkout directory does not exist");
+    expect(Date.now() - startedAt).toBeLessThan(400);
   });
 
   it("accepts a complete registration and rejects a genuine independent checkout", async () => {

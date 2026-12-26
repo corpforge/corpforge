@@ -13,6 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, 
 import { trace } from "@opentelemetry/api";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { createRunPreparationTiming, measureRunPhase, measureWorkspaceSyncPhase, withRunExecutionTiming } from "../execution-preparation-timing.js";
+import { openLocksAndTransactions, unplugVolumes } from "../../__tests__/helpers/absent-volume.js";
 import { recoveryPostgresSupport as support, startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
 import * as pluginWorkspaces from "../plugin-workspaces.js";
 import * as legacyRecovery from "../legacy-execution-recovery.js";
@@ -630,6 +631,37 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     expect(input.effects.onNativeSessionResumeScheduled).toHaveBeenCalledOnce();
     expect(input.effects.onProviderResourceDisposition).not.toHaveBeenCalledWith("stop_and_retain");
     expect(await finalizations()).toHaveLength(0);
+  });
+
+  it.each(["returns", "lease lost"] as const)("waits for an absent disk before it owns and restores the workspace (%s)", async outcome => {
+    const { input, run } = await fixture(true);
+    const restore = vi.fn(async () => {});
+    input.workspace.nativeWorkspaceSync = {
+      mode: "host_current",
+      reference: { schema: "corpforge.native-workspace-sync/v3", state: "prepared",
+        descriptorSha256: "a".repeat(64), baselineSha256: "b".repeat(64), finalHostSha256: null,
+        workspaceId: run.id, leaseId: randomUUID(), providerLeaseId: "sandbox", remoteCwd: "/workspace", resourceDisposition: null },
+      restoreWorkspace: restore,
+      cleanup: vi.fn(async () => {}),
+    };
+    const volumes = unplugVolumes();
+    try {
+      const executing = executeHeartbeatRuntime(db, input).then(value => ({ value }), (error: Error) => ({ error }));
+      await volumes.waiting();
+      await vi.waitFor(async () => expect(await openLocksAndTransactions(db)).toEqual({ transactions: 0, locks: 0 }));
+      expect(restore).not.toHaveBeenCalled();
+      if (outcome === "returns") {
+        volumes.mount();
+        expect(await executing).toMatchObject({ value: { dispatched: true } });
+        expect(restore).toHaveBeenCalledOnce();
+        expect((await finalizations()).map(operation => operation.status)).toEqual(["succeeded"]);
+      } else {
+        input.control.executionControl.controller.abort(new Error("lease lost"));
+        expect(await executing).toMatchObject({ error: { message: "lease lost" } });
+        expect(restore).not.toHaveBeenCalled();
+        expect((await finalizations()).map(operation => operation.status)).toEqual(["failed"]);
+      }
+    } finally { volumes.mount(); vi.restoreAllMocks(); }
   });
 
   it("records native restoration inside the workspace finalization operation", async () => {

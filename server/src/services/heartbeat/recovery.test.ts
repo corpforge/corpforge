@@ -1338,7 +1338,7 @@ describePostgres("heartbeat recovery module ownership", () => {
       return [claim];
     });
     const [admitted] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, run.id));
-    const authority = createRunLogWriterAuthority(db, admitted, claim.leaseOwner);
+    const authority = createRunLogWriterAuthority(db, admitted, new AbortController().signal, claim.leaseOwner);
     let finish!: () => void, report!: (outcome: unknown) => void;
     const outcome = new Promise<unknown>(resolve => { report = resolve; });
     const finished = new Promise<void>(resolve => { finish = resolve; });

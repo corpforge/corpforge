@@ -2256,7 +2256,7 @@ export function heartbeatService(
         }
         try {
           providerTraceCapture = await traceStore.prepare({
-            assertWriterAuthority: createRunLogWriterAuthority(db, run, runOptions.nativeLeaseOwner),
+            assertWriterAuthority: createRunLogWriterAuthority(db, run, executionControl.controller.signal, runOptions.nativeLeaseOwner),
             runId: run.id,
             companyId: run.companyId,
             provider:
@@ -2888,6 +2888,7 @@ export function heartbeatService(
         workspaceRestoreSource,
       } = await timePreparation("workspace", () => prepareHeartbeatWorkspace(db, {
         run, agent, controllerLease, nativeRunnerPreparationSpans,
+        signal: executionControl.controller.signal,
         task: {
           issueRef,
           issueId,
@@ -3298,7 +3299,7 @@ export function heartbeatService(
       const runOutput = createHeartbeatRunOutput(db, {
         run, runId, issueId, runLogStore, identityRedactor, secretKeys,
         appendRunEvent, getCurrentUserRedactionOptions,
-        assertWriterAuthority: createRunLogWriterAuthority(db, run, runOptions.nativeLeaseOwner),
+        assertWriterAuthority: createRunLogWriterAuthority(db, run, executionControl.controller.signal, runOptions.nativeLeaseOwner),
         runtimeLogSecretValues: observabilitySecretValues(observability),
         signal: executionControl.controller.signal,
       });

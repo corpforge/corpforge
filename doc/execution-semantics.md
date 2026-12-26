@@ -2170,25 +2170,38 @@ do not. Time asleep is not evidence that an owner is gone.
   the server's `controllerBootId`. Revocation replaces that id under the same row
   lock, so either the owner or the recovery sweep wins, never both. A run that
   ended or that another owner revoked is lost at once. A server that already gave up a
-  lease never takes it back.
+  lease never takes it back, and it can no longer write the run log to object storage.
 - **Bounded loss.** The server counts awake time since its last successful
   renewal and loses the lease after 60 seconds of it. A gap of more than
   10 seconds between two checks counts as 10 seconds and starts a renewal
   immediately. A database that never answers therefore loses the lease after at
-  most 60 seconds awake, or after six late checks.
+  most 60 seconds awake, or after six late checks. A successful renewal never
+  moves the deadline to an earlier time, also when an old renewal answers late.
+  A run has at most two renewals from the timer in flight, and only the newest one retries.
 - **Recovery on the same server.** A lapsed lease that this server still watches
   is not abandoned. Recovery and the finalization deadline look again after
-  10 seconds. A stopped run has no such protection.
+  10 seconds. A stopped run has no such protection. The time between the claim
+  and the start of the watch has the same protection for 60 seconds of awake time.
+  If the lease has already lapsed when the watch starts, the server renews it at once.
 - **Local CorpForge Runner lease.** The 20-minute deadline uses the same awake
-  time, so the existing take-back rule can run. A remote lease keeps its strict
-  deadline, because the remote controller fences itself by the real clock.
+  time, so the existing take-back rule can run. A renewal that got no answer before
+  the sleep does not block the renewal after it. A remote lease keeps its strict
+  deadline, because the remote controller fences itself by the real clock. A local
+  lease without a controller generation also keeps it, because it cannot be taken back.
 - **Stalled tool watchdog.** A gap of more than 3 minutes between two one-minute
   checks is not silent time. A tool that stays silent while the computer is awake
   is still ended at the same limit.
 - **Absent volume.** An external disk can take some seconds to come back. If the
-  root of the disk does not respond, workspace preparation and finalization wait
-  for up to 30 seconds before they report the folder as missing. The checks of one
-  outage share that wait. A folder that is missing on a present disk fails at once.
+  root of the disk does not respond, a run waits for up to 30 seconds at two points:
+  before it prepares its workspace and before it finalizes it. It waits before it
+  opens a transaction or takes a lock. All runs share one probe and one 30-second
+  wait for each disk, and the wait starts again only after the disk responds. A stop,
+  a lost lease or a server shutdown ends the wait. A stop during preparation is seen
+  at the next lease renewal, at most 10 seconds later. HTTP routes, cleanup and
+  workspace closure do not wait. A folder that is missing on a present disk fails at once.
+  Only Windows drives (for example `D:\`) are recognized. Network (UNC) paths do not
+  wait. On macOS and Linux every path has the root `/`, so an unmounted volume under
+  `/Volumes`, `/mnt` or `/media` is reported as a missing folder at once.
 - **Provider connection.** If the provider reports a network failure after the
   computer wakes, the normal wait for the AI provider connection applies.
 
