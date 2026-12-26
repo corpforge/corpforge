@@ -126,6 +126,10 @@ describe("IssueScheduledRetryCard", () => {
     expect(container.textContent).toBe("");
     expect(getRetryNowButton()).toBeNull();
   });
+  it.each(["provider_limit", "activity_hours"] as const)("leaves a %s wait to the waiting banner", (waitKind) => {
+    renderWithProviders(<IssueScheduledRetryCard issueId="issue-1" scheduledRetry={{ ...baseRetry, waitKind }} />);
+    expect(container.textContent).toBe("");
+  });
   it("surfaces model capacity and the automatic retry without a generic failure", () => {
     renderWithProviders(<IssueScheduledRetryCard issueId="issue-1" scheduledRetry={{ ...baseRetry, scheduledRetryAttempt: 1, scheduledRetryReason: "native_provider_overloaded",
       error: "Selected model is at capacity. Please try a different model.", errorCode: "native_provider_overloaded" }} />);

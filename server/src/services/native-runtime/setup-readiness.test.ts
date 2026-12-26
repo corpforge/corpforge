@@ -432,6 +432,13 @@ describe("Codex selected native account verification", () => {
     expect(nativeProbe).toHaveBeenCalledOnce();
     expect(execute).not.toHaveBeenCalled();
   });
+  it.each([["quota_exhausted", true], ["rate_limit", true], ["provider_overloaded", false]])("reports a typed %s failure as a usage limit: %s", async (category, usageLimited) => {
+    nativeProbe.mockRejectedValue(Object.assign(new Error("provider turn failed"), { providerFailure: {
+      schema: "corpforge.provider-failure.v1", provider: "openai", phase: "turn", category, retryability: "requires_action", message: "Provider refused the turn" } }));
+    const result = await testNativeRunnerAuthentication({ companyId: "company", adapterType: "corpforge_runner", config: { env: { OPENAI_API_KEY: "selected-key" } } }, "codex", "gpt-6.1-sol");
+    expect(result.checks.some(check => check.usageLimited === true)).toBe(usageLimited);
+    expect(result.status).toBe(usageLimited ? "warn" : "fail");
+  });
   it("names the ChatGPT retirement when the backend rejects a retired model", async () => {
     nativeProbe.mockRejectedValue(new Error(JSON.stringify({ type: "error", status: 400,
       error: { type: "invalid_request_error", message: "The 'gpt-5.5' model is not supported when using Codex with a ChatGPT account." } })));

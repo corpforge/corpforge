@@ -245,6 +245,7 @@ export async function testEnvironment(
         checks.push({
           code: "gemini_hello_probe_quota_exhausted",
           level: "warn",
+          usageLimited: true,
           message: probe.timedOut
             ? "Gemini CLI is retrying after quota exhaustion."
             : "Gemini CLI authentication is configured, but the current account or API key is over quota.",

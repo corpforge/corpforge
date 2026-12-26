@@ -1,5 +1,6 @@
 import {
   CORPFORGE_RUNNER_DEFAULT_MODELS,
+  type AdapterProviderModel,
 } from "@corpforge/adapter-utils";
 import { CORPFORGE_RUNNER_MINIMUM_GLIBC_VERSION } from "@corpforge/shared";
 
@@ -17,6 +18,20 @@ export const DEFAULT_CODEX_LOCAL_MODEL = CORPFORGE_RUNNER_DEFAULT_MODELS.codex;
 // The floor-free model a remote Codex CLI too old for the requested model falls back to. It stays
 // `gpt-5.6-sol` because the default `gpt-6.1-sol` itself needs Codex 0.159.0 or newer.
 export const CODEX_LOCAL_COMPATIBILITY_FALLBACK_MODEL = "gpt-5.6-sol";
+export const providerModel: AdapterProviderModel = {
+  envKeys: [],
+  resolve: ({ config, env }) => {
+    const configured = typeof config.model === "string" ? config.model.trim() : "";
+    if (configured || !("CODEX_CONFIG" in env)) return configured;
+    if (env.CODEX_CONFIG === null) return null;
+    try {
+      const model = (JSON.parse(env.CODEX_CONFIG!) as { model?: unknown } | null)?.model;
+      return typeof model === "string" ? model.trim() : "";
+    } catch {
+      return "";
+    }
+  },
+};
 export const DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX = true;
 
 export function resolveCodexLocalCliPolicy(config: unknown, options: { networkAccess?: boolean } = {}) {

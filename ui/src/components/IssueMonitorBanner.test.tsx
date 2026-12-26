@@ -290,14 +290,20 @@ describe("IssueMonitorBanner / IssueMonitorComposerStrip rendering", () => {
     const issue = {
       status: "in_progress", scheduledRetry: { status: "scheduled_retry", scheduledRetryReason: "ai_connection_pool_wait", scheduledRetryAt: new Date(NOW.getTime() + 60_000).toISOString(), scheduledRetryAttempt: 1 },
     } as Issue;
+    const onRetryNow = vi.fn();
+    const onCheckNow = vi.fn();
     const root = createRoot(container);
-    flushSync(() => root.render(<><IssueMonitorBanner issue={issue} onCheckNow={vi.fn()} /><IssueMonitorComposerStrip issue={issue} onCheckNow={vi.fn()} /></>));
+    flushSync(() => root.render(<><IssueMonitorBanner issue={issue} onRetryNow={onRetryNow} onCheckNow={onCheckNow} /><IssueMonitorComposerStrip issue={issue} onRetryNow={onRetryNow} onCheckNow={onCheckNow} /></>));
     expect(container.textContent).toContain("Pool exhausted");
     expect(container.textContent).toContain("Usage recheck in 1m");
     expect(container.textContent).toContain("Tasks with a selected account keep it while waiting.");
     expect(container.textContent).toContain("Work resumes when usage permits.");
     expect(container.textContent).not.toContain("Attempt 1");
-    expect(container.querySelector("button")).not.toBeNull();
+    const buttons = Array.from(container.querySelectorAll("button"));
+    expect(buttons.map(button => button.textContent)).toEqual(["Retry now", "Retry now"]);
+    buttons.forEach(button => button.click());
+    expect(onRetryNow).toHaveBeenCalledTimes(2);
+    expect(onCheckNow).not.toHaveBeenCalled();
     flushSync(() => root.unmount());
   });
 

@@ -3197,6 +3197,12 @@ run events, issue-lock release, plan-resume reporting, and worktree cutoffs. It
 re-exports the existing retry helpers and workspace-busy error class. Keep retry
 policy changes separate from this extraction.
 
+The on-demand provider usage check is in
+`server/src/services/heartbeat/provider-limit-check.ts`. It finds the work that
+waits for a provider limit, runs one environment test for each model that waits in
+the account, and resumes that work through the retry, monitor and Retry owners. It
+has no timer. At startup it completes the resumes that a stop interrupted.
+
 Restart recovery and lease cleanup are in `server/src/services/heartbeat/recovery.ts`.
 It owns hot-restart snapshots and adoption, native restart recovery, shutdown
 draining, orphaned-run reaping, and active/pending-cleanup lease sweeps.

@@ -1,3 +1,5 @@
+import { withoutProviderUsageConfirmations } from "../services/agent-provider-rate-limits.js";
+import { withoutProviderLimitIdentity } from "../services/provider-limit-identity.js";
 import { assertLoginEnvironmentTarget } from "../services/login-environment.js";
 import { assertProviderApiPlacementPolicy, managedCursorApiDefaultEnabled, resolveProviderApiPlacement } from "../services/native-runtime/provider-api-placement.js";
 import { isObjectJournalBusyError } from "../services/object-byte-journal.js";
@@ -4439,7 +4441,7 @@ export function agentRoutes(
     await assertBoardCanManageAgentsForCompany(req, agent.companyId);
 
     const state = await heartbeat.getRuntimeState(id);
-    res.json(state);
+    res.json(withoutProviderUsageConfirmations(state));
   });
 
   router.get("/agents/:id/task-sessions", async (req, res) => {
@@ -4481,7 +4483,7 @@ export function agentRoutes(
       details: { taskKey: taskKey ?? null },
     });
 
-    res.json(state);
+    res.json(withoutProviderUsageConfirmations(state));
   });
 
   // Fingerprint the whole validated hire request so a retried POST inside the
@@ -5986,6 +5988,33 @@ export function agentRoutes(
     res.json(redactAgentRowForResponse(agent));
   });
 
+  router.get("/agents/:id/provider-limit", async (req, res) => {
+    assertBoard(req);
+    const agent = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Agent not found");
+    if (!agent) return;
+    await assertBoardCanWakeAgent(req, agent);
+    res.json(await heartbeat.agentProviderLimitWait(agent.companyId, agent.id));
+  });
+
+  router.post("/agents/:id/provider-limit/check-now", async (req, res) => {
+    assertBoard(req);
+    const agent = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Agent not found");
+    if (!agent) return;
+    await assertBoardCanWakeAgent(req, agent);
+    const actor = getActorInfo(req);
+    const result = await heartbeat.checkProviderLimit({
+      companyId: agent.companyId, agentId: agent.id,
+      actor: { actorType: "user", actorId: actor.actorId },
+      prepareChatRetry: options.chatRunRetries?.prepareFailedChatRunRetry,
+    });
+    await logActivity(db, {
+      companyId: agent.companyId, actorType: actor.actorType, actorId: actor.actorId,
+      agentId: agent.id, runId: null, action: "agent.provider_limit_checked", entityType: "agent", entityId: agent.id,
+      details: { outcome: result.outcome, resumed: result.resumed, keptWaiting: result.keptWaiting },
+    });
+    res.json(result);
+  });
+
   router.post("/agents/:id/clear-error", async (req, res) => {
     assertBoard(req);
     const id = req.params.id as string;
@@ -6483,7 +6512,7 @@ export function agentRoutes(
       });
     }
 
-    res.status(202).json(run);
+    res.status(202).json(withoutProviderLimitIdentity(run));
   };
 
   router.post("/agents/:id/wakeup", validate(wakeAgentSchema), async (req, res) => {
@@ -6608,7 +6637,7 @@ export function agentRoutes(
       });
     }
 
-    res.status(202).json(run);
+    res.status(202).json(withoutProviderLimitIdentity(run));
   });
 
   router.post("/agents/:id/claude-login", async (req, res) => {

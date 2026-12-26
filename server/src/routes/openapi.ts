@@ -11356,6 +11356,30 @@ registerCurrentRoute({
 
 registerCurrentRoute({
   method: "post",
+  path: "/api/issues/{id}/provider-limit/check-now",
+  tags: ["issues"],
+  summary: "Check the provider usage limit with a real request and resume the work that waits for that account (board users only)",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+registerCurrentRoute({
+  method: "get",
+  path: "/api/agents/{id}/provider-limit",
+  tags: ["agents"],
+  summary: "Read how much of an agent's work waits for a provider usage limit",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+registerCurrentRoute({
+  method: "post",
+  path: "/api/agents/{id}/provider-limit/check-now",
+  tags: ["agents"],
+  summary: "Check an agent's provider usage limit with a real request and resume the work that waits for that account (board users only)",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+registerCurrentRoute({
+  method: "post",
   path: "/api/issues/{id}/monitor/check-now",
   tags: ["issues"],
   summary: "Run an issue monitor check now; humans may check blocked tasks",

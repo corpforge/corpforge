@@ -12,6 +12,8 @@ const CODEX_USAGE_LIMIT_RE =
   /you(?:'|’)ve hit your usage limit for .+\.\s+switch to another model now,\s+or try again at\s+([^.!\n]+)(?:[.!]|\n|$)/i;
 const CODEX_PROVIDER_QUOTA_RE =
   /(?:you(?:'|’)ve hit your usage limit|usage limit|model (?:is )?at capacity|at capacity for this model|capacity limit)/i;
+const CODEX_ACCOUNT_USAGE_LIMIT_RE =
+  /(?:you(?:'|’)ve (?:hit|reached) your usage limit|usage[\s_-]?limit[\s_-]?(?:reached|exceeded)|insufficient_quota|exceeded your current quota)/i;
 const CODEX_REFRESH_TOKEN_REUSED_RE =
   /(?:refresh[_\s-]?token[_\s-]?reused|refresh token (?:has )?already been used|token reuse detected)/i;
 const CODEX_REFRESH_TOKEN_EXPIRED_RE =
@@ -332,6 +334,10 @@ export function isCodexTransientUpstreamError(input: {
   // Keep automatic retries scoped to the observed remote-compaction/high-demand
   // failure shape.
   return CODEX_REMOTE_COMPACTION_RE.test(haystack) || /high\s+demand|temporary\s+errors/i.test(haystack);
+}
+
+export function isCodexUsageLimitError(input: Parameters<typeof isCodexProviderQuotaError>[0]): boolean {
+  return CODEX_ACCOUNT_USAGE_LIMIT_RE.test(buildCodexErrorHaystack(input));
 }
 
 export function isCodexProviderQuotaError(input: {

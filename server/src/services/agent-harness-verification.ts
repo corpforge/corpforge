@@ -1,3 +1,4 @@
+import { unprocessable } from "../errors.js";
 import { connectionIntentService } from "./connection-intents.js";
 import { readAiConnectionConfigurationFailure } from "./ai-connection-configuration-failure.js";
 import { logger } from "../middleware/logger.js";
@@ -70,42 +71,38 @@ export function assertHarnessTestPassed(result: AdapterEnvironmentTestResult) {
   }
 }
 
-export function agentHarnessVerificationService(db: Db, manager: PluginWorkerManager) {
+type HarnessAgent = typeof agents.$inferSelect;
+type ManagedHarnessTest = Parameters<ReturnType<typeof agentEnvironmentTestService>["testManagedEnvironment"]>[3];
+type HarnessTestInput = Parameters<ReturnType<typeof requireServerAdapter>["testEnvironment"]>[0];
+
+export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
   const tests = agentEnvironmentTestService(db, manager);
   const secrets = secretService(db);
   const environments = environmentService(db);
-  async function verify(snapshot: LifecycleAgent): Promise<"complete" | "pending" | "waiting"> {
-    const [agent] = await db.select().from(agents).where(and(eq(agents.id, snapshot.id), eq(agents.lifecycleVersion, snapshot.lifecycleVersion)));
-    if (!agent) return "pending";
-    if (agent.adapterType === "corpforge_runner" && ["openai_dot", "grok_bot"].includes(String(agent.adapterConfig.provider))) {
-      const binding = await dotRunnerBroker(db).bindingForAgent(agent.companyId, agent.id);
-      return binding?.status === "ready" && binding.wakeVerified && binding.id === agent.adapterConfig[agent.adapterConfig.provider === "grok_bot" ? "externalBindingId" : "dotBindingId"] ? "complete" : "pending";
-    }
-    if (agent.adapterType === "corpforge_runner" && agent.adapterConfig.provider === "muse") {
-      const binding = await museRunnerBroker(db).bindingForAgent(agent.companyId,agent.id);
-      // A successful read of these external facts has no retry deadline. The
-      // real confirmation/configuration producer rechecks this phase durably.
-      return binding?.status === "ready" && binding.paired && binding.receiverDetected && binding.backgroundReplyVerified && binding.id === agent.adapterConfig.museBindingId ? "complete" : "waiting";
-    }
+
+  async function prepare(agent: HarnessAgent, input: {
+    responsibleUserId: string | null; actorId: string; routerTaskKey?: string; environmentId?: string | null;
+    scopedEnv?: Array<{ consumerType: "project" | "routine"; consumerId: string; env: Record<string, unknown> }>;
+  }) {
+    const { responsibleUserId } = input;
     const providerApi = resolveProviderApiPlacement({ agent });
     if (providerApi) assertProviderApiPlacementPolicy(await instanceSettingsService(db).getGeneral());
-    const [company] = await db.select().from(companies).where(eq(companies.id, agent.companyId));
-    const responsibleUserId = agent.lifecycleOperation?.responsibleUserId ?? company.defaultResponsibleUserId;
     const context = { consumerType: "agent" as const, consumerId: agent.id, actorType: "system" as const,
-      actorId: "agent-lifecycle", responsibleUserId };
+      actorId: input.actorId, responsibleUserId };
     let binding = agent.runtimeConfig.aiConnection ? aiRuntimeConnectionBindingSchema.parse(agent.runtimeConfig.aiConnection) : undefined;
     let config = agent.adapterConfig;
     if (binding?.mode === "router") {
+      if (!input.routerTaskKey) throw unprocessable("This agent's AI connection pool selects an account for each task.", { code: "ai_connection_pool_selects_account" });
       const selected = await aiConnectionRouterService(db, manager).resolve({ companyId: agent.companyId,
         poolId: binding.connectionId, agentId: agent.id, userId: responsibleUserId,
-        adapterType: agent.adapterType, taskKey: `lifecycle:${agent.lifecycleOperation!.id}` });
+        adapterType: agent.adapterType, taskKey: input.routerTaskKey });
       binding = selected.binding;
       config = { ...config, ...selected.runtimeConfig };
     }
     if (binding) config = { ...config, env: stripAiAuthBindings(config.env) };
     config = (await secrets.resolveAdapterConfigForRuntime(agent.companyId, config, context, { adapterType: agent.adapterType })).config;
     let runner: Record<string, unknown> | null = providerApi ? { kind: "provider_api" } : { kind: "local", version: serverVersion };
-    const environmentId = providerApi ? null : await tests.resolveAdapterTestEnvironmentId(agent.companyId, agent.defaultEnvironmentId, agent.adapterType === "corpforge_runner" && config.provider === "acpx" && config.acpxAgent === "copilot");
+    const environmentId = providerApi ? null : await tests.resolveAdapterTestEnvironmentId(agent.companyId, input.environmentId ?? agent.defaultEnvironmentId, agent.adapterType === "corpforge_runner" && config.provider === "acpx" && config.acpxAgent === "copilot");
     if (environmentId) {
       await tests.assertAdapterTestEnvironmentForCompany(agent.companyId, environmentId, agent.adapterType);
       const environment = await environments.getById(environmentId);
@@ -129,6 +126,67 @@ export function agentHarnessVerificationService(db: Db, manager: PluginWorkerMan
         { ...context, consumerType: "environment", consumerId: environmentId });
       config = { ...config, env: { ...resolved.env, ...parseObject(config.env) } };
     }
+    for (const { env, ...consumer } of input.scopedEnv ?? []) {
+      const allowed = Object.fromEntries(Object.entries(binding ? stripAiAuthBindings(env) : env).filter(([key]) => !isForbiddenConfigEnvKey(key)));
+      const resolved = await secrets.resolveEnvBindings(agent.companyId, allowed, { ...context, ...consumer });
+      config = { ...config, env: { ...parseObject(config.env), ...resolved.env } };
+    }
+    return { binding, config, runner, environmentId, providerApi: Boolean(providerApi), responsibleUserId };
+  }
+
+  async function run<T>(agent: HarnessAgent, prepared: Awaited<ReturnType<typeof prepare>>, consume: (
+    result: AdapterEnvironmentTestResult,
+    probe: { input: HarnessTestInput; account: { connectionId: string; grantId: string } | null },
+  ) => Promise<T>, afterTest?: (result: AdapterEnvironmentTestResult, input: HarnessTestInput) => Promise<AdapterEnvironmentTestResult>): Promise<T> {
+    const { binding, config, environmentId, responsibleUserId } = prepared;
+    const target = prepared.providerApi
+      ? { executionTarget: null, environmentName: null, fallbackChecks: [], release: async (_status?: "released" | "failed") => {} }
+      : await tests.resolveAdapterTestExecutionContext({ agentId: agent.id, companyId: agent.companyId, adapterType: agent.adapterType, environmentId });
+    let status: "released" | "failed" = "failed";
+    const probed: { account: { connectionId: string; grantId: string } | null } = { account: null };
+    try {
+      if (target.fallbackChecks.length) throw Object.assign(new Error("The test environment is unavailable"), { code: "test_environment_unavailable" });
+      const input: HarnessTestInput = { companyId: agent.companyId, adapterType: agent.adapterType, config,
+        executionTarget: target.executionTarget, environmentName: target.environmentName };
+      const test = async (testInput: HarnessTestInput, managed?: ManagedHarnessTest) => {
+        const result = managed ? await tests.testManagedEnvironment(agent.adapterType, testInput, binding!, managed, agent.id)
+          : await requireServerAdapter(agent.adapterType).testEnvironment(testInput);
+        return afterTest ? afterTest(result, testInput) : result;
+      };
+      const result = binding ? await withManagedAiProbe(db, { ...input, agentId: agent.id, responsibleUserId, binding },
+        managed => {
+          probed.account = { connectionId: managed.attribution.connectionId, grantId: managed.attribution.grantId };
+          return test({ ...input, config: managed.config }, managed);
+        })
+        : await test(input);
+      const outcome = await consume(result, { input, account: probed.account });
+      status = "released";
+      return outcome;
+    } finally { await target.release(status); }
+  }
+
+  return { prepare, run };
+}
+
+export function agentHarnessVerificationService(db: Db, manager: PluginWorkerManager) {
+  const harness = agentHarnessTestService(db, manager);
+  async function verify(snapshot: LifecycleAgent): Promise<"complete" | "pending" | "waiting"> {
+    const [agent] = await db.select().from(agents).where(and(eq(agents.id, snapshot.id), eq(agents.lifecycleVersion, snapshot.lifecycleVersion)));
+    if (!agent) return "pending";
+    if (agent.adapterType === "corpforge_runner" && ["openai_dot", "grok_bot"].includes(String(agent.adapterConfig.provider))) {
+      const binding = await dotRunnerBroker(db).bindingForAgent(agent.companyId, agent.id);
+      return binding?.status === "ready" && binding.wakeVerified && binding.id === agent.adapterConfig[agent.adapterConfig.provider === "grok_bot" ? "externalBindingId" : "dotBindingId"] ? "complete" : "pending";
+    }
+    if (agent.adapterType === "corpforge_runner" && agent.adapterConfig.provider === "muse") {
+      const binding = await museRunnerBroker(db).bindingForAgent(agent.companyId,agent.id);
+      return binding?.status === "ready" && binding.paired && binding.receiverDetected && binding.backgroundReplyVerified && binding.id === agent.adapterConfig.museBindingId ? "complete" : "waiting";
+    }
+    const [company] = await db.select().from(companies).where(eq(companies.id, agent.companyId));
+    const responsibleUserId = agent.lifecycleOperation?.responsibleUserId ?? company.defaultResponsibleUserId;
+    const prepared = await harness.prepare(agent, { responsibleUserId, actorId: "agent-lifecycle",
+      ...(agent.lifecycleOperation ? { routerTaskKey: `lifecycle:${agent.lifecycleOperation.id}` } : {}) });
+    const { binding, config, environmentId } = prepared;
+    let { runner } = prepared;
     const selectAccount = () => aiConnectionService(db).select({
       companyId: agent.companyId, userId: responsibleUserId, agentId: agent.id,
       adapterType: agent.adapterType, model: config.model, runnerProvider: config.provider,
@@ -158,25 +216,8 @@ export function agentHarnessVerificationService(db: Db, manager: PluginWorkerMan
     if (runner?.kind === "local" && !binding) runner = null;
     const digest = harnessVerificationDigest({ adapterType: agent.adapterType, config, account: accountWith(credentialVersions), environmentId, runner });
     if (digest && agent.harnessVerifiedDigest === digest) return "complete";
-    const target = providerApi
-      ? { executionTarget: null, environmentName: null, fallbackChecks: [], release: async (_status?: "released" | "failed") => {} }
-      : await tests.resolveAdapterTestExecutionContext({ agentId: agent.id, companyId: agent.companyId, adapterType: agent.adapterType, environmentId });
-    let status: "released" | "failed" = "failed";
-    // A holder, so the account the probe callback records survives control-flow narrowing.
-    const probed: { account: { connectionId: string; grantId: string } | null } = { account: null };
-    try {
-      if (target.fallbackChecks.length) throw Object.assign(new Error("The test environment is unavailable"), { code: "test_environment_unavailable" });
-      const input = { companyId: agent.companyId, adapterType: agent.adapterType, config,
-        executionTarget: target.executionTarget, environmentName: target.environmentName };
-      const result = binding ? await withManagedAiProbe(db, { ...input, agentId: agent.id, responsibleUserId, binding },
-        managed => {
-          // The account this probe actually uses; the recorded digest must describe it.
-          probed.account = { connectionId: managed.attribution.connectionId, grantId: managed.attribution.grantId };
-          return tests.testManagedEnvironment(agent.adapterType, { ...input, config: managed.config }, binding!, managed, agent.id);
-        })
-        : await requireServerAdapter(agent.adapterType).testEnvironment(input);
+    return harness.run<"complete">(agent, prepared, async (result, probed) => {
       assertHarnessTestPassed(result);
-      status = "released";
       // A passing subscription probe can save the credential it refreshed, which
       // advances the version but keeps the AI session epoch; a person's rotation
       // bumps the epoch. Record the generation the probe left, unless any epoch
@@ -196,7 +237,7 @@ export function agentHarnessVerificationService(db: Db, manager: PluginWorkerMan
       if (verifiedDigest) await db.update(agents).set({ harnessVerifiedDigest: verifiedDigest, harnessVerifiedAt: new Date() })
         .where(and(eq(agents.id, agent.id), eq(agents.lifecycleVersion, snapshot.lifecycleVersion)));
       return "complete";
-    } finally { await target.release(status); }
+    });
   }
   return { async verify(snapshot: LifecycleAgent) {
     try { return await verify(snapshot); }

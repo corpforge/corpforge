@@ -3,12 +3,14 @@ import { agents, heartbeatRuns } from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import { AI_CONNECTION_POOL_WAIT_RETRY_REASON } from "../../modules/run-dispatch/index.js";
 import { agentProviderLimitCooldown } from "../native-runtime/native-startup-retry.js";
+import { resolveTaskProvider, type RoutineEnvReader } from "../provider-account.js";
 import { parseObject } from "../../adapters/utils.js";
 
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
 type Agent = typeof agents.$inferSelect;
 
 export interface ProviderLimitWaitDependencies {
+  readRoutineEnv: RoutineEnvReader;
   setRunStatusIfRunning: (runId: string, status: "cancelled", patch: {
     error: string; errorCode: string; finishedAt: Date; resultJson: Record<string, unknown>;
   }) => Promise<{ updated: boolean; run?: HeartbeatRun | null }>;
@@ -46,8 +48,16 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
     if (run.invocationSource === "on_demand" && run.triggerDetail === "manual") return false;
     if (parseObject(parseObject(agent.runtimeConfig).aiConnection).mode === "router") return false;
     const now = new Date();
-    const cooldown = await agentProviderLimitCooldown(db, {
-      companyId: run.companyId, agentId: run.agentId, runId: run.id, now,
+    const evidence = { companyId: run.companyId, agentId: run.agentId, runId: run.id, now };
+    const issueId = parseObject(run.contextSnapshot).issueId;
+    const cooldown = await agentProviderLimitCooldown(db, evidence).then(async (limit) => {
+      if (!limit) return null;
+      const provider = await resolveTaskProvider(db, { agent, issueId: typeof issueId === "string" ? issueId : null,
+        responsibleUserId: run.responsibleUserId, readRoutineEnv: deps.readRoutineEnv }).catch((err: unknown) => {
+        logger.warn({ err, runId: run.id }, "provider account unavailable before dispatch");
+        return null;
+      });
+      return provider?.identity ? agentProviderLimitCooldown(db, { ...evidence, identity: provider.identity }) : limit;
     }).catch((err: unknown) => {
       // Missing evidence must not stop work; the provider still reports its own limit.
       logger.warn({ err, runId: run.id }, "provider limit evidence unavailable before dispatch");

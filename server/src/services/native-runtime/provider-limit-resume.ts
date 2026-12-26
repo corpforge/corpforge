@@ -7,7 +7,7 @@ import {
   issues,
   type Db,
 } from "@corpforge/db";
-import { readProviderFailure } from "@corpforge/shared";
+import { NATIVE_PROVIDER_USAGE_LIMIT_CAUSE, readProviderFailure } from "@corpforge/shared";
 import { HttpError } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -27,7 +27,7 @@ export type PrepareChatRetry = NonNullable<Parameters<typeof requestTaskRetry>[0
  * admission keeps every gate (stop proof, saved work, action reconciliation),
  * so this never starts work a user's own Retry could not.
  */
-export const NATIVE_PROVIDER_USAGE_LIMIT = "native_provider_usage_limit";
+export const NATIVE_PROVIDER_USAGE_LIMIT = NATIVE_PROVIDER_USAGE_LIMIT_CAUSE;
 /** Longer than a weekly limit's reset, so the reset is the only wait. */
 export const PROVIDER_LIMIT_RESUME_MAX_WAIT_MS = 8 * 24 * 60 * 60_000;
 /** A reset older than this belongs to an incident nobody is waiting on. */
@@ -118,12 +118,14 @@ type Outcome =
   | { requested: false; waitUntil: Date }
   | { requested: false; reason: string };
 
-async function settle(db: Db, actionId: string, state: Record<string, unknown>, nextAction?: string) {
+async function settle(db: Db, actionId: string, state: Record<string, unknown>, nextAction?: string, replace = false) {
   await db.update(issueRecoveryActions).set({
     evidence: sql`coalesce(${issueRecoveryActions.evidence}, '{}'::jsonb) || jsonb_build_object('providerLimitResume', ${JSON.stringify(state)}::jsonb)`,
     ...(nextAction ? { nextAction } : {}),
     updatedAt: new Date(),
-  }).where(and(eq(issueRecoveryActions.id, actionId), sql`${issueRecoveryActions.evidence}->'providerLimitResume' is null`));
+  }).where(and(eq(issueRecoveryActions.id, actionId), replace
+    ? sql`${issueRecoveryActions.evidence}->'providerLimitResume'->>'state' is distinct from 'requested'`
+    : sql`${issueRecoveryActions.evidence}->'providerLimitResume' is null`));
 }
 
 /** Why CorpForge did not retry after a reset it announced; the Retry stays.
@@ -146,16 +148,18 @@ type NotRetriedReason = keyof typeof NOT_RETRIED;
  * prevent a second request.
  */
 export async function requestProviderLimitResumeRetry(db: Db, input: {
-  companyId: string; actionId: string; prepareChatRetry?: PrepareChatRetry;
+  companyId: string; actionId: string; prepareChatRetry?: PrepareChatRetry; usageConfirmed?: boolean;
 }, now = new Date()): Promise<Outcome> {
   const [action] = await db.select().from(issueRecoveryActions).where(and(
     eq(issueRecoveryActions.companyId, input.companyId), eq(issueRecoveryActions.id, input.actionId)));
   if (!action || action.status !== "active" || action.kind !== "active_run_watchdog" || action.cause !== NATIVE_PROVIDER_USAGE_LIMIT
-    || action.evidence?.providerLimitResume) return { requested: false, reason: "not_waiting" };
+    || (action.evidence?.providerLimitResume
+      && (!input.usageConfirmed || asRecord(action.evidence.providerLimitResume).state === "requested"))) return { requested: false, reason: "not_waiting" };
   const runId = typeof action.evidence?.runId === "string" ? action.evidence.runId : null;
   const [run] = runId ? await db.select().from(heartbeatRuns).where(and(
     eq(heartbeatRuns.companyId, action.companyId), sql`${heartbeatRuns.id}::text = ${runId}`)) : [];
   const done = async (reason: NotRetriedReason, extra: Record<string, unknown> = {}) => {
+    if (input.usageConfirmed) return { requested: false as const, reason };
     // Replace a promise to retry with what the user can do now.
     const nextAction = action.evidence?.providerLimitResetAt
       ? `CorpForge did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
@@ -167,9 +171,9 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   if (run && ["queued", "running"].includes(run.status)) return { requested: false, waitUntil: new Date(now.getTime() + 60_000) };
   if (!run || run.runtimeMode !== "native" || run.status !== "failed" || run.errorCode !== NATIVE_PROVIDER_USAGE_LIMIT)
     return done("source_run_mismatch");
-  const reset = await readNativeUsageLimitReset(db, run);
-  if (!reset) return done("reset_unknown");
-  if (!reset.withinAutomaticWait) {
+  const reset = input.usageConfirmed ? null : await readNativeUsageLimitReset(db, run);
+  if (!reset && !input.usageConfirmed) return done("reset_unknown");
+  if (reset && !reset.withinAutomaticWait) {
     // Too far out to wait by itself: the hold names the reset and leaves the
     // Retry to the user; it never promised an automatic one.
     await db.update(issueRecoveryActions).set({
@@ -181,7 +185,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
       decidedAt: now.toISOString() });
     return { requested: false, reason: "reset_beyond_wait" };
   }
-  if (reset.resetAt.getTime() > now.getTime()) {
+  if (reset && reset.resetAt.getTime() > now.getTime()) {
     // A hold saved by an earlier release names no reset; tell its reader when work resumes.
     if (!action.evidence?.providerLimitResetAt) {
       const actorId = await accountableUser(db, run);
@@ -194,7 +198,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
     }
     return { requested: false, waitUntil: reset.resetAt };
   }
-  if (now.getTime() - reset.resetAt.getTime() > STALE_RESET_MS) return done("reset_stale", { resetAt: reset.resetAt.toISOString() });
+  if (reset && now.getTime() - reset.resetAt.getTime() > STALE_RESET_MS) return done("reset_stale", { resetAt: reset.resetAt.toISOString() });
   const issueId = action.sourceIssueId;
   const [issue] = await db.select({ status: issues.status, assigneeAgentId: issues.assigneeAgentId }).from(issues)
     .where(and(eq(issues.companyId, run.companyId), eq(issues.id, issueId)));
@@ -212,15 +216,15 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
     sql`${agentWakeupRequests.payload}->>'issueId' = ${issueId}`,
     lastSuccess?.finishedAt ? gt(agentWakeupRequests.requestedAt, lastSuccess.finishedAt) : undefined,
   )).limit(MAX_AUTOMATIC_RESUMES);
-  if (earlier.length >= MAX_AUTOMATIC_RESUMES) return done("automatic_retry_budget_used");
+  if (!input.usageConfirmed && earlier.length >= MAX_AUTOMATIC_RESUMES) return done("automatic_retry_budget_used");
   try {
     const receipt = await requestTaskRetry({ db, companyId: run.companyId, issueId, actorId,
       actorSource: actorId === "local-board" ? "local_implicit" : "session",
       idempotencyKey: `${PROVIDER_LIMIT_RESUME_KEY_PREFIX}${run.id}`, observedRunId: run.id,
       initiatedBy: "provider_limit_reset", prepareChatRetry: input.prepareChatRetry });
     if (!receipt.accepted || !receipt.requestId) return done("retry_stale");
-    await settle(db, action.id, { state: "requested", requestId: receipt.requestId, resetAt: reset.resetAt.toISOString(),
-      requestedAt: now.toISOString() });
+    await settle(db, action.id, { state: "requested", requestId: receipt.requestId,
+      ...(reset ? { resetAt: reset.resetAt.toISOString() } : {}), requestedAt: now.toISOString() }, undefined, input.usageConfirmed);
     return { requested: true, requestId: receipt.requestId };
   } catch (error) {
     // Authority or conversation checks refused it; the visible Retry remains.

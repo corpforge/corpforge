@@ -372,6 +372,22 @@ describe("codex remote environment diagnostics", () => {
     expect(result.checks.some((check) => check.code === "codex_hello_probe_auth_required")).toBe(false);
   });
 
+  it.each([
+    ["You've hit your usage limit. Try again later.", true],
+    ["Selected model is at capacity. Please try a different model.", false],
+  ])("reports %s as a usage limit: %s", async (message, usageLimited) => {
+    runAdapterExecutionTargetProcess.mockResolvedValueOnce({
+      exitCode: 1, signal: null, timedOut: false, stderr: "", pid: 224, startedAt: new Date().toISOString(),
+      stdout: JSON.stringify({ type: "turn.failed", error: { message } }),
+    });
+    const result = await testEnvironment({
+      companyId: "company-1", adapterType: "codex_local", executionTarget: sandboxTarget(), environmentName: "QA Daytona",
+      config: { engine: "cli", command: "codex", model: "gpt-5.5" },
+    });
+    expect(result.checks.some((check) => check.code === "codex_hello_probe_usage_limited" && check.usageLimited === true)).toBe(usageLimited);
+    expect(result.checks.some((check) => check.code === "codex_hello_probe_passed")).toBe(false);
+  });
+
   it("names the ChatGPT retirement when the backend rejects a retired model", async () => {
     runAdapterExecutionTargetProcess.mockResolvedValueOnce({
       exitCode: 1,
