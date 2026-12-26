@@ -12,8 +12,10 @@ import {
   writeJson,
 } from "./lib.mjs";
 
-function assessChecks(contexts) {
-  const checks = contexts.map(normalizeCheck);
+const CODERABBIT_CHECK = /^coderabbit$/i;
+
+export function assessChecks(contexts) {
+  const checks = contexts.map(normalizeCheck).filter((check) => !CODERABBIT_CHECK.test(check.name));
   return {
     checks,
     pending: checks.filter((check) => check.pending),
@@ -22,8 +24,8 @@ function assessChecks(contexts) {
   };
 }
 
-function assessGreptile(checkRuns) {
-  const runs = checkRuns.filter((run) => /greptile/i.test(run.name));
+export function assessCodeRabbit(checkRuns) {
+  const runs = checkRuns.filter((run) => CODERABBIT_CHECK.test(run.name) && run.conclusion !== "skipped");
   const completed = runs.filter((run) => run.status === "completed");
   const clean = completed.filter((run) => run.conclusion === "success" || run.conclusion === "neutral");
   const blocking = completed.filter((run) => run.conclusion !== "success" && run.conclusion !== "neutral");
@@ -54,7 +56,7 @@ function fetchCheckRuns(repository, headSha) {
   throw new Error(`Check-run pagination exceeded 100 pages for ${headSha}`);
 }
 
-export function readinessVerdict({ pullRequest, checks, greptile, behindBy, originatingIssue }) {
+export function readinessVerdict({ pullRequest, checks, codeRabbit, behindBy, originatingIssue }) {
   const reasons = [];
   if (pullRequest.state !== "OPEN") reasons.push(reason("pr_not_open", `PR is ${pullRequest.state.toLowerCase()}`));
   const mergeable = pullRequest.mergeable ?? "UNKNOWN";
@@ -67,9 +69,9 @@ export function readinessVerdict({ pullRequest, checks, greptile, behindBy, orig
     reasons.push(reason("checks_failing", `${checks.failing.length} check(s) are not green`, "blocking", { names: checks.failing.map((check) => check.name) }));
   }
   if (checks.checks.length === 0) reasons.push(reason("checks_missing", "No status checks were found at the current head"));
-  if (!greptile.present) reasons.push(reason("greptile_missing", "No Greptile check-run exists at the current head"));
-  else if (greptile.pending) reasons.push(reason("greptile_pending", "Greptile has not completed at the current head"));
-  else if (!greptile.clean) reasons.push(reason("greptile_not_clean", "Greptile did not conclude success or neutral at the current head"));
+  if (!codeRabbit.present) reasons.push(reason("coderabbit_missing", "No CodeRabbit review exists at the current head", "reporting"));
+  else if (codeRabbit.pending) reasons.push(reason("coderabbit_pending", "CodeRabbit has not completed at the current head", "reporting"));
+  else if (!codeRabbit.clean) reasons.push(reason("coderabbit_not_clean", "CodeRabbit did not conclude success or neutral at the current head", "reporting"));
   if (pullRequest.reviewDecision === "CHANGES_REQUESTED") reasons.push(reason("changes_requested", "A review requests changes"));
   if (pullRequest.reviewDecision === "REVIEW_REQUIRED") reasons.push(reason("review_required", "Required review approval is missing"));
   if (behindBy > 0) reasons.push(reason("base_behind", `Head is ${behindBy} commit(s) behind base`, "blocking", { behindBy }));
@@ -87,9 +89,6 @@ export function confidenceFor(entry) {
   const codes = new Set(entry.reasons.map((entryReason) => entryReason.code));
   const lowConfidenceCodes = [
     "originating_issue_missing",
-    "greptile_missing",
-    "greptile_pending",
-    "greptile_not_clean",
     "checks_missing",
     "checks_failing",
     "checks_pending",
@@ -100,7 +99,8 @@ export function confidenceFor(entry) {
   if (lowConfidenceCodes.some((code) => codes.has(code))) {
     return "low";
   }
-  if (entry.verdict === "ready" && !codes.has("originating_issue_active")) return "high";
+  const mediumConfidenceCodes = ["originating_issue_active", "coderabbit_missing", "coderabbit_pending", "coderabbit_not_clean"];
+  if (entry.verdict === "ready" && !mediumConfidenceCodes.some((code) => codes.has(code))) return "high";
   return "medium";
 }
 
@@ -123,11 +123,11 @@ export async function checkReadiness(candidatesDocument, options = {}) {
       `repos/${repository}/compare/${encodeURIComponent(pullRequest.baseRefName)}...${encodeURIComponent(pullRequest.headRefOid)}`,
     ]);
     const checks = assessChecks(pullRequest.statusCheckRollup ?? []);
-    const greptile = assessGreptile(checkRuns);
+    const codeRabbit = assessCodeRabbit(checkRuns);
     const assessment = readinessVerdict({
       pullRequest,
       checks,
-      greptile,
+      codeRabbit,
       behindBy: comparison.behind_by ?? 0,
       originatingIssue: candidate.originatingIssue,
     });
@@ -147,7 +147,7 @@ export async function checkReadiness(candidatesDocument, options = {}) {
       reviewDecision: pullRequest.reviewDecision || null,
       behindBy: comparison.behind_by ?? 0,
       checks,
-      greptile,
+      codeRabbit,
       originatingIssue: candidate.originatingIssue,
       sourceIssues: candidate.sourceIssues,
       ...assessment,

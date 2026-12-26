@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@corpforge/skills-catalog",
   "packageVersion": "0.3.1",
-  "generatedAt": "2026-12-08T17:04:44.169Z",
+  "generatedAt": "2026-12-25T20:15:03.719Z",
   "skills": [
     {
       "id": "corpforge:bundled:corpforge-operations:issue-triage",
@@ -1149,8 +1149,8 @@
         {
           "path": "SKILL.md",
           "kind": "skill",
-          "sizeBytes": 12371,
-          "sha256": "8478626199744619308e8f1818907f567df1abba23e73534f7bcfe45741092de"
+          "sizeBytes": 12420,
+          "sha256": "4fdfad4f81f32e7dbe762ff418d39365e046d3a23e27a116c0e3a84cabdbe686"
         },
         {
           "path": "examples/notion-mcp-research-gate.md",
@@ -1159,7 +1159,7 @@
           "sha256": "e464749600550e5a63dc1073acccd7ac331d992b1c6a04545ae882b966bde3e5"
         }
       ],
-      "contentHash": "sha256:0abdf906e987fdd509a521a7cce487717b53e775759f04a781681c0cef11ab1a"
+      "contentHash": "sha256:1a6818e0d5abbfcb79aedabe4202bb52db893645a548ad1c9b8c4e90cdfc43f6"
     }
   ]
 }
