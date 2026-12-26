@@ -39,7 +39,7 @@ Core fields:
 - promptTemplate (string, optional): run prompt template
 - model (string, optional): model id from \`agy models\`. Defaults to "${DEFAULT_ANTIGRAVITY_LOCAL_MODEL}". The id includes the reasoning effort.
 - command (string, optional): defaults to "agy". On Windows, falls back to %LOCALAPPDATA%\\agy\\bin\\agy.exe when it is not on PATH.
-- extraArgs (string[], optional): additional CLI args
+- extraArgs (string[], optional): additional CLI args. --app_data_dir, --gemini_dir, --server and --no-server=false are refused, because they change the conversation store.
 - env (object, optional): KEY=VALUE environment variables
 
 Operational fields:
@@ -47,8 +47,9 @@ Operational fields:
 - graceSec (number, optional): SIGTERM grace period in seconds
 
 Notes:
+- Runs and the environment test keep their conversations in \`~/.gemini/corpforge-antigravity\`, not in the store of the user's own agy. This prevents another agy from resuming an interrupted run. The user's settings.json still applies.
 - Runs use \`agy --no-server --dangerously-skip-permissions --output-format stream-json\`, with the prompt sent on stdin. An unattended run never waits for a prompt.
-- CorpForge skills and connection tools reach agy through a temporary per-run directory passed with \`--add-dir\`. It is removed when the run ends. Nothing is written to the workspace or to \`~/.gemini\`.
+- CorpForge skills and connection tools reach agy through a temporary per-run directory passed with \`--add-dir\`. It is removed when the run ends. CorpForge adds no skills or connections to the workspace or to \`~/.gemini\`.
 - A CorpForge connection replaces a workspace MCP server that has the same name during the run.
 - Runs set AGY_CLI_DISABLE_AUTO_UPDATE=true, so agy does not replace its own binary while agents use it. Set the variable in env to override it.
 - Tokens are recorded, but the cost is unpriced, so a money budget does not stop these agents.
