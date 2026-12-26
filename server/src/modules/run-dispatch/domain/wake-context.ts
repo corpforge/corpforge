@@ -22,6 +22,7 @@ export const AI_CONNECTION_BUSY_RETRY_REASON = "ai_connection_busy";
 export const RUNNER_REVISION_WAIT_RETRY_REASON = "runner_revision_wait";
 export const STORAGE_UNAVAILABLE_WAIT_RETRY_REASON = "storage_unavailable_wait";
 export const PROVIDER_CONNECTION_WAIT_RETRY_REASON = "provider_connection_wait";
+export const AGENT_PAUSE_LIFTED_RETRY_REASON = "agent_pause_lifted";
 export const INTERACTION_CONTINUATION_INFRA_RETRY_REASON = "interaction_continuation_infra_retry";
 export const INTERACTION_CONTINUATION_INFRA_WAKE_REASON = "interaction_continuation_infra_retry";
 export const WAKE_COMMENT_IDS_KEY = "wakeCommentIds";
@@ -33,6 +34,7 @@ export const RESOLVED_INTERACTION_CONTINUATION_STATUSES = new Set([
 ]);
 const RESOLVED_INTERACTION_RESOURCE_WAIT_REASONS = new Set([
   WORKSPACE_BUSY_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON, AI_CONNECTION_POOL_WAIT_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
 ]);
 
 // A run silent for this long no longer counts as the shared-workspace holder
@@ -208,7 +210,8 @@ export function isResolvedInteractionContinuationWakeContext(contextSnapshot: un
     (mutation === "interaction" && wakeReason === "issue_commented") ||
     (mutation === "interaction" && (retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
       || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON
-      || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON)) ||
+      || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+      || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON)) ||
     (mutation === "interaction" && context.dependencyBlockedInteraction === true && retryReason !== null
       && RESOLVED_INTERACTION_RESOURCE_WAIT_REASONS.has(retryReason)) ||
     wakeReason === INTERACTION_CONTINUATION_INFRA_WAKE_REASON ||

@@ -674,6 +674,28 @@ describeEmbeddedPostgres("issue monitor scheduler", () => {
     expect(activity).toContain("issue.monitor_skipped");
   });
 
+  it("keeps a monitor that comes due while a person pauses its agent and checks it once on resume", async () => {
+    const { agentId, issueId, nextCheckAt } = await seedFixture({ agentStatus: "paused", issueStatus: "in_review" });
+    await db.update(agents).set({ lifecycleState: "paused", lifecycleHolds: ["manual"], pauseReason: "manual" }).where(eq(agents.id, agentId));
+    const heartbeat = heartbeatService(db);
+
+    for (const minute of [31, 32, 45]) {
+      expect(await heartbeat.tickIssueMonitors(new Date(`2026-04-11T12:${minute}:00.000Z`))).toMatchObject({ triggered: 0, skipped: 0 });
+    }
+    expect(await heartbeat.nextIssueMonitorAt()).toBeNull();
+    const [waiting] = await db.select().from(issues).where(eq(issues.id, issueId));
+    expect(waiting).toMatchObject({ status: "in_review", monitorNextCheckAt: nextCheckAt, monitorAttemptCount: 0 });
+    expect(await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.agentId, agentId))).toHaveLength(0);
+    expect(await db.select().from(activityLog).where(eq(activityLog.entityId, issueId))).toHaveLength(0);
+
+    await db.update(agents).set({ status: "idle", lifecycleState: "ready", lifecycleHolds: [], pauseReason: null }).where(eq(agents.id, agentId));
+    expect(await heartbeat.tickIssueMonitors(new Date("2026-04-11T12:50:00.000Z"))).toMatchObject({ triggered: 1 });
+    expect(await heartbeat.tickIssueMonitors(new Date("2026-04-11T12:51:00.000Z"))).toMatchObject({ triggered: 0 });
+    await heartbeat.drainActiveRunExecutions();
+    const wakes = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.agentId, agentId));
+    expect(wakes.filter(wake => wake.reason === "issue_monitor_due")).toHaveLength(1);
+  });
+
   it("clears exhausted monitors and queues bounded owner recovery instead of another due check", async () => {
     const { issueId, agentId } = await seedFixture({
       monitorAttemptCount: 1,

@@ -73,6 +73,7 @@ import { readContinuationAttempt } from "../recovery/index.js";
 import { withRecoveryContext } from "../recovery/status-only-context.js";
 import {
   MAX_TURN_CONTINUATION_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   AI_CONNECTION_BUSY_RETRY_REASON,
   AI_CONNECTION_POOL_WAIT_RETRY_REASON,
@@ -733,7 +734,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     const taskKey = deriveTaskKeyWithHeartbeatFallback(contextSnapshot, null);
     const sessionBefore = await resolveSessionBeforeForWakeup(agent, taskKey);
     const interactionRunnerWait = (retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
-      || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON)
+      || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+      || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON)
       && isResolvedInteractionContinuationWakeContext(run.contextSnapshot);
     const interactionContinuationPayload =
       retryReason === INTERACTION_CONTINUATION_INFRA_RETRY_REASON || interactionRunnerWait

@@ -21,6 +21,7 @@ export type RunRetryStateSummary = {
 const RETRY_REASON_LABELS: Record<string, string> = {
   native_provider_overloaded: "Model at capacity",
   ai_connection_pool_wait: "Waiting for pool usage to recover",
+  agent_pause_lifted: "Agent resumed",
   transient_failure: "Transient failure",
   provider_connection_wait: "Waiting for the AI provider connection",
   missing_issue_comment: "Missing task comment",

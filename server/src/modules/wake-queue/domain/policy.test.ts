@@ -413,11 +413,29 @@ describe("decideReleaseRecovery", () => {
       expected: { kind: "blocked", notice: "workspace_validation" },
     },
     {
-      name: "blocked: review-participant recovery applies while a person paused the reviewer",
+      name: "released: review-participant recovery applies while a person paused the reviewer",
       facts: {
         ...baseReleaseRecoveryFacts,
         reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
         shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "released" },
+    },
+    {
+      name: "blocked: a pause by a person does not hide a failed review-participant recovery run",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true, isExecutionReviewParticipantRecoveryRun: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "blocked", notice: "execution_review_participant" },
+    },
+    {
+      name: "blocked: review-participant recovery applies while the reviewer is paused by something other than a person",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: false },
       },
       expected: { kind: "blocked", notice: "execution_review_participant" },
     },
