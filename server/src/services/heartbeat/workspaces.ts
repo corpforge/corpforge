@@ -22,6 +22,7 @@ import {
 import fs from "node:fs/promises";
 import path from "node:path";
 import { localRepositoryPath } from "../local-repository-path.js";
+import { localDirectoryExists } from "../local-volume.js";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import {
@@ -540,7 +541,7 @@ export async function prepareProjectRepositoryWorkspaces(input: {
     if (linked && !await isVerifiedNestedRepositoryBase(linked.base, baseCandidates!, repoUrl)) throw new Error("Invalid project repository checkout path");
     const configuredLocalSource = workspace.cwd && workspace.cwd !== REPO_ONLY_CWD_SENTINEL ? workspace.cwd : null;
     const localSource = configuredLocalSource
-      && await fs.stat(configuredLocalSource).then((entry) => entry.isDirectory()).catch(() => false)
+      && await localDirectoryExists(configuredLocalSource)
       ? configuredLocalSource : null;
     const urlLocalSource = localRepositoryPath(repoUrl);
     const sourceToAuthorize = localSource ?? urlLocalSource;
@@ -3605,10 +3606,7 @@ export function createHeartbeatWorkspaceResolver(db: Db) {
           continue;
         }
         hasConfiguredProjectCwd = true;
-        const projectCwdExists = await fs
-          .stat(projectCwd)
-          .then((stats) => stats.isDirectory())
-          .catch(() => false);
+        const projectCwdExists = await localDirectoryExists(projectCwd);
         if (projectCwdExists) {
           return {
             cwd: projectCwd,
@@ -3661,10 +3659,7 @@ export function createHeartbeatWorkspaceResolver(db: Db) {
     const sessionCwd = readNonEmptyString(previousSessionParams?.cwd);
     const sessionCwdLooksUnsafe = isUnsafeSessionWorkspaceCwd(sessionCwd);
     if (!forceTaskDirectory && sessionCwd && !sessionCwdLooksUnsafe) {
-      const sessionCwdExists = await fs
-        .stat(sessionCwd)
-        .then((stats) => stats.isDirectory())
-        .catch(() => false);
+      const sessionCwdExists = await localDirectoryExists(sessionCwd);
       if (sessionCwdExists) {
         await retainCurrentWorkspaceSource(sessionCwd!);
         return {

@@ -8,6 +8,7 @@ import { restoreNativeWorkspaceBestEffort } from "./native-workspace-best-effort
 import { withNativeWorkspaceFinalizationOwnership, type NativeWorkspaceFinalizationOwnership } from "./native-workspace-finalization-ownership.js";
 import { settleSupersededNativeWorkspaceFinalizations } from "./native-workspace-finalization-supersession.js";
 import { logger } from "../../middleware/logger.js";
+import { localDirectoryExists } from "../local-volume.js";
 import fs from "node:fs/promises";
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
@@ -327,7 +328,7 @@ export async function attemptNativeWorkspaceFinalization(input: {
           stderr: "Native workspace finalization cannot resolve the persisted workspace path.\n",
         };
       }
-      const isDirectory = await fs.stat(cwd).then((stat) => stat.isDirectory()).catch(() => false);
+      const isDirectory = await localDirectoryExists(cwd);
       await ownership.assertHeld();
       if (!isDirectory) {
         return {

@@ -3982,6 +3982,12 @@ describe("ACP activity diagnostics", () => {
     const turnEnded = new Promise<void>((resolve) => { releaseTurn = resolve; });
     let cancelled = false;
     let launchEnv: Record<string, string> | undefined;
+    const stayAwake = async (ms: number) => {
+      for (let left = ms; left > 0 && !cancelled; left -= 60_000) {
+        currentNow += Math.min(left, 60_000);
+        await new Promise((resolve) => setTimeout(resolve, 8));
+      }
+    };
     const execute = createAcpxEngineExecutor({
       now: () => currentNow,
       stalledToolCheckIntervalMs: 5,
@@ -3993,7 +3999,7 @@ describe("ACP activity diagnostics", () => {
         startTurn: () => ({
           events: (async function* () {
             yield { type: "tool_call", toolCallId: "call-1", kind: "execute", status: "in_progress", rawInput };
-            currentNow += silentMs;
+            await stayAwake(silentMs);
             if (!stalls) setTimeout(() => releaseTurn?.(), 50);
             await turnEnded;
           })(),
@@ -4012,6 +4018,50 @@ describe("ACP activity diagnostics", () => {
     } as never);
     expect(result.errorCode).toBe(stalls ? "acpx_tool_stalled" : null);
     expect(launchEnv?.BASH_MAX_TIMEOUT_MS).toBe("2147483647");
+  }, 15_000);
+
+  it.each([
+    ["leaves a pending tool call alone after a host sleep", 5 * 60_000, false],
+    ["still ends a tool call that stays silent after a host sleep", 31 * 60_000, true],
+  ])("%s", async (_name, awakeMs, stalls) => {
+    const root = await makeTempRoot();
+    const cwd = path.join(root, "worktree");
+    await fs.mkdir(cwd, { recursive: true });
+    let currentNow = 1000;
+    let releaseTurn: (() => void) | null = null;
+    const turnEnded = new Promise<void>((resolve) => { releaseTurn = resolve; });
+    let cancelled = false;
+    const execute = createAcpxEngineExecutor({
+      now: () => currentNow,
+      stalledToolCheckIntervalMs: 5,
+      createRuntime: () => ({
+        ...buildRuntime(),
+        startTurn: () => ({
+          events: (async function* () {
+            yield { type: "tool_call", toolCallId: "call-1", kind: "execute", status: "in_progress" };
+            currentNow += 11 * 3_600_000;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            for (let left = awakeMs; left > 0 && !cancelled; left -= 60_000) {
+              currentNow += 60_000;
+              await new Promise((resolve) => setTimeout(resolve, 8));
+            }
+            if (!stalls) setTimeout(() => releaseTurn?.(), 50);
+            await turnEnded;
+          })(),
+          result: turnEnded.then(() => cancelled
+            ? { status: "cancelled", stopReason: "cancelled" }
+            : { status: "completed", stopReason: "end_turn" }),
+          cancel: async () => { cancelled = true; releaseTurn?.(); },
+        }),
+      }) as never,
+    });
+    const result = await execute({
+      runId: "host-sleep", agent: { id: "agent-1", companyId: "company-1" }, runtime: {},
+      config: { agent: "claude", agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state"), cwd },
+      context: {}, onMeta: async () => {}, onLog: async () => {},
+    } as never);
+    expect(result.errorCode).toBe(stalls ? "acpx_tool_stalled" : null);
+    if (stalls) expect(result.resultJson?.acpStalledToolSilentMs).toBeLessThan(32 * 60_000);
   }, 15_000);
 
   it("does not watch tool calls when the stalled-tool bound is disabled", async () => {

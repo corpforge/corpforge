@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { ExecutionWorkspace } from "@corpforge/shared";
 import { inspectManagedGitWorktreeBranch, WorkspaceRuntimeValidationFailure } from "./workspace-runtime.js";
+import { waitForLocalVolume } from "./local-volume.js";
 import type { ManagedGitInspectionDiagnostic, PersistedWorkspaceSourceReasonCode } from "./workspace-validation-diagnostics.js";
 
 const exec = promisify(execFile);
@@ -125,6 +126,8 @@ export async function resolvePersistedGitWorkspaceSource(input: {
   if (!cwd || (workspace.cwd && workspace.providerRef && path.resolve(workspace.cwd) !== path.resolve(workspace.providerRef))) {
     fail(workspace, "source_path_unproven");
   }
+  await waitForLocalVolume(cwd);
+  if (binding?.cwd) await waitForLocalVolume(binding.cwd);
   const roots = async () => {
     const canonicalRoot = await canonicalDirectory(input.managedSourceRoot);
     if (!canonicalRoot) return new Set<string>();

@@ -2160,6 +2160,37 @@ expired lease proves that the earlier owner is gone, and no provider work
 started. A live lease, a lease of the current boot, a dispatched adapter, or a
 recorded process keeps the five-minute guard.
 
+#### Host sleep
+
+When the computer sleeps, the clock moves on but the server and its local agents
+do not. Time asleep is not evidence that an owner is gone.
+
+- **Legacy controller lease.** The same server takes back its own lapsed lease
+  in one conditional update: the run is still `running` and the lease still has
+  the server's `controllerBootId`. Revocation replaces that id under the same row
+  lock, so either the owner or the recovery sweep wins, never both. A run that
+  ended or that another owner revoked is lost at once.
+- **Bounded loss.** The server counts awake time since its last successful
+  renewal and loses the lease after 60 seconds of it. A gap of more than
+  10 seconds between two checks counts as 10 seconds and starts a renewal
+  immediately. A database that never answers therefore loses the lease after at
+  most 60 seconds awake, or after six late checks.
+- **Recovery on the same server.** A lapsed lease that this server still watches
+  is not abandoned. Recovery and the finalization deadline look again after
+  10 seconds. A stopped run has no such protection.
+- **Local CorpForge Runner lease.** The 20-minute deadline uses the same awake
+  time, so the existing take-back rule can run. A remote lease keeps its strict
+  deadline, because the remote controller fences itself by the real clock.
+- **Stalled tool watchdog.** A gap of more than 3 minutes between two one-minute
+  checks is not silent time. A tool that stays silent while the computer is awake
+  is still ended at the same limit.
+- **Absent volume.** An external disk can take some seconds to come back. If the
+  root of the disk does not respond, workspace preparation and finalization wait
+  for up to 30 seconds before they report the folder as missing. The checks of one
+  outage share that wait. A folder that is missing on a present disk fails at once.
+- **Provider connection.** If the provider reports a network failure after the
+  computer wakes, the normal wait for the AI provider connection applies.
+
 A native run can accept its result and then lose its server to a hard kill
 before finalization. Its result stays leased to the controller of the earlier
 boot, which cannot release the lease the way a graceful drain does. Startup

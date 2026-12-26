@@ -23,6 +23,7 @@ import {
   describeStoppedAcpxBackgroundCommands,
   type AcpxBackgroundCommandEvidence,
 } from "@corpforge/adapter-utils/acpx-engine/background-commands";
+import { isKiroNetworkError } from "@corpforge/adapter-kiro-local/server";
 import { createAcpxEngineExecutor } from "@corpforge/adapter-utils/acpx-engine/execute";
 import {
   UNMANAGED_BACKGROUND_TASK_LIVENESS_REASON,
@@ -31,6 +32,7 @@ import {
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { drainHeartbeatRunsToQuiescence } from "./helpers/drain-heartbeat-runs.js";
 import { heartbeatService } from "../services/heartbeat.ts";
+import { legacyExecutionNeedsReconciliationWithEvidence } from "../services/legacy-execution-recovery.ts";
 import { taskInterruptionPresentation } from "../services/task-interruption-presentation.ts";
 import type { AdapterExecutionContext, AdapterExecutionResult } from "../adapters/index.ts";
 
@@ -227,6 +229,29 @@ describeEmbeddedPostgres("provider connection wait", () => {
     const resumed = await f.resume();
     expect(resumed).toMatchObject({ status: "succeeded", retryOfRunId: failed.id });
     expect(mockAdapterExecute.mock.calls[1]![0].runId).toBe(resumed.id);
+  }, 90_000);
+
+  it("waits for Kiro when a host sleep cut its connection, without a manual review", async () => {
+    const f = await seed("in_progress");
+    await db.update(agents).set({ adapterType: "kiro_local" }).where(eq(agents.id, f.agentId));
+    const message = "Auth refresh callback failed: Internal error: auth refresh failed: error sending request for url (https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken) (code -32000)";
+    expect(isKiroNetworkError(message)).toBe(true);
+    mockAdapterExecute.mockResolvedValueOnce({
+      exitCode: 1, signal: null, timedOut: false, provider: "kiro", model: "test-model",
+      errorCode: "kiro_network_unavailable", errorFamily: "network_unavailable", errorMessage: message,
+      summary: partialNote, resultJson: { stderr: "" },
+    }).mockResolvedValue(succeeded);
+
+    const failed = await f.start();
+    expect(failed).toMatchObject({ status: "failed", errorCode: "kiro_network_unavailable" });
+    expect(await legacyExecutionNeedsReconciliationWithEvidence(db, failed)).toBe(false);
+    expect(await f.waiting()).toEqual([expect.objectContaining({
+      retryOfRunId: failed.id, scheduledRetryReason: "provider_connection_wait",
+    })]);
+    await f.sweep();
+    expect((await f.issue()).status).toBe("in_progress");
+    expect(await f.actions()).toEqual([]);
+    expect(await f.resume()).toMatchObject({ status: "succeeded", retryOfRunId: failed.id });
   }, 90_000);
 
   it("gives the resumed turn the background command that the connection failure cut", async () => {

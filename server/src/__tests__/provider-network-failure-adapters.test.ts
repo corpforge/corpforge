@@ -244,6 +244,14 @@ describe("provider connection failures reported by the local adapters", () => {
     });
   });
 
+  it("kiro_local reports the network family when its sign-in cannot be refreshed after a host sleep", async () => {
+    const adapter = adapters.find((candidate) => candidate.type === "kiro_local")!;
+    expect(await run(adapter, { stdout: jsonl({ type: "runError", data: {
+      sessionId: "s1", stage: "prompt", errorType: "InternalError",
+      message: "Auth refresh callback failed: Internal error: auth refresh failed: error sending request for url (https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken) (code -32000)",
+    } }) })).toMatchObject({ errorCode: "kiro_network_unavailable", errorFamily: "network_unavailable" });
+  });
+
   it.each(adapters)("$type ignores network words written by the agent or its tools", async (adapter) => {
     const result = await run(adapter, adapter.otherFailure);
     expect(result.errorFamily ?? null).toBeNull();

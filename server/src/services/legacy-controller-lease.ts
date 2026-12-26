@@ -3,6 +3,7 @@ import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { heartbeatRuns, livenessDb, type Db } from "@corpforge/db";
 import type { LegacyControllerLeaseLossCause, LegacyControllerLeaseLossTiming } from "./run-cancellation.js";
 import { randomUUID } from "node:crypto";
+import { createAwakeDeadline } from "./awake-deadline.js";
 import {
   currentControllerBootId,
   currentControllerProcessStamp,
@@ -18,6 +19,8 @@ export const LEGACY_CONTROLLER_LEASE_MS = 60_000;
 export const LEGACY_CONTROLLER_RENEW_MS = 10_000;
 
 type Run = typeof heartbeatRuns.$inferSelect;
+
+const watchedRuns = new Map<string, AbortSignal>();
 
 /** A lease lost before adapter dispatch: no provider work began, so the
  * continuation is retryable rather than an opaque `setup_failed`. */
@@ -61,7 +64,6 @@ async function renewLegacyControllerLeaseInTransaction(
     eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId),
     eq(heartbeatRuns.runtimeMode, "legacy"), eq(heartbeatRuns.status, "running"),
     eq(heartbeatRuns.controllerBootId, legacyControllerBootId),
-    gt(heartbeatRuns.controllerLeaseExpiresAt, sql`clock_timestamp()`),
   )).returning({ id: heartbeatRuns.id });
   return Boolean(renewed);
 }
@@ -105,12 +107,17 @@ async function renewOnLivenessPool(
 
 export async function liveLegacyControllerExpiresAt(db: Db, run: Run): Promise<Date | null> {
   if (run.runtimeMode === "native" || !run.controllerBootId) return null;
-  const [owner] = await db.select({ expiresAt: heartbeatRuns.controllerLeaseExpiresAt }).from(heartbeatRuns).where(and(
+  const [owner] = await db.select({
+    expiresAt: heartbeatRuns.controllerLeaseExpiresAt,
+    bootId: heartbeatRuns.controllerBootId,
+    live: sql<boolean>`coalesce(${heartbeatRuns.controllerLeaseExpiresAt} > clock_timestamp(), false)`,
+  }).from(heartbeatRuns).where(and(
     eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId),
     eq(heartbeatRuns.status, "running"),
-    gt(heartbeatRuns.controllerLeaseExpiresAt, sql`clock_timestamp()`),
   ));
-  return owner?.expiresAt ?? null;
+  if (owner?.live) return owner.expiresAt;
+  return owner?.bootId === legacyControllerBootId && watchedRuns.get(run.id)?.aborted === false
+    ? new Date(Date.now() + LEGACY_CONTROLLER_RENEW_MS) : null;
 }
 
 export async function hasLiveLegacyController(db: Db, run: Run): Promise<boolean> {
@@ -250,7 +257,7 @@ export function watchLegacyControllerLease(
     return { stop() {}, async assertOwned(_stage?: "dispatching") {} };
   }
   let stopped = false;
-  let pending = false;
+  let pending: object | null = null;
   // Timing evidence for a loss: a renewal still in flight at the deadline
   // points at the database; a late deadline callback points at the event loop.
   let lastRenewedAt = Date.now();
@@ -259,27 +266,25 @@ export function watchLegacyControllerLease(
   // passes during the retries is attributed to the error, not to a stall.
   let renewalFailed = false;
   const renewalsInFlight = new Set<{ startedAt: number }>();
-  let deadlineDueAt = 0;
-  let deadline: ReturnType<typeof setTimeout> | undefined;
-  const lost = (cause: LegacyControllerLeaseLossCause, atDeadline = false) => {
+  watchedRuns.set(run.id, controller.signal);
+  const lost = (cause: LegacyControllerLeaseLossCause, deadlineLateMs: number | null = null) => {
     if (stopped || controller.signal.aborted) return;
+    deadline.stop();
     const now = Date.now();
     const oldestRenewal = Math.min(...[...renewalsInFlight].map((renewal) => renewal.startedAt));
     controller.abort(new LegacyControllerLeaseLostError(cause, {
       sinceRenewalMs: now - lastRenewedAt,
       renewalPendingMs: renewalsInFlight.size > 0 ? now - oldestRenewal : null,
-      deadlineLateMs: atDeadline ? Math.max(0, now - deadlineDueAt) : null,
+      deadlineLateMs,
       renewalCount,
     }));
   };
-  const deadlinePassed = () => lost(renewalFailed ? "renewal_error" : "renewal_deadline", true);
-  const armDeadline = (delayMs: number) => {
-    clearTimeout(deadline);
-    deadlineDueAt = Date.now() + delayMs;
-    deadline = setTimeout(deadlinePassed, delayMs);
-    deadline.unref();
-  };
-  armDeadline(Math.max(0, (run.controllerLeaseExpiresAt?.getTime() ?? 0) - Date.now()));
+  const deadline = createAwakeDeadline({
+    onExpired: (lateMs) => lost(renewalFailed ? "renewal_error" : "renewal_deadline", lateMs),
+    onResumed: () => renewInBackground(),
+  });
+  const initialLeaseMs = (run.controllerLeaseExpiresAt?.getTime() ?? 0) - Date.now();
+  deadline.expireAfter(initialLeaseMs > 0 ? initialLeaseMs : LEGACY_CONTROLLER_LEASE_MS);
   const assertOwned = async (stage?: "dispatching") => {
     if (stopped) return;
     controller.signal.throwIfAborted();
@@ -295,10 +300,10 @@ export function watchLegacyControllerLease(
     // deadline is measured from that attempt rather than the first one.
     // Failed attempts are retried until the deadline aborts the controller:
     // the UPDATE is idempotent and still requires this controller's boot ID.
-    let attemptStartedAt = startedAt;
+    let attemptStartedAt = deadline.elapsedMs();
     const renew = async () => {
       for (;;) {
-        attemptStartedAt = Date.now();
+        attemptStartedAt = deadline.elapsedMs();
         try {
           return await renewOnLivenessPool(db, run, stage, renewalStatementTimeoutMs);
         } catch (error) {
@@ -329,14 +334,21 @@ export function watchLegacyControllerLease(
       lastRenewedAt = Date.now();
       renewalCount += 1;
       renewalFailed = false;
-      armDeadline(Math.max(0, LEGACY_CONTROLLER_LEASE_MS - (Date.now() - attemptStartedAt)));
+      deadline.expireAfter(LEGACY_CONTROLLER_LEASE_MS, attemptStartedAt);
     }
   };
-  const timer = setInterval(() => {
-    if (pending || stopped) return;
-    pending = true;
-    void assertOwned().catch(() => lost("renewal_error")).finally(() => { pending = false; });
-  }, LEGACY_CONTROLLER_RENEW_MS);
+  const renewInBackground = () => {
+    if (stopped || controller.signal.aborted) return;
+    const attempt = {};
+    pending = attempt;
+    void assertOwned().catch(() => lost("renewal_error")).finally(() => { if (pending === attempt) pending = null; });
+  };
+  const timer = setInterval(() => { if (!pending) renewInBackground(); }, LEGACY_CONTROLLER_RENEW_MS);
   timer.unref();
-  return { assertOwned, stop() { stopped = true; clearInterval(timer); clearTimeout(deadline); } };
+  return { assertOwned, stop() {
+    stopped = true;
+    if (watchedRuns.get(run.id) === controller.signal) watchedRuns.delete(run.id);
+    clearInterval(timer);
+    deadline.stop();
+  } };
 }

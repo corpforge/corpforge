@@ -50,6 +50,7 @@ import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-o
 import { asNumber, asString, parseObject, renderTemplate } from "../adapters/utils.js";
 import { conflict, unprocessable } from "../errors.js";
 import { registerIdleLocalWorkProbe, type IdleLocalWork } from "./idle-local-work.js";
+import { localDirectoryExists } from "./local-volume.js";
 import { withExecutionWorkspaceLifecycleLock } from "./execution-workspace-lifecycle-lock.js";
 import { resolveHomeAwarePath } from "../home-paths.js";
 import { hasVerifiedWorktreeSeedManifest, isVerifiedWorktreeSeedManifest } from "../worktree-seed-manifest.js";
@@ -2864,10 +2865,6 @@ async function detectDefaultBranch(
   return null;
 }
 
-async function directoryExists(value: string) {
-  return fs.stat(value).then((stats) => stats.isDirectory()).catch(() => false);
-}
-
 async function resolvePathForWorktreeComparison(value: string): Promise<string> {
   const resolved = path.resolve(value);
   return fs.realpath(resolved).then((realPath) => path.resolve(realPath)).catch(() => resolved);
@@ -2907,6 +2904,7 @@ export async function inspectManagedGitWorktreeBranch(input: {
   expectedBranchName: string | null | undefined;
   repoRoot?: string | null;
 }): Promise<ManagedGitWorktreeBranchInspection> {
+  const worktreeExists = await localDirectoryExists(input.worktreePath);
   const worktreePath = await resolvePathForWorktreeComparison(input.worktreePath);
   const expectedBranchName = asString(input.expectedBranchName, "").trim() || null;
   const base = {
@@ -2915,7 +2913,7 @@ export async function inspectManagedGitWorktreeBranch(input: {
     actualBranchName: null,
   };
 
-  if (!await directoryExists(worktreePath)) {
+  if (!worktreeExists) {
     return {
       ...base,
       valid: false,
@@ -3697,7 +3695,7 @@ export async function realizeExecutionWorkspace(input: {
     return { validation, branchName, warnings: [] };
   }
 
-  const existingWorktree = await directoryExists(worktreePath);
+  const existingWorktree = await localDirectoryExists(worktreePath);
   if (existingWorktree) {
     const reusable = await validateReusableWorktree(worktreePath);
     if (reusable.validation?.valid) {
@@ -3976,7 +3974,7 @@ export async function ensurePersistedExecutionWorkspaceAvailable(input: {
   const provisionCommand = asString(input.workspace.config?.provisionCommand, "").trim();
 
   if (strategy !== "git_worktree") {
-    if (!await directoryExists(cwd)) {
+    if (!await localDirectoryExists(cwd)) {
       return null;
     }
     return realized;
@@ -3993,7 +3991,7 @@ export async function ensurePersistedExecutionWorkspaceAvailable(input: {
       "Cannot rebuild the git worktree: the base project checkout path is empty.",
     );
   }
-  if (!await directoryExists(baseCwd)) {
+  if (!await localDirectoryExists(baseCwd)) {
     throw new Error(
       "Cannot rebuild the git worktree: the base project checkout directory does not exist.",
     );
@@ -4061,7 +4059,7 @@ export async function ensurePersistedExecutionWorkspaceAvailable(input: {
   const repoRoot = await runGit(["rev-parse", "--show-toplevel"], baseCwd);
   await input.beforeSourceCopy?.(repoRoot, realized.worktreePath ?? cwd);
   const recordedBaseRefSha = readRecordedBaseRefSha(input.workspace.metadata);
-  if (await directoryExists(cwd)) {
+  if (await localDirectoryExists(cwd)) {
     const reuseBaseRef = input.workspace.baseRef ?? input.base.repoRef ?? null;
     const reuseWorktreePath = realized.worktreePath ?? cwd;
     const repairWarnings: string[] = [];
@@ -4503,7 +4501,7 @@ export async function cleanupExecutionWorkspaceArtifacts(input: {
   }
 
   if (input.workspace.providerType === "git_worktree" && workspacePath) {
-    const worktreeExists = await directoryExists(workspacePath);
+    const worktreeExists = await localDirectoryExists(workspacePath);
     if (worktreeExists) {
       if (!repoRoot) {
         warnings.push(`Could not resolve git repo root for "${workspacePath}".`);
@@ -4609,7 +4607,7 @@ export async function cleanupExecutionWorkspaceArtifacts(input: {
   const cleaned =
     !workspacePath ||
     retainedByDesign ||
-    !(await directoryExists(workspacePath));
+    !(await localDirectoryExists(workspacePath));
   if (cleaned) warnings.push(...await releaseNestedRepositoryWorktrees(nestedWorktrees));
 
   return {

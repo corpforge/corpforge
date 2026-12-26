@@ -14,6 +14,11 @@ function fixture() {
     leaseOwner: "owner", attempt: 1, controller: { bootId: "boot", pid: 1, processStartedAt: new Date() }, remote: true,
     onLost: vi.fn(async () => undefined) } };
 }
+const HOST_SLEEP_MS = 11 * 3_600_000;
+function wakeAfter(ms: number) {
+  vi.setSystemTime(Date.now() + ms);
+  vi.runOnlyPendingTimers();
+}
 afterEach(() => vi.useRealTimers());
 describe("native execution renewal ownership", () => {
   it("reports only the remaining confirmed ownership budget", async () => {
@@ -184,6 +189,39 @@ describe("native execution renewal ownership", () => {
     expect(returning).toHaveBeenCalledTimes(2);
     expect(input.onLost).not.toHaveBeenCalled();
     await execution.stop();
+  });
+  it("renews a local lease after an 11 hour host sleep instead of detaching the executor", async () => {
+    vi.useFakeTimers();
+    const { input, returning } = fixture();
+    const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false, controllerGeneration: 3 });
+    await vi.advanceTimersByTimeAsync(6 * 60_000);
+    expect(returning).toHaveBeenCalledTimes(1);
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(returning.mock.calls.length).toBeGreaterThan(1);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(input.onLost).not.toHaveBeenCalled();
+    expect(guard.remainingMs()).toBeGreaterThan(0);
+    await guard.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("detaches a local executor in a bounded time when the database never answers after a host sleep", async () => {
+    vi.useFakeTimers();
+    const { input, returning } = fixture();
+    returning.mockImplementation(() => new Promise(() => {}));
+    const guard = startNativeSessionExecutionLeaseRenewal({ ...input, remote: false, controllerGeneration: 3 });
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(input.onLost).toHaveBeenCalledTimes(1);
+    expect(guard.remainingMs()).toBe(0);
+  });
+  it("keeps the strict deadline of a remote lease after a host sleep", async () => {
+    vi.useFakeTimers();
+    const { input } = fixture();
+    startNativeSessionExecutionLeaseRenewal(input);
+    wakeAfter(HOST_SLEEP_MS);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(input.onLost).toHaveBeenCalledTimes(1);
   });
   it("does not queue SQL behind a slow renewal and fences a lost owner", async () => {
     vi.useFakeTimers();

@@ -29,11 +29,7 @@ export function createRunLogWriterAuthority(
       );
     if (!run) throw new Error("run_log_writer_authority_lost");
     if (run.runtimeMode !== "native") {
-      if (
-        run.controllerBootId !== legacyControllerBootId ||
-        !run.leaseExpiresAt ||
-        run.leaseExpiresAt <= new Date()
-      )
+      if (run.controllerBootId !== legacyControllerBootId || !run.leaseExpiresAt)
         throw new Error("run_log_writer_authority_lost");
       return;
     }
