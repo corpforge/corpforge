@@ -1,0 +1,54 @@
+reviews:
+  profile: chill
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  sequence_diagrams: false
+  suggested_reviewers: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: false
+    ignore_usernames:
+      - "dependabot[bot]"
+  finishing_touches:
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    unit_tests:
+      enabled: false
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - files: "rules/acpx-profile-identity.mdc"
+        applyTo: "packages/corpforge-runner/acpx-profiles.json, packages/corpforge-runner/cursor-contract.json, packages/corpforge-runner/cursor-distributions.json, packages/corpforge-runner/antigravity-distributions.json, packages/corpforge-runner/scripts/acpx-release-attestations.mjs, packages/corpforge-runner/scripts/generate-acpx-profiles.mjs, packages/corpforge-runner/scripts/contracts/**, packages/corpforge-runner/src/drivers/acpx/**, packages/corpforge-runner/src/providers/**, packages/corpforge-runner/protocol/**"
+      - files: "rules/api-route-expectations.mdc"
+        applyTo: "server/src/routes/**"
+      - files: "rules/chat-channel-platform-boundaries.mdc"
+        applyTo: "server/src/services/chat-channels/**, server/src/services/chat-channels.ts"
+      - files: "rules/company-scope-exceptions.mdc"
+        applyTo: "packages/db/src/schema/announcement_dismissals.ts, packages/shared/src/announcements.ts, server/src/routes/announcements.ts, server/src/services/announcements.ts, server/src/services/announcement-feed.ts, packages/db/src/schema/user_workspace_preferences.ts, packages/shared/src/workspace-preferences.ts, server/src/routes/workspace-preferences.ts, server/src/services/workspace-preferences.ts, packages/db/src/schema/user_sidebar_preferences.ts, packages/shared/src/types/sidebar-preferences.ts, server/src/routes/sidebar-preferences.ts, server/src/services/sidebar-preferences.ts"
+      - files: "rules/data-paths.mdc"
+        applyTo: "packages/shared/src/telemetry/**, server/src/instrumentation.ts, doc/observability.md, packages/adapter-utils/src/duplex-observability.ts, server/src/services/duplex-observability-recorder.ts, packages/adapter-utils/src/acpx-engine/startup-timing.ts, doc/run-log-events.md, packages/db/src/schema/heartbeat_run_events.ts, server/src/services/heartbeat.ts"
+      - files: "rules/database-migration-snapshots.mdc"
+        applyTo: "packages/db/src/schema/**, packages/db/src/migrations/**, packages/db/package.json, packages/db/drizzle.config.ts"
+      - files: "rules/feature-map-scope.mdc"
+        applyTo: "maps/**"
+      - files: "rules/heartbeat-execution-boundaries.mdc"
+        applyTo: "server/src/services/heartbeat.ts, server/src/services/heartbeat/**, server/src/services/heartbeat-*.ts, server/src/__tests__/heartbeat-*.test.ts"
+      - files: "rules/module-boundaries.mdc"
+        applyTo: "**"
+      - files: "rules/product-harness-responsibility.mdc"
+        applyTo: "**"
+      - files: "rules/pull-request-review.mdc"
+        applyTo: "**"
+      - files: "rules/runtime-dependency-boundaries.mdc"
+        applyTo: "server/src/**, packages/adapter-utils/src/**, packages/adapters/*/src/**, packages/corpforge-runner/src/**, packages/corpforge-runner/runner/**"
+      - files: "rules/sleep-aware-background-work.mdc"
+        applyTo: "server/src/**, packages/db/src/**, packages/adapter-utils/src/**, packages/adapters/*/src/**, packages/plugins/*/src/**, packages/corpforge-runner/src/**, packages/corpforge-runner/runner/**"
+      - files: "rules/ui-render-cost.mdc"
+        applyTo: "ui/src/**/*.tsx, ui/src/**/use*.ts"
+      - files: "rules/upgrade-safe-run-state.mdc"
+        applyTo: "server/src/services/native-runtime/**, server/src/services/recovery/**, server/src/services/heartbeat/session-preparation.ts, server/src/services/heartbeat/run-state.ts, server/src/services/runner-revision-mismatch.ts, server/src/services/sandbox-provider-runtime.ts, packages/corpforge-runner/**, packages/adapter-utils/src/acpx-engine/**, docker/daytona-runner/**, packages/db/src/schema/native_*.ts, packages/db/src/schema/agent_task_sessions.ts, packages/db/src/schema/run_identity_contexts.ts"

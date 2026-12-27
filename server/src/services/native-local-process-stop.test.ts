@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, companies, createDb, heartbeatRuns } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { currentProcessSpaceHash, currentProcessStartedAtMs } from "./controller-process-identity.js";
 import { appendHeartbeatRunEvent } from "./heartbeat-run-events.js";
+import * as hotRestart from "./hot-restart.js";
 import { PROCESS_IDENTITY_RECORDED, recordedLocalExecutionStopped } from "./native-local-process-stop.js";
 
 const support = await getEmbeddedPostgresTestSupport();
@@ -67,5 +68,22 @@ const support = await getEmbeddedPostgresTestSupport();
     // it cannot hold the recorded execution's children.
     expect(await recordedLocalExecutionStopped(db, await execution({ pid: process.pid, startedAt: recorded,
       processHostHash: currentProcessSpaceHash() }))).toBe(true);
+  });
+
+  it("never starts a Windows process read inside a transaction, and holds the live PID", async () => {
+    const recorded = new Date((await ownStart()).getTime() - 5_000);
+    const run = await execution({ pid: process.pid, startedAt: recorded, processHostHash: currentProcessSpaceHash() });
+    const read = vi.spyOn(hotRestart, "readProcessStartedAt").mockResolvedValue(new Date().toISOString());
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+    try {
+      expect(await db.transaction(tx => recordedLocalExecutionStopped(tx as unknown as typeof db, run))).toBe(false);
+      expect(read).not.toHaveBeenCalled();
+      expect(await recordedLocalExecutionStopped(db, run)).toBe(true);
+      expect(read).toHaveBeenCalledWith(process.pid);
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+      read.mockRestore();
+    }
   });
 });

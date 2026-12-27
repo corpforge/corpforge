@@ -1,11 +1,13 @@
 import { EventEmitter } from "node:events";
-import { describe, expect, it, vi } from "vitest";
+import { classifyEmbeddedPostgresFailure } from "@corpforge/db";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmbeddedPostgresSupervisor, type SupervisedEmbeddedPostgres } from "../embedded-postgres-supervisor.js";
 
-function createInstance(startError?: Error) {
+function createInstance(startError?: Error, logs: string[] = []) {
   const process = new EventEmitter();
   const instance: SupervisedEmbeddedPostgres = {
     process,
+    recentLogs: () => logs,
     start: vi.fn(async () => { if (startError) throw startError; }),
     stop: vi.fn(async () => undefined),
   };
@@ -43,6 +45,23 @@ describe("embedded PostgreSQL supervisor", () => {
     expect(createReplacement).not.toHaveBeenCalled();
   });
 
+  it("does not create a replacement when the shutdown starts during the restart check", async () => {
+    const initial = createInstance();
+    const createReplacement = vi.fn(() => createInstance().instance);
+    let finishCheck = () => {};
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: createReplacement,
+      beforeRestart: () => new Promise<void>((resolve) => { finishCheck = resolve; }),
+      restartDelaysMs: [0],
+    });
+    initial.process.emit("exit", 1, null);
+    const stopped = supervisor.shutdown();
+    finishCheck();
+    await stopped;
+    expect(createReplacement).not.toHaveBeenCalled();
+  });
+
   it("bounds recovery attempts and reports the final failure", async () => {
     const initial = createInstance();
     const failures = [new Error("first"), new Error("second"), new Error("third")];
@@ -57,5 +76,130 @@ describe("embedded PostgreSQL supervisor", () => {
     await supervisor.waitForRecovery();
     expect(onRecoveryExhausted).toHaveBeenCalledOnce();
     expect(onRecoveryExhausted).toHaveBeenCalledWith(expect.objectContaining({ message: "third" }));
+  });
+});
+
+describe("embedded PostgreSQL recovery after a memory shortage", () => {
+  const outOfMemory = () => createInstance(new Error("start failed"), ["FATAL:  could not create shared memory segment: error code 1455"]).instance;
+  const damagedData = () => createInstance(new Error("start failed"), ["PANIC:  could not locate a valid checkpoint record at 0/1A2B3C8"]).instance;
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function supervise(next: (attempt: number) => SupervisedEmbeddedPostgres) {
+    const initial = createInstance();
+    const createInstanceSpy = vi.fn(() => next(createInstanceSpy.mock.calls.length));
+    const callbacks = { onWaitingForMemory: vi.fn(), onRestarted: vi.fn(), onRecoveryExhausted: vi.fn() };
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: createInstanceSpy,
+      classifyFailure: classifyEmbeddedPostgresFailure,
+      ...callbacks,
+    });
+    return { initial, supervisor, createInstance: createInstanceSpy, ...callbacks };
+  }
+
+  it("keeps trying for hours and returns when memory is back", async () => {
+    const replacement = createInstance();
+    const test = supervise((attempt) => attempt <= 200 ? outOfMemory() : replacement.instance);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60_000);
+    expect(test.onRestarted).not.toHaveBeenCalled();
+    expect(test.onRecoveryExhausted).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.supervisor.current()).toBe(replacement.instance);
+    expect(test.createInstance).toHaveBeenCalledTimes(201);
+    expect(test.onRestarted).toHaveBeenCalledExactlyOnceWith(201);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("waits longer after each memory failure, up to one minute", async () => {
+    const test = supervise(outOfMemory);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(test.onWaitingForMemory.mock.calls.slice(0, 8).map(([wait]) => wait.delayMs))
+      .toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 60_000, 60_000]);
+    expect(test.onWaitingForMemory.mock.calls[0]?.[0]).toMatchObject({ attempt: 1 });
+  });
+
+  it("stops after three attempts when the data is damaged", async () => {
+    const test = supervise(damagedData);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.createInstance).toHaveBeenCalledTimes(3);
+    expect(test.onRecoveryExhausted).toHaveBeenCalledOnce();
+    expect(test.onWaitingForMemory).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("stops when damaged data appears after the memory is back", async () => {
+    const test = supervise((attempt) => attempt <= 10 ? outOfMemory() : damagedData());
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.createInstance).toHaveBeenCalledTimes(13);
+    expect(test.onRecoveryExhausted).toHaveBeenCalledOnce();
+  });
+
+  it("treats a failure without a cause as part of the same memory shortage", async () => {
+    const silent = () => createInstance(Object.assign(new Error("spawn UNKNOWN"), { code: "UNKNOWN", syscall: "spawn" })).instance;
+    const replacement = createInstance();
+    const test = supervise((attempt) => attempt === 1 ? outOfMemory() : attempt <= 20 ? silent() : replacement.instance);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.supervisor.current()).toBe(replacement.instance);
+  });
+
+  it("does not retry a failure without a cause forever when memory was never short", async () => {
+    const test = supervise(() => createInstance(Object.assign(new Error("spawn UNKNOWN"), { code: "UNKNOWN", syscall: "spawn" })).instance);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.createInstance).toHaveBeenCalledTimes(3);
+    expect(test.onRecoveryExhausted).toHaveBeenCalledOnce();
+  });
+
+  it("closes at once during a wait and leaves no timer", async () => {
+    const test = supervise(outOfMemory);
+    test.initial.process.emit("exit", 1, null);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    const attempts = test.createInstance.mock.calls.length;
+    await test.supervisor.shutdown();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(test.createInstance).toHaveBeenCalledTimes(attempts);
+    expect(test.onRecoveryExhausted).not.toHaveBeenCalled();
+  });
+
+  it("bounds a database that starts and stops again and again", async () => {
+    const started: Array<ReturnType<typeof createInstance>> = [];
+    const test = supervise(() => {
+      const next = createInstance();
+      started.push(next);
+      return next.instance;
+    });
+    test.initial.process.emit("exit", 1, null);
+    for (let index = 0; index < 10; index += 1) {
+      await vi.advanceTimersByTimeAsync(5_000);
+      started[index]?.process.emit("exit", 1, null);
+    }
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(test.onRecoveryExhausted).toHaveBeenCalledOnce();
+    expect(started).toHaveLength(3);
+  });
+
+  it("counts again from zero after a stable minute", async () => {
+    const started: Array<ReturnType<typeof createInstance>> = [];
+    const test = supervise(() => {
+      const next = createInstance();
+      started.push(next);
+      return next.instance;
+    });
+    test.initial.process.emit("exit", 1, null);
+    for (let index = 0; index < 10; index += 1) {
+      await vi.advanceTimersByTimeAsync(61_000);
+      started[index]?.process.emit("exit", 1, null);
+    }
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(started).toHaveLength(11);
+    expect(test.onRecoveryExhausted).not.toHaveBeenCalled();
   });
 });

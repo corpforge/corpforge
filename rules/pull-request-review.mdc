@@ -23,3 +23,6 @@ This rule applies when reviewing pull requests throughout this repository.
   lines, require a concrete reason for keeping the implementation together.
   Flag an unexplained crossing and suggest a cohesive extraction. This check
   does not require unrelated cleanup of every existing large file.
+- Do not add `package.json` scripts for new utilities, checks, benchmarks, or
+  specialized tests. The shared `verify` entry point is the repository-wide
+  exception. Keep new specialized checks as direct script invocations.

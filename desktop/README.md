@@ -69,6 +69,16 @@ En Windows, `pnpm build` de la raíz necesita Git Bash como shell de scripts
   cada fichero del servidor y tardar varios minutos. La app solo se rinde si el servidor pasa 5 minutos sin avanzar: sin
   escribir en el registro, sin cambiar de fase y casi sin usar CPU. Entonces reintenta una vez sola; si vuelve a
   atascarse, muestra el error. El límite total es de 30 minutos.
+- **El servidor se detiene solo.** La app lo arranca otra vez, con esperas de 5 s a 5 min, y la ventana dice qué ha pasado
+  y a qué hora es el siguiente intento. Un arranque fallido cuenta como intento.
+  - Si falta memoria, lo intenta hasta que la haya, aunque tarde horas.
+  - Si la causa es otra, como datos dañados, se rinde tras 5 intentos seguidos y muestra el error. El contador vuelve a cero
+    cuando el servidor lleva 10 minutos en marcha.
+  - Si el fallo no dice su causa, cuenta como falta de memoria solo cuando el fallo anterior lo era.
+  - "Reiniciar servidor", "Salir" y la instalación de una actualización cancelan la espera.
+  - El primer arranque de la app solo se repite así si falta memoria.
+- **La base de datos se detiene por falta de memoria.** El servidor la arranca otra vez sin reiniciarse él. La ventana lo
+  indica y vuelve a la página en la que estabas.
 - **Instancia única.** Lanzarla otra vez trae la ventana existente al frente.
 - **Scripts.** Si la app instalada recibe un script (`.js`, `.mjs` o `.cjs`) o código en línea (`-e`, `--eval`, `-p` o
   `--print`) sin `ELECTRON_RUN_AS_NODE`, termina con el código 1 sin arrancar. Ese proceso quería usar el ejecutable como
@@ -123,6 +133,7 @@ variables de entorno del usuario.
 - `src/server-supervisor.mjs`: arranca, detecta y detiene el servidor.
 - `src/server-host.mjs`: proceso Node que aloja el servidor y recibe la orden de apagado por IPC, porque Windows no
   puede enviar `SIGTERM` a un proceso hijo.
+- `src/restart-policy.mjs`: decide si se arranca otra vez un servidor que se ha detenido, y cuándo.
 - `src/launch.mjs`: decide qué hace un proceso recién lanzado (arrancar, ceder a la instancia en marcha o salir con
   `--quit`).
 - `src/config.mjs`: resolución de rutas y entorno.

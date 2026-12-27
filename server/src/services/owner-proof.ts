@@ -1,8 +1,10 @@
 import { hostname } from "node:os";
+import { PgTransaction } from "drizzle-orm/pg-core";
 import {
   currentControllerBootId,
   currentControllerDeployment,
   currentControllerProcessStamp,
+  currentProcessStartedAtMs,
   currentProcessSpaceHash,
   observedProcessStartedAt,
   processExists,
@@ -186,6 +188,27 @@ export function currentProcessProbe(): ProcessProbe {
       return startedAt === null ? null : new Date(startedAt);
     },
   };
+}
+
+export function processProbeForDb(db: object): ProcessProbe {
+  const probe = currentProcessProbe();
+  return process.platform === "win32" && db instanceof PgTransaction
+    ? { ...probe, readStartedAt: async () => null } : probe;
+}
+
+export async function observeOwnersBeforeLock(readStamps: () => Promise<LocalOwnerStamp[]>): Promise<ProcessProbe> {
+  const probe = currentProcessProbe();
+  if (process.platform !== "win32") return probe;
+  const observed = new Map<number, Date | null>();
+  const observing: ProcessProbe = { ...probe, controllerInstance: undefined, readStartedAt: async pid => {
+    if (!observed.has(pid)) {
+      const ownStart = pid === process.pid ? await currentProcessStartedAtMs() : null;
+      observed.set(pid, ownStart === null ? await probe.readStartedAt(pid) : new Date(ownStart));
+    }
+    return observed.get(pid) ?? null;
+  } };
+  for (const stamp of await readStamps()) await proveOwnerGone(stamp, observing);
+  return { ...probe, readStartedAt: async pid => observed.get(pid) ?? null };
 }
 
 /** The stamp this process writes when it takes ownership of a record. It does

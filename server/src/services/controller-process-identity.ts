@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readlinkSync } from "node:fs";
 import { hostname } from "node:os";
+import { win32 } from "node:path";
 import { readProcessStartedAt } from "./hot-restart.js";
 import { currentWorkspaceWorker, type WorkspaceWorker } from "./native-runtime/native-workspace-platform-proof.js";
 
@@ -52,6 +53,14 @@ function readDeployment(value: unknown): ControllerDeployment | null {
 const bootId = randomUUID();
 export const UNKNOWN_PROCESS_SPACE = "unknown";
 
+function windowsMachineId(): string | null {
+  const reg = win32.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe");
+  const output = execFileSync(reg, ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid", "/reg:64"], {
+    encoding: "utf8", timeout: 5_000, maxBuffer: 4_096, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+  });
+  return /^\s*MachineGuid\s+REG_SZ\s+([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\s*$/im.exec(output)?.[1]?.toLowerCase() ?? null;
+}
+
 /**
  * Names the space in which PIDs are comparable: one kernel boot and, on Linux,
  * one PID namespace. Containers that share a hostname but not a PID namespace
@@ -73,6 +82,8 @@ function processSpaceHash(): string {
       }).trim().toLowerCase();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(bootSession)) return UNKNOWN_PROCESS_SPACE;
       parts.push(bootSession);
+    } else if (process.platform === "win32") {
+      parts.push(windowsMachineId() ?? "");
     } else {
       return UNKNOWN_PROCESS_SPACE;
     }

@@ -3049,6 +3049,15 @@ preparation fails. The executor keeps release and environment-cleanup ordering;
 a separate release closure defers cleanup failures without replacing run results.
 See `tests/e2e/instruction-working-copy/README.md` for isolated browser acceptance.
 
+Windows memory limits for local agent runs are in
+`server/src/services/heartbeat/windows-memory-limit.ts`. One PowerShell helper for each server
+puts the process tree of a run in Windows Job Objects and waits for limit events; it does not poll.
+Its source is in `windows-memory-limit-helper.ts`. If the helper cannot start or stops, the run
+continues and records a warning. `CORPFORGE_WINDOWS_MEMORY_LIMIT_MB` changes or disables the limits.
+Processes that another service starts, such as WMI or Task Scheduler, are outside the limit.
+If Windows makes a run use more than one Job Object, each one has its own total limit, so that run
+can exceed the configured total. The limit for one process does not change.
+
 Task assignment Markdown is rendered by `server/src/services/heartbeat/task-markdown.ts`.
 `heartbeat.ts` re-exports it for existing callers. Keep prompt
 formatting changes in the renderer and its tests, separate from run orchestration.
