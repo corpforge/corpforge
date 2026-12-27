@@ -1,6 +1,8 @@
 import { REDACTED_EVENT_VALUE } from "../redaction.js";
-import { offsetsWithoutSeparators, withoutSeparators, type SeparatorRedactionOptions } from "../separator-redaction.js";
+import { keepLastSeparators, offsetsWithoutSeparators, withoutSeparators, type SeparatorRedactionOptions } from "../separator-redaction.js";
 import { redactRegisteredSecretValues, redactSecretText } from "./run-secret-redaction.js";
+
+const MAX_HELD_SEPARATORS = 1_024;
 
 function partialSecretLength(text: string, values: string[]): number {
   let held = 0;
@@ -47,9 +49,10 @@ export function createAgentIdentityRedactor(privateKeyPem?: string) {
     // Hold only a suffix that could begin a secret. Separate buffers prevent
     // interleaved stdout/stderr from defeating matching across output chunks.
     chunk(stream: string, chunk: string): string {
+      if (values.length === 0) return chunk;
       const text = redactSecretText((pending.get(stream) ?? "") + chunk, values);
       const held = heldSuffixLength(text, values);
-      if (held) pending.set(stream, text.slice(-held));
+      if (held) pending.set(stream, keepLastSeparators(text.slice(-held), MAX_HELD_SEPARATORS));
       else pending.delete(stream);
       return held ? text.slice(0, -held) : text;
     },

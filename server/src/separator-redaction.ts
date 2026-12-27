@@ -27,11 +27,28 @@ export function offsetsWithoutSeparators(text: string): number[] {
   return offsets;
 }
 
+export function keepLastSeparators(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const offsets = offsetsWithoutSeparators(text);
+  let excess = text.length - offsets.length - limit;
+  if (excess <= 0) return text;
+  let result = "";
+  let index = 0;
+  for (const offset of offsets) {
+    const dropped = Math.min(excess, offset - index);
+    result += text.slice(index + dropped, offset + 1);
+    excess -= dropped;
+    index = offset + 1;
+  }
+  return result + text.slice(index + excess);
+}
+
 export function replaceAcrossSeparators(text: string, value: string, replacement: string): string {
-  const clean = withoutSeparators(text);
-  if (clean === text) return value ? text.split(value).join(replacement) : text;
   const target = withoutSeparators(value);
-  let start = target ? clean.indexOf(target) : -1;
+  if (!target) return text;
+  const clean = withoutSeparators(text);
+  if (clean === text) return text.split(target).join(replacement);
+  let start = clean.indexOf(target);
   if (start < 0) return text;
   const offsets = offsetsWithoutSeparators(text);
   let result = "";

@@ -122,6 +122,80 @@ describe.each(separators)("known value redaction across a %s", (_name, separator
   });
 });
 
+describe("held separator limit", () => {
+  const LIMIT = 1024;
+  const pem = generateKeyPairSync("ed25519").privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+  const body = pem.split("\n")[1]!;
+
+  describe.each(separators)("with a %s", (_name, separator) => {
+    it.each(["-", "M"])("holds a bounded tail after %s in chunks and deltas", (start) => {
+      const redactor = createAgentIdentityRedactor(pem);
+      expect(redactor.chunk("stdout", `hello ${start}`)).toBe("hello ");
+      redactor.delta("run:turn:item", { text: `hello ${start}` }, "item");
+      for (let count = 0; count < 4_000; count += 1) {
+        expect(redactor.chunk("stdout", separator)).toBe("");
+        expect(redactor.delta("run:turn:item", { text: separator }, "item").text).toBe("");
+      }
+      const held = start + separator.repeat(LIMIT);
+      expect(redactor.finish("stdout")).toBe(held);
+      expect(redactor.settleDeltas("run:turn:item", {}, false).outputTails)
+        .toEqual([{ itemId: "item", payload: { text: held } }]);
+    });
+
+    it("keeps the exact text up to the limit and then loses only separators", () => {
+      for (const [count, kept] of [[LIMIT, LIMIT], [LIMIT + 1, LIMIT]] as const) {
+        const redactor = createAgentIdentityRedactor(pem);
+        const output = redactor.chunk("stdout", `a${separator}-${separator.repeat(count)}`) + redactor.chunk("stdout", " b");
+        expect(output + redactor.finish("stdout")).toBe(`a${separator}-${separator.repeat(kept)} b`);
+      }
+    });
+  });
+
+  it.each([
+    ["NUL", ["\u0000"]],
+    ["mixed separators", ["\ud800", "\u0000", "\udc00"]],
+    ["mixed separators in one chunk", ["\ud800\u0000\udc00"]],
+  ])("hides a key split by more separators than the limit: %s", (_name, chunks) => {
+    for (const cut of [1, 7, body.length - 1]) {
+      const redactor = createAgentIdentityRedactor(pem);
+      let output = redactor.chunk("stdout", `x ${body.slice(0, cut)}`);
+      for (let count = 0; count < 1_500; count += 1) {
+        for (const chunk of chunks) output += redactor.chunk("stdout", chunk);
+      }
+      output += redactor.chunk("stdout", `${body.slice(cut)} y`) + redactor.finish("stdout");
+      expect(output).toBe(`x ${HIDDEN} y`);
+    }
+  });
+
+  it("keeps an emoji that is cut after the limit", () => {
+    const [high, low] = ["🚀".slice(0, 1), "🚀".slice(1)];
+    const ordinary = createAgentIdentityRedactor(pem);
+    const output = ordinary.chunk("stdout", `-${"\u0000".repeat(LIMIT * 2)}${high}`) + ordinary.chunk("stdout", `${low} bye`);
+    expect(sanitizePostgresText(output)).toBe("-🚀 bye");
+
+    const secret = createAgentIdentityRedactor("fixture-🚀-value");
+    expect(secret.chunk("stdout", `fixture-${"\u0000".repeat(LIMIT * 2)}${high}`)
+      + secret.chunk("stdout", `${low}-value end`)).toBe(`${HIDDEN} end`);
+  });
+
+  it("returns every chunk unchanged when there is no value to find", () => {
+    const redactor = createAgentIdentityRedactor();
+    const chunk = `-${"\u0000".repeat(LIMIT * 2)}\ud83d`;
+    expect(redactor.chunk("stdout", chunk)).toBe(chunk);
+    expect(redactor.finish("stdout")).toBe("");
+  });
+});
+
+describe("known values that contain a separator", () => {
+  it.each(separators)("hides the same value in text with and without a %s", (_name, separator) => {
+    const value = `fixture${separator}value`;
+    expect(redactRegisteredSecretValues("a fixturevalue b", [value])).toBe(`a ${HIDDEN} b`);
+    expect(redactRegisteredSecretValues(`a ${value} b`, [value])).toBe(`a ${HIDDEN} b`);
+    expect(redactRegisteredSecretValues(`a${separator} fixturevalue b`, [value])).toBe(`a${separator} ${HIDDEN} b`);
+    expect(redactRegisteredSecretValues("plain", [separator])).toBe("plain");
+  });
+});
+
 describe("surrogate pairs cut between chunks", () => {
   const [high, low] = ["🚀".slice(0, 1), "🚀".slice(1)];
 
