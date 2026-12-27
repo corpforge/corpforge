@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import path from "node:path";
 import { sql } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import { vi } from "vitest";
@@ -6,13 +7,17 @@ import { vi } from "vitest";
 export function unplugVolumes() {
   const stat = fs.stat.bind(fs);
   let mounted = false;
-  const spy = vi.spyOn(fs, "stat").mockImplementation((async (...args: Parameters<typeof fs.stat>) => {
+  let probes = 0;
+  vi.spyOn(fs, "stat").mockImplementation((async (...args: Parameters<typeof fs.stat>) => {
+    const target = String(args[0]);
+    if (target !== path.parse(target).root) return stat(...args);
+    probes += 1;
     if (!mounted) throw Object.assign(new Error("ENOENT: volume is absent"), { code: "ENOENT" });
     return stat(...args);
   }) as typeof fs.stat);
   return {
     mount() { mounted = true; },
-    waiting: () => vi.waitFor(() => { if (spy.mock.calls.length < 3) throw new Error("no volume wait yet"); }, { timeout: 10_000 }),
+    waiting: () => vi.waitFor(() => { if (probes < 3) throw new Error("no volume wait yet"); }, { timeout: 10_000 }),
   };
 }
 

@@ -32,6 +32,13 @@ export function protectClaimedLegacyController(run: Pick<Run, "id" | "runtimeMod
   }));
 }
 
+export function captureClaimedLegacyController(runId: string): () => void {
+  const claim = claimedRuns.get(runId);
+  return () => {
+    if (claim && claimedRuns.get(runId) === claim) claimedRuns.delete(runId);
+  };
+}
+
 function ownsLegacyControllerInMemory(runId: string): boolean {
   const watched = watchedRuns.get(runId);
   if (watched) return !watched.aborted;

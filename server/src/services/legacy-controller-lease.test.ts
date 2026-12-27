@@ -7,7 +7,7 @@ import { resolveExternalTestDatabaseUrl } from "../__tests__/helpers/external-te
 import { DELIVERY_QUEUES } from "./delivery-work-notifications.js";
 import { reconcileAbandonedExecutionControl } from "./execution-control-reconciliation.js";
 import { heartbeatService } from "./heartbeat.js";
-import { hasLiveLegacyController, LEGACY_CONTROLLER_LEASE_MS, LEGACY_CONTROLLER_RENEW_MS,
+import { captureClaimedLegacyController, hasLiveLegacyController, LEGACY_CONTROLLER_LEASE_MS, LEGACY_CONTROLLER_RENEW_MS,
   LEGACY_CONTROLLER_RENEWAL_RETRY_DELAY_MS, legacyControllerBootId, legacyControllerClaim, LegacyControllerLeaseLostError,
   legacyControllerOwnerStamp, protectClaimedLegacyController, renewLegacyControllerLease, revokeExpiredLegacyController,
   revokeExpiredLegacyControllerWithState, watchLegacyControllerLease } from "./legacy-controller-lease.js";
@@ -169,6 +169,26 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     expect(await hasLiveLegacyController(db, run)).toBe(false);
     watch.stop();
     expect(await hasLiveLegacyController(db, run)).toBe(false);
+  });
+  it("releases only the claim it captured, never a newer claim or a watched run", async () => {
+    const run = await seed();
+    await sleepFor(run.id, 11);
+    protectClaimedLegacyController(run);
+    const releaseFirst = captureClaimedLegacyController(run.id);
+    protectClaimedLegacyController(run);
+    const releaseSecond = captureClaimedLegacyController(run.id);
+    releaseFirst();
+    expect(await hasLiveLegacyController(db, run)).toBe(true);
+    releaseSecond();
+    expect(await hasLiveLegacyController(db, run)).toBe(false);
+    protectClaimedLegacyController(run);
+    const releaseWatched = captureClaimedLegacyController(run.id);
+    const watch = watchLegacyControllerLease(db, run, new AbortController());
+    try {
+      await sleepFor(run.id, 11);
+      releaseWatched();
+      expect(await hasLiveLegacyController(db, run)).toBe(true);
+    } finally { watch.stop(); }
   });
   it("never takes back a lease that this process already gave up", async () => {
     const run = await seed();

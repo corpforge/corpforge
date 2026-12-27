@@ -302,6 +302,7 @@ import {
 
 import {
   legacyControllerBootId,
+  captureClaimedLegacyController,
   watchLegacyControllerLease,
 } from "./legacy-controller-lease.js";
 import { retryChatControlAdmission } from "./chat-control-admission-retry.js";
@@ -1888,7 +1889,13 @@ export function heartbeatService(
       onNativeExecutionLeaseAcquired?: () => Promise<void>;
     } = {},
   ) {
-    return withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions)));
+    let releaseClaim = captureClaimedLegacyController(runId);
+    const onClaimed = () => { releaseClaim = captureClaimedLegacyController(runId); };
+    try {
+      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed)));
+    } finally {
+      releaseClaim();
+    }
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
@@ -1913,6 +1920,7 @@ export function heartbeatService(
   async function executeRunAttempt(
     runId: string,
     runOptions: { nativeLeaseOwner?: string; nativeRestartRecovery?: NativeRestartRecoveryClaim; onNativeExecutionLeaseAcquired?: () => Promise<void> },
+    onClaimed: () => void,
   ) {
     const attemptStartedAtMs = Date.now();
     let attestedQuestionResponseAtMs: number | null = null;
@@ -1943,6 +1951,7 @@ export function heartbeatService(
         // claimQueuedRun can also leave the run queued when dependencies are unresolved.
         return;
       }
+      onClaimed();
       run = claimed;
     }
 

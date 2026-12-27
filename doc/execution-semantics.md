@@ -2182,6 +2182,7 @@ do not. Time asleep is not evidence that an owner is gone.
   is not abandoned. Recovery and the finalization deadline look again after
   10 seconds. A stopped run has no such protection. The time between the claim
   and the start of the watch has the same protection for 60 seconds of awake time.
+  This protection ends at once if the execution ends or fails before the watch starts.
   If the lease has already lapsed when the watch starts, the server renews it at once.
 - **Local CorpForge Runner lease.** The 20-minute deadline uses the same awake
   time, so the existing take-back rule can run. A renewal that got no answer before
