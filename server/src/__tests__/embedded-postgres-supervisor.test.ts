@@ -98,6 +98,26 @@ describe("embedded PostgreSQL supervisor", () => {
     }
   });
 
+  it("forgets the exited servers after a successful restart even when their cleanup failed", async () => {
+    const initial = createInstance();
+    Object.assign(initial.process, { pid: 100 });
+    const replacement = createInstance();
+    Object.assign(replacement.process, { pid: 101 });
+    const instances = [replacement.instance, createInstance().instance];
+    const stopOrphans = vi.fn(async (_postmasters: { pid: number; exitedAt: number }[]) => { throw new Error("not enough memory"); });
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: () => instances.shift()!,
+      restartDelaysMs: [0, 0],
+      stopOrphans,
+    });
+    initial.process.emit("exit", 1, null);
+    await supervisor.waitForRecovery();
+    replacement.process.emit("exit", 1, null);
+    await supervisor.waitForRecovery();
+    expect(stopOrphans.mock.calls.map(([postmasters]) => postmasters.map(({ pid }) => pid))).toEqual([[100], [101]]);
+  });
+
   it("waits only for the running cleanup when the shutdown starts with several exited servers", async () => {
     const initial = createInstance();
     Object.assign(initial.process, { pid: 100 });

@@ -132,6 +132,7 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
         activeInstance = replacement;
         activeInstanceExited = false;
         restartedAt = Date.now();
+        exitedPostmasters.clear();
         monitor(replacement);
         options.onRestarted?.(attempt);
         return;

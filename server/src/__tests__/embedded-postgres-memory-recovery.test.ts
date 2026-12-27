@@ -120,3 +120,15 @@ it.runIf(process.platform === "win32")("restarts PostgreSQL when a child of the 
 
   expect(await query("select value from kept")).toEqual([{ value: "before the crash" }]);
 }, 90_000);
+
+it.runIf(process.platform === "win32")("does not touch a running PostgreSQL that has the process id of an exited one", async () => {
+  const { postmasterPid, query, onRestarted } = await startSupervisedPostgres(0);
+  const serverProcesses = () => query("select pid, backend_type from pg_stat_activity where backend_type not in ('client backend', 'autovacuum worker') order by pid");
+  const before = await serverProcesses();
+  expect(before).toContainEqual(expect.objectContaining({ backend_type: "checkpointer" }));
+
+  expect(await stopOrphanedPostgresChildren([{ pid: postmasterPid, exitedAt: Date.now() + 60_000 }])).toEqual([]);
+
+  expect(await serverProcesses()).toEqual(before);
+  expect(onRestarted).not.toHaveBeenCalled();
+}, 90_000);
