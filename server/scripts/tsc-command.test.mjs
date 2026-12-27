@@ -49,7 +49,28 @@ describe("planServerCheck", () => {
   });
 
   it.each([
+    ["--incremental", "false"],
+    ["-i", "false"],
+    ["--incremental"],
+    ["--declaration", "false"],
+    ["-d", "false"],
+    ["--declarationMap", "false"],
+    ["--sourceMap", "false"],
+    ["--noEmitOnError"],
+    ["--tsBuildInfoFile", "cache.tsbuildinfo"],
+    ["--outDir", "out"],
+  ])("drops the output option %s %s, which conflicts with the layers", (...options) => {
+    expect(plan("server", "--noEmit", ...options, "--pretty", "false")?.forwarded).toEqual(["--pretty", "false"]);
+  });
+
+  it.each([
     ["server", []],
+    ["server", ["-p", "src/__tests__", "--noEmit", "false"]],
+    ["server/src/__tests__", ["--noEmit", "false"]],
+    ["server", ["--noEmit", "-?"]],
+    ["server", ["--noEmit", "--noCheck"]],
+    ["server", ["--noEmit", "--composite"]],
+    ["server", ["--noEmit", "--emitDeclarationOnly"]],
     ["server", ["-p", "."]],
     ["server", ["--noEmit", "false"]],
     ["server", ["--version"]],
@@ -73,17 +94,17 @@ describe("checkServer", () => {
     const status = checkServer(
       { serverRoot: path.join(root, "server"), forwarded: ["--pretty", "false"] },
       {
-        env: {},
+        env: { CORPFORGE_TSC_EMIT_ONLY: "1" },
         log: () => {},
         run: (args, { cwd, env }) => {
-          calls.push([args.slice(2), cwd, env.CORPFORGE_TYPECHECK_LOW_MEMORY]);
+          calls.push([args.slice(2), cwd, env]);
           return { status: 2, signal: null };
         },
       },
     );
 
     expect(status).toBe(2);
-    expect(calls).toEqual([[["--pretty", "false"], path.join(root, "server"), "1"]]);
+    expect(calls).toEqual([[["--pretty", "false"], path.join(root, "server"), { CORPFORGE_TYPECHECK_LOW_MEMORY: "1" }]]);
   });
 });
 
