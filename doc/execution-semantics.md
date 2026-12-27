@@ -3763,10 +3763,13 @@ why it stopped on each run that it interrupts, in `resultJson.serverShutdownCaus
 | --- | --- | --- |
 | `requested` | The desktop application asks its running server to stop: Quit, a server restart, or an update that a person installs | No |
 | `signal` | `SIGINT` or `SIGTERM` from outside, for example Ctrl+C, a deploy, a service restart, or the drain of a hot restart | Yes |
-| `server_error` | The server stops itself, for example when embedded PostgreSQL cannot recover. This cause replaces any other cause | Yes |
-| `host_lost` | The desktop application ended without asking the server to stop | Yes |
+| `server_error` | The server stops itself, for example when embedded PostgreSQL cannot recover. This cause replaces another cause only when it occurs before the shutdown starts | Yes |
+| `host_lost` | The desktop application ended without asking the server to stop, and the server had time to drain. On Windows, the server usually ends together with a killed application and saves no cause: the run ends as `process_lost` | Yes, also as `process_lost` |
 
 A missing cause spends a retry. This includes runs that an older release saved.
+The desktop application sends the cause in its shutdown message. A failed start
+sends `server_error`. A message with no cause, or with an unknown one, is saved as
+`signal` and spends a retry.
 After a requested shutdown, the retry uses the `requested_shutdown` lane, or
 `requested_shutdown_preparation` when no provider work had started. Both lanes
 have no limit, because each retry needs a new request from a person. They keep the

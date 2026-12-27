@@ -40,8 +40,16 @@ async function shutdownArguments(end) {
   }
 }
 
-test("a shutdown message is a shutdown that a person requested", async () => {
-  assert.deepEqual(await shutdownArguments((child) => child.send({ type: "shutdown" })), ["SIGTERM", "requested"]);
+test("a shutdown message carries its cause to the server", async () => {
+  for (const cause of ["requested", "server_error"]) {
+    assert.deepEqual(await shutdownArguments((child) => child.send({ type: "shutdown", cause })), ["SIGTERM", cause]);
+  }
+});
+
+test("a shutdown message with no cause or an unknown one is not a requested shutdown", async () => {
+  for (const message of [{ type: "shutdown" }, { type: "shutdown", cause: "something_new" }]) {
+    assert.deepEqual(await shutdownArguments((child) => child.send(message)), ["SIGTERM", null]);
+  }
 });
 
 test("losing the desktop application is not a requested shutdown", async () => {

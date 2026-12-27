@@ -257,17 +257,17 @@ export function createServerSupervisor({
       });
       return result;
     } catch (error) {
-      await stop({ kill: killOnFailure });
+      await stop({ cause: "server_error", kill: killOnFailure });
       throw error;
     }
   }
 
-  async function stop({ kill = false } = {}) {
+  async function stop({ cause, kill = false } = {}) {
     stopRequested = true;
     if (!child || !exited) return;
     const running = child;
     if (running.exitCode === null && running.signalCode === null) {
-      if (running.connected && !kill) running.send({ type: "shutdown" });
+      if (running.connected && !kill) running.send({ type: "shutdown", cause });
       else killTree(running);
       let timer;
       const timedOut = new Promise((resolve) => {

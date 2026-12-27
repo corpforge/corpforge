@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -13,6 +13,7 @@ import {
   issues,
 } from "@corpforge/db";
 import { createRunDispatch } from "../modules/run-dispatch/index.js";
+import { adapterExecutionControls, createAdapterExecutionControl } from "../services/adapter-execution-control.js";
 import { executionFailureRetryCount } from "../services/execution-recovery-attempt.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { legacyControllerBootId } from "../services/legacy-controller-lease.js";
@@ -140,6 +141,40 @@ suite("server shutdowns and the failure retry budget", () => {
       expect(after.assigneeAgentId).toBe(before.assigneeAgentId);
       expect(await holdsOf(f)).toEqual([]);
     }, 120_000);
+
+  it("keeps a requested shutdown free when an adapter control settles the run", async () => {
+    const f = await seed({ failures: 2 });
+    let runId = f.runId;
+    for (let shutdown = 1; shutdown <= 3; shutdown += 1) {
+      const controlledRunId = runId;
+      const control = createAdapterExecutionControl();
+      control.controller.signal.addEventListener("abort", () => control.finish());
+      adapterExecutionControls.set(controlledRunId, control);
+      try {
+        const successor = await shutDownAndReturn(f, runId, "requested");
+        expect(control.controller.signal.aborted).toBe(true);
+        expect(successor, `shutdown ${shutdown}`).toMatchObject({ scheduledRetryReason: "requested_shutdown" });
+        expect(executionFailureRetryCount(successor!)).toBe(2);
+        await startAgain(f, successor!.id);
+        runId = successor!.id;
+      } finally {
+        control.finish();
+        adapterExecutionControls.delete(controlledRunId);
+      }
+    }
+  }, 60_000);
+
+  it("keeps the shutdown cause in every projection that a run is read with", async () => {
+    const f = await seed();
+    await shutDown(f.runId, "requested");
+    const heartbeat = heartbeatService(db);
+    const evidence = await heartbeat.getRun(f.runId, { includeExecutionEvidence: true });
+    expect(evidence?.resultJson).toMatchObject({ serverShutdownCause: "requested" });
+    const saved = (await readRun(f.runId)).resultJson;
+    await db.update(heartbeatRuns).set({ resultJson: { ...saved, providerOutput: randomBytes(100_000).toString("hex") } })
+      .where(eq(heartbeatRuns.id, f.runId));
+    expect((await heartbeat.getRun(f.runId))?.resultJson).toMatchObject({ truncated: true, serverShutdownCause: "requested" });
+  }, 60_000);
 
   it.each(["server_error", "signal", "host_lost", undefined] as const)(
     "spends the failure budget when the shutdown cause is %s", async cause => {
