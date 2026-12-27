@@ -52,10 +52,6 @@ describe("planServerCheck", () => {
     ["--incremental", "false"],
     ["-i", "false"],
     ["--incremental"],
-    ["--declaration", "false"],
-    ["-d", "false"],
-    ["--declarationMap", "false"],
-    ["--sourceMap", "false"],
     ["--noEmitOnError"],
     ["--tsBuildInfoFile", "cache.tsbuildinfo"],
     ["--outDir", "out"],
@@ -64,7 +60,28 @@ describe("planServerCheck", () => {
   });
 
   it.each([
+    ["server", ["--noEmit", "--declaration", "false"]],
+    ["server", ["--noEmit", "-d", "false"]],
+    ["server", ["-p", "src/__tests__", "--declarationMap"]],
+    ["server", ["--noEmit", "--sourceMap", "--inlineSourceMap"]],
+    ["server", ["--noEmit", "--inlineSourceMap"]],
+    ["server", ["--noEmit", "--inlineSources"]],
+  ])("rejects the declaration and source map options from %s with %j", (directory, args) => {
+    const rejected = plan(directory, ...args);
+    let runs = 0;
+    const messages = [];
+    const status = checkServer(rejected, { log: (message) => messages.push(message), run: () => { runs += 1; return { status: 0, signal: null }; } });
+    expect(status).toBe(1);
+    expect(runs).toBe(0);
+    expect(messages.join()).toContain(args.find((arg) => /^(-d|--(declaration|source|inline))/.test(arg)));
+  });
+
+  it.each([
     ["server", []],
+    ["server", ["--noEmit", "--outDir"]],
+    ["server", ["--noEmit", "--tsBuildInfoFile"]],
+    ["server", ["--noEmit", "--outDir", "--pretty"]],
+    ["ui", ["--noEmit", "--declaration", "false"]],
     ["server", ["-p", "src/__tests__", "--noEmit", "false"]],
     ["server/src/__tests__", ["--noEmit", "false"]],
     ["server", ["--noEmit", "-?"]],

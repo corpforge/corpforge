@@ -11,9 +11,9 @@ const NOT_A_CHECK = new Set([
   "-b", "--build", "-w", "--watch", "--lsp", "--api", "--ignoreconfig",
   "--nocheck", "--composite", "--emitdeclarationonly",
 ]);
-const OUTPUT_OPTIONS = new Set([
-  "-i", "--incremental", "-d", "--declaration", "--declarationmap", "--sourcemap", "--noemitonerror",
-  "--tsbuildinfofile", "--outdir",
+const IGNORED_OPTIONS = new Set(["-i", "--incremental", "--noemitonerror", "--tsbuildinfofile", "--outdir"]);
+const REJECTED_OPTIONS = new Set([
+  "-d", "--declaration", "--declarationmap", "--sourcemap", "--inlinesourcemap", "--inlinesources",
 ]);
 const VALUE_OPTIONS = new Set(["--checkers", "--locale", "--target", "-t", "--module", "-m", "--lib", "--types", "--tsbuildinfofile", "--outdir"]);
 
@@ -34,6 +34,7 @@ function findConfig(project, cwd) {
 export function planServerCheck(args, { cwd = process.cwd(), root = REPO_ROOT } = {}) {
   let project;
   let noEmit;
+  let rejected;
   const forwarded = [];
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index].toLowerCase().replace(/^--?(?=\w{2})/, "--");
@@ -47,8 +48,10 @@ export function planServerCheck(args, { cwd = process.cwd(), root = REPO_ROOT } 
       noEmit = next?.toLowerCase() !== "false";
       if (/^(true|false)$/i.test(next ?? "")) index += 1;
     } else if (option.startsWith("-")) {
-      const hasValue = /^(true|false)$/i.test(next ?? "") || (VALUE_OPTIONS.has(option) && next !== undefined);
-      if (!OUTPUT_OPTIONS.has(option)) forwarded.push(args[index], ...(hasValue ? [next] : []));
+      if (VALUE_OPTIONS.has(option) && (next === undefined || next.startsWith("-"))) return undefined;
+      const hasValue = VALUE_OPTIONS.has(option) || /^(true|false)$/i.test(next ?? "");
+      if (REJECTED_OPTIONS.has(option)) rejected ??= args[index];
+      else if (!IGNORED_OPTIONS.has(option)) forwarded.push(args[index], ...(hasValue ? [next] : []));
       if (hasValue) index += 1;
     } else {
       return undefined;
@@ -60,12 +63,16 @@ export function planServerCheck(args, { cwd = process.cwd(), root = REPO_ROOT } 
   const serverRoot = path.join(realpathSync.native(root), "server");
   const matches = (file) => path.relative(path.join(serverRoot, file), config) === "";
   if ((noEmit !== false && matches("src/__tests__/tsconfig.json")) || (noEmit && matches("tsconfig.json"))) {
-    return { serverRoot, forwarded };
+    return rejected === undefined ? { serverRoot, forwarded } : { rejected };
   }
   return undefined;
 }
 
-export function checkServer({ serverRoot, forwarded }, { env = process.env, run = runTsc, log = console.error } = {}) {
+export function checkServer({ serverRoot, forwarded, rejected }, { env = process.env, run = runTsc, log = console.error } = {}) {
+  if (rejected !== undefined) {
+    log(`tsc: ${rejected} has no use in a server check, which emits no files. Remove it and run the command again.`);
+    return 1;
+  }
   log('tsc: checking the server in layers to limit memory. See "Typecheck memory" in doc/DEVELOPING.md.');
   const layerEnv = { ...env, [LOW_MEMORY_VARIABLE]: "1" };
   delete layerEnv[EMIT_ONLY_VARIABLE];
