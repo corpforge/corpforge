@@ -212,6 +212,24 @@ describe("task waiting for the provider usage limit", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it("shows the limit and its time while an ordinary monitor also waits", async () => {
+    const monitorAt = new Date(Date.now() + 9 * 60 * 60_000).toISOString();
+    const issue = { ...limitWaits["scheduled retry"], monitorNextCheckAt: monitorAt,
+      executionPolicy: { monitor: { serviceName: "github", nextCheckAt: monitorAt } },
+      executionState: { monitor: { status: "scheduled", nextCheckAt: monitorAt, attemptCount: 0, serviceName: "github" } } } as unknown as Issue;
+    await render(<IssueMonitorBanner issue={issue} onCheckNow={vi.fn()} onCancelMonitor={vi.fn()} />);
+    expect(container.textContent).toContain("Waiting for the provider usage limit");
+    expect(container.textContent).toMatch(/Work starts in (3h|2h 59m)/);
+    expect(Array.from(container.querySelectorAll("button")).map((item) => item.textContent)).toEqual(["Check usage limit"]);
+  });
+
+  it("offers no check to a person who cannot change the task", async () => {
+    await render(<IssueMonitorBanner issue={limitWaits["scheduled retry"]} canCheckProviderLimit={false} />);
+    expect(container.textContent).toContain("Work starts in");
+    expect(container.textContent).not.toContain("check it now");
+    expect(container.querySelector("button")).toBeNull();
+  });
+
   it("keeps monitor cancellation for a quota monitor only", async () => {
     const onCancel = vi.fn();
     await render(<IssueMonitorBanner issue={limitWaits["quota monitor"]} onCancelMonitor={onCancel} />);

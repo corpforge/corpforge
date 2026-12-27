@@ -3,7 +3,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, authUsers, companies, companyMemberships, createDb, environments } from "@corpforge/db";
 import { aiConnectionService } from "../services/ai-connections.js";
-import { resolveProviderAccount, resolveProviderModel } from "../services/provider-account.js";
+import { environmentService } from "../services/environments.js";
+import { instanceSettingsService } from "../services/instance-settings.js";
+import { resolveProviderAccount, resolveProviderModel, resolveTaskProvider } from "../services/provider-account.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -101,6 +103,30 @@ describePostgres("provider account identity", () => {
       expect(await model("codex_local", { env: { CODEX_CONFIG: secret } })).toBeNull();
       expect(await model("codex_local", { model: "explicit", env: { CODEX_CONFIG: secret } })).toBe("explicit");
     });
+  });
+
+  it("selects the environment that a run of the task uses", async () => {
+    const { companyId } = await seedCompany();
+    const settings = instanceSettingsService(db);
+    const [agent] = await db.insert(agents).values({ companyId, name: "Environment agent", adapterType: "codex_local", adapterConfig: { model: "model-one" } }).returning();
+    const provider = () => resolveTaskProvider(db, { agent: agent!, issueId: null, responsibleUserId: null, readRoutineEnv: async () => ({ routineId: null, env: null }) });
+    const local = await environmentService(db).ensureLocalEnvironment();
+    expect(await provider()).toMatchObject({ environmentId: local.id, identity: { model: "model-one" } });
+    await settings.updateExperimental({ enableManagedSandboxOnly: true });
+    try {
+      expect(await provider()).toMatchObject({ environmentId: null, account: null, identity: null });
+      const [sandbox] = await db.insert(environments).values({ name: `Managed ${companyId}`, driver: "sandbox", status: "active", config: { provider: "kubernetes" },
+        metadata: { managedByCorpforge: true, managedKubernetesSandbox: true } }).returning();
+      expect(await provider()).toMatchObject({ environmentId: sandbox!.id, identity: { model: "model-one" } });
+      await settings.updateExperimental({ enableManagedSandboxOnly: false });
+      await settings.updateGeneral({ executionMode: "kubernetes" });
+      expect((await provider()).environmentId).toBe(sandbox!.id);
+      await db.delete(environments).where(eq(environments.id, sandbox!.id));
+      expect(await provider()).toMatchObject({ environmentId: null, account: null, identity: null });
+    } finally {
+      await settings.updateExperimental({ enableManagedSandboxOnly: false });
+      await settings.updateGeneral({ executionMode: "any" });
+    }
   });
 
   it("does not claim an account it cannot prove", async () => {

@@ -253,7 +253,7 @@ export async function prepareHeartbeatExecutionConfiguration(db: Db, input: Hear
   }
   if (!persistedNativeExecutionInput) {
     const provider = { agent: { ...agent, adapterConfig: taskProviderConfig(agent, sourceWorkspaceConfig) },
-      environmentId: selectedEnvironmentId, scopedEnv: [taskProjectContext?.env, routineEnvContext.env] };
+      environmentId: selectedEnvironmentId, environment: selectedEnvironmentForConfig, scopedEnv: [taskProjectContext?.env, routineEnvContext.env] };
     const account = managedAiRuntime?.attribution.grantId
       ? managedProviderAccount(agent.companyId, managedAiRuntime.attribution.grantId)
       : await resolveProviderAccount(db, { ...provider, responsibleUserId, usedSecrets: secretManifest });

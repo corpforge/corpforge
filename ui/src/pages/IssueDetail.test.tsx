@@ -2460,7 +2460,6 @@ describe("IssueDetail", () => {
     expect(container.textContent).not.toContain("Trying again in");
     expect(container.textContent!.split("Waiting for the provider usage limit")).toHaveLength(2);
     await act(async () => buttons()[0]!.click());
-    await act(async () => { await queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail("PAP-1") }); });
     await waitForAssertion(() => expect(container.textContent).not.toContain("Waiting for the provider usage limit"));
     expect(container.textContent).toContain("CorpForge resumed 1 task that waited for this account.");
   });

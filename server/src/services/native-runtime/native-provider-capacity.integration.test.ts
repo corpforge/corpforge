@@ -25,6 +25,15 @@ import type {
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 
 const provider = vi.hoisted(() => ({ execute: vi.fn() }));
+const taskRetry = vi.hoisted(() => ({ busy: false }));
+vi.mock("../task-retry.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../task-retry.js")>();
+  const { conflict } = await import("../../errors.js");
+  return { ...actual, requestTaskRetry: async (input: Parameters<typeof actual.requestTaskRetry>[0]) => {
+    if (taskRetry.busy) throw conflict("Retry is busy.", { code: "task_retry_busy", retryable: true });
+    return actual.requestTaskRetry(input);
+  } };
+});
 vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../../vendor/corpforge-runner/index.js")
@@ -452,6 +461,29 @@ describe("native provider capacity failure persistence", () => {
       unregisterServerAdapter("corpforge_runner");
       await db.execute(sql.raw("drop function link_retry_run() cascade"));
       await db.delete(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.status, "queued")));
+    }
+  }, 60_000);
+
+  it("tries a confirmed resume again when the Retry was only busy", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    try {
+      const heartbeat = heartbeatService(db);
+      const check = () => heartbeat.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      taskRetry.busy = true;
+      expect(await check()).toMatchObject({ outcome: "usage_available", resumed: 0,
+        message: expect.stringContaining("CorpForge could not start 1 task because of an error.") });
+      taskRetry.busy = false;
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toBeUndefined();
+      expect(await check()).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+    } finally {
+      taskRetry.busy = false;
+      unregisterServerAdapter("corpforge_runner");
     }
   }, 60_000);
 

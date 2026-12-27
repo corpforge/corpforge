@@ -3204,11 +3204,17 @@ for each model:
 - **Could not check.** The probe timed out, the credentials or the command did
   not work, the test does not send a request that proves usage, or the test did
   not use the account and model that the work waits for. Nothing starts
-  for that model and the scheduled time does not change. The message gives the
-  reason.
+  for that model and the scheduled time does not change. The message gives a
+  known reason. An unexpected error goes to the server log only, because people
+  who can see different tasks can share one check.
+
+The check selects the environment with the same rules as a run, which include the
+local environment, the managed sandbox and a forced Kubernetes environment. When
+that environment is not available, CorpForge cannot identify the account.
 
 The account of a test comes from what the test used: the grant that the managed
-connection selected, or the secret versions that CorpForge resolved for it. A
+connection selected, or the environment and the secret versions that CorpForge
+resolved for it. The model comes from the same environment values. A
 default account that changed or a secret that rotated during the check thus never
 confirms the earlier account. The account that a run records comes in the same way
 from the secret versions that the run resolved.
@@ -3261,8 +3267,10 @@ also when the retry scheduler promoted it first. It does not count a run that a
 control cancelled or left scheduled. A Retry of a blocked native task that CorpForge
 accepted but that has no run yet is reported separately and is not counted as
 resumed. A monitor resumes only when it is still the quota monitor of the confirmed
-failure. The task page and a conversation show one notice with one button during
-the wait, and keep the result after the wait ends. When the person must retry a blocked
+failure. A Retry that was only busy is not a refusal: CorpForge tries it again. The
+task page and a conversation show one notice with one button during the wait, also
+when the task has an ordinary monitor. A person who cannot change the task sees the
+notice without the button. The page and the conversation keep the result after the wait ends. When the person must retry a blocked
 native task, the notice with its Retry also stays. Clicks for the
 same account share one check in a server process. Only a person who can change
 the task, or wake the agent, can start a check. Agents cannot start one.

@@ -8,7 +8,7 @@ import {
   type Db,
 } from "@corpforge/db";
 import { NATIVE_PROVIDER_USAGE_LIMIT_CAUSE, readProviderFailure } from "@corpforge/shared";
-import { HttpError } from "../../errors.js";
+import { HttpError, isRetryableHttpError } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { DELIVERY_QUEUES } from "../delivery-work-notifications.js";
@@ -231,7 +231,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
     return { requested: true, requestId: receipt.requestId };
   } catch (error) {
     // Authority or conversation checks refused it; the visible Retry remains.
-    if (!(error instanceof HttpError)) throw error;
+    if (!(error instanceof HttpError) || (input.usageConfirmed && isRetryableHttpError(error))) throw error;
     logger.info({ runId: run.id, status: error.status }, "provider limit reset left for an explicit Retry");
     return done("retry_refused", { status: error.status });
   }

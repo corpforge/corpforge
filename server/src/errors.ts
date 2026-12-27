@@ -9,6 +9,9 @@ export class HttpError extends Error {
   }
 }
 
+export const isRetryableHttpError = (error: unknown) => error instanceof HttpError
+  && (error.details as { retryable?: unknown } | null | undefined)?.retryable === true;
+
 export function badRequest(message: string, details?: unknown) {
   return new HttpError(400, message, details);
 }

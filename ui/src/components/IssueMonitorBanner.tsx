@@ -251,6 +251,7 @@ export function buildMonitorSurfaceCopy(
 }
 
 function monitorSurfaceCopy(issue: Issue, now: Date, pendingPullRequestReviews: number, hasActiveRun: boolean): MonitorSurfaceCopy | null {
+  if (issueProviderLimitWait(issue) === "scheduled_retry") return providerLimitCopy(issue.scheduledRetry?.scheduledRetryAt ?? null, now);
   if (issueProviderLimitWait(issue) === "hold") {
     const { resetAt, automatic } = readLimitHold(issue);
     return hasActiveRun ? null : providerLimitCopy(resetAt, now, automatic);
@@ -263,7 +264,9 @@ function useMonitorSurfaceCopy(issue: Issue, pendingPullRequestReviews: number, 
   // countdown cadence, then re-derive against the live clock so the surfaces
   // roll scheduled → due → overdue on their own.
   const nextCheckAt = useMemo(() => {
-    if (issueProviderLimitWait(issue) === "hold") return readLimitHold(issue).resetAt;
+    const limitWait = issueProviderLimitWait(issue);
+    if (limitWait === "scheduled_retry") return issue.scheduledRetry?.scheduledRetryAt ?? null;
+    if (limitWait === "hold") return readLimitHold(issue).resetAt;
     const derived = deriveMonitorState(issue);
     return derived.source === "monitor" && areAutomaticMonitorChecksPaused(issue) ? null : derived.nextCheckAt;
   }, [issue]);
@@ -357,25 +360,27 @@ export interface IssueMonitorSurfaceProps {
   workProducts?: IssueWorkProduct[] | null;
   checkError?: string | null;
   onCancelMonitor?: (() => Promise<unknown>) | null;
+  canCheckProviderLimit?: boolean;
 }
 
-function ProviderLimitBanner({ copy, issueId, onCancel, className }: {
+function ProviderLimitBanner({ copy, issue, canCheck, onCancel, className }: {
   copy: MonitorSurfaceCopy | null;
-  issueId: string;
+  issue: Issue;
+  canCheck: boolean;
   onCancel: (() => Promise<unknown>) | null;
   className?: string;
 }) {
-  const check = useProviderLimitCheck({ kind: "issue", issueId });
+  const check = useProviderLimitCheck({ kind: "issue", issueId: issue.id, identifier: issue.identifier });
   if (!copy) {
     return check.data || check.error
       ? <InlineBanner tone="info" icon={Clock} title="Usage limit check" className={cn("my-3", className)}><ProviderLimitCheckMessage check={check} /></InlineBanner>
       : null;
   }
   return (
-    <InlineBanner tone={copy.tone} icon={Clock} title={copy.bannerTitle} className={cn("relative my-3", onCancel && "pr-12", className)} actions={<ProviderLimitCheckButton check={check} />}>
+    <InlineBanner tone={copy.tone} icon={Clock} title={copy.bannerTitle} className={cn("relative my-3", onCancel && "pr-12", className)} actions={canCheck ? <ProviderLimitCheckButton check={check} /> : undefined}>
       {onCancel ? <CancelMonitorButton onCancel={onCancel} /> : null}
       <div className="flex flex-col gap-2">
-        <span>{copy.bannerMeta.join("  ·  ")}</span>
+        <span>{(canCheck ? copy.bannerMeta : copy.bannerMeta.slice(0, 1)).join("  ·  ")}</span>
         <ProviderLimitCheckMessage check={check} />
       </div>
     </InlineBanner>
@@ -388,9 +393,9 @@ function PersistentProviderLimitBanner(props: Parameters<typeof ProviderLimitBan
   return props.copy || shown ? <ProviderLimitBanner {...props} /> : null;
 }
 
-export function IssueProviderLimitBanner({ issue, hasActiveRun = false, className }: Pick<IssueMonitorSurfaceProps, "issue" | "hasActiveRun"> & { className?: string }) {
+export function IssueProviderLimitBanner({ issue, hasActiveRun = false, canCheckProviderLimit = true, className }: Pick<IssueMonitorSurfaceProps, "issue" | "hasActiveRun" | "canCheckProviderLimit"> & { className?: string }) {
   const copy = useMonitorSurfaceCopy(issue, 0, hasActiveRun);
-  return <PersistentProviderLimitBanner key={issue.id} copy={copy?.action === "provider-limit" ? copy : null} issueId={issue.id} onCancel={null} className={className} />;
+  return <PersistentProviderLimitBanner key={issue.id} copy={copy?.action === "provider-limit" ? copy : null} issue={issue} canCheck={canCheckProviderLimit} onCancel={null} className={className} />;
 }
 
 /**
@@ -399,13 +404,13 @@ export function IssueProviderLimitBanner({ issue, hasActiveRun = false, classNam
  * for the waiting state (PAP-14557 decision 1) — the two never render at once.
  */
 export function IssueMonitorBanner(props: IssueMonitorSurfaceProps) {
-  const { issue, hasActiveRun = false, workProducts, onCancelMonitor } = props;
+  const { issue, hasActiveRun = false, workProducts, onCancelMonitor, canCheckProviderLimit = true } = props;
   const reviews = getIssuePullRequests(workProducts).filter(pullRequestNeedsReview);
   const copy = useMonitorSurfaceCopy(issue, reviews.length, hasActiveRun);
   const limitCopy = copy?.action === "provider-limit" ? copy : null;
-  const canCancel = onCancelMonitor && deriveMonitorState(issue).source === "monitor";
+  const canCancel = onCancelMonitor && issueProviderLimitWait(issue) === "monitor";
   return <>
-    <PersistentProviderLimitBanner key={issue.id} copy={limitCopy} issueId={issue.id} onCancel={canCancel ? onCancelMonitor : null} />
+    <PersistentProviderLimitBanner key={issue.id} copy={limitCopy} issue={issue} canCheck={canCheckProviderLimit} onCancel={canCancel ? onCancelMonitor : null} />
     {limitCopy ? null : <MonitorBanner {...props} copy={copy} reviews={reviews} />}
   </>;
 }

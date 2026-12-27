@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { agentRuntimeState, agents, agentWakeupRequests, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@corpforge/db";
 import type { AdapterEnvironmentCheck, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
 import {
@@ -11,10 +11,11 @@ import {
 } from "@corpforge/shared";
 import { findActiveServerAdapter } from "../../adapters/index.js";
 import { parseObject } from "../../adapters/utils.js";
-import { HttpError } from "../../errors.js";
+import { HttpError, isRetryableHttpError } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import type { RunDispatch } from "../../modules/run-dispatch/index.js";
 import { PROVIDER_USAGE_CONFIRMED_STATE_KEY, readProviderUsageConfirmations, recordProviderUsageConfirmed } from "../agent-provider-rate-limits.js";
+import { readAiConnectionConfigurationFailure } from "../ai-connection-configuration-failure.js";
 import { agentHarnessTestService, assertHarnessTestPassed } from "../agent-harness-verification.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import {
@@ -73,6 +74,7 @@ const PROBE_FAILURES: Record<string, string> = {
   harness_probe_timed_out: "the provider did not answer in time",
   harness_probe_unexpected_output: "the provider's answer could not be confirmed",
   test_environment_unavailable: "the agent's environment is not available",
+  managed_sandbox_unavailable: "the agent's environment is not available",
   ai_connection_pool_selects_account: "the agent's connection pool selects an account for each task",
   provider_account_changed: "the agent's account or model changed during the check",
 };
@@ -102,7 +104,7 @@ function describeProbeError(error: unknown): string {
   const details = parseObject((error as { details?: unknown } | null)?.details);
   const known = PROBE_FAILURES[String((error as { code?: unknown } | null)?.code ?? details.code)];
   if (known) return known;
-  return error instanceof HttpError && error.status < 500 ? error.message.replace(/\.$/, "") : "the test request did not finish";
+  return readAiConnectionConfigurationFailure(error) ? "the agent's AI connection is not ready" : "the test request did not finish";
 }
 
 export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDependencies) {
@@ -208,18 +210,19 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     companyId, agentId: wait.agentId, identity: wait.provider.identity, now: new Date() }));
 
   async function probeUsage(target: ResolvedWait): Promise<UsageProbe> {
-    const { agent, environmentId, scopedEnv } = target.provider;
+    const { agent, scopedEnv } = target.provider;
     try {
       const prepared = await harness.prepare(agent, { responsibleUserId: target.responsibleUserId, actorId: "provider-limit-check",
-        environmentId, scopedEnv });
+        environmentId: target.provider.environmentId, scopedEnv });
+      const { environmentId, environment } = prepared;
       return await harness.run(agent, prepared, async (result, probed) => {
         const probe = classifyUsageProbe(result);
         if (probe.outcome === "failed") return probe;
         const account = probed.account ? managedProviderAccount(agent.companyId, probed.account.grantId)
           : prepared.binding ? null
-          : await resolveProviderAccount(db, { agent, environmentId, scopedEnv, responsibleUserId: target.responsibleUserId,
+          : await resolveProviderAccount(db, { agent, environmentId, environment, scopedEnv, responsibleUserId: target.responsibleUserId,
             usedSecrets: prepared.secretManifest });
-        const used = providerLimitIdentityKey(providerLimitIdentity(account?.key, await resolveProviderModel(db, { agent, environmentId, scopedEnv })));
+        const used = providerLimitIdentityKey(providerLimitIdentity(account?.key, await resolveProviderModel(db, { agent, environmentId, environment, scopedEnv })));
         return used && used === target.key ? probe : { outcome: "failed", reason: PROBE_FAILURES.provider_account_changed! };
       }, async (result, input) => {
         const remote = input.executionTarget?.kind === "remote" ? input.executionTarget : null;
@@ -264,11 +267,18 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       if (!wait.sourceRunId) return "stopped";
       const successors = and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.retryOfRunId, wait.sourceRunId));
       const earlier = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
-        .where(and(successors, ne(heartbeatRuns.status, "scheduled_retry")));
-      const triggered = await deps.triggerIssueMonitor(wait.id, { ...actor, now: new Date(), expectedQuotaSourceRunId: wait.sourceRunId });
-      if (triggered.outcome !== "triggered") return "stopped";
+        .where(and(successors, notInArray(heartbeatRuns.status, ["scheduled_retry", "queued", "running"])));
+      let refused: unknown;
+      const triggered = await deps.triggerIssueMonitor(wait.id, { ...actor, now: new Date(), expectedQuotaSourceRunId: wait.sourceRunId })
+        .catch((error: unknown) => {
+          if (!(error instanceof HttpError) || error.status !== 409) throw error;
+          refused = error;
+          return null;
+        });
+      if (triggered && triggered.outcome !== "triggered") return "stopped";
       const [successor] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(successors,
         earlier.length ? notInArray(heartbeatRuns.id, earlier.map(run => run.id)) : undefined)).orderBy(desc(heartbeatRuns.createdAt)).limit(1);
+      if (refused && !successor) throw refused;
       return settled(Boolean(successor && await startScheduledRetry(companyId, successor.id, actor)));
     }
     const requested = await requestProviderLimitResumeRetry(db, { companyId, actionId: wait.id, prepareChatRetry, usageConfirmed: true });
@@ -289,7 +299,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const result = await (async () => await stillLimited(companyId, wait) ? "stopped" : resumeWait(companyId, wait, actor, prepareChatRetry))()
         .catch((error: unknown) => {
           logger.warn({ err: error, waitKind: wait.kind, waitId: wait.id }, "provider limit wait could not resume");
-          return error instanceof HttpError && error.status < 500 ? "stopped" as const : "failed" as const;
+          return error instanceof HttpError && error.status < 500 && !isRetryableHttpError(error) ? "stopped" as const : "failed" as const;
         });
       counts[result] += 1;
     }
@@ -328,9 +338,8 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       }
       limited += waits.length;
       if (probe.outcome === "failed") {
-        const failure = first.agentId === target.agentId || Object.values(PROBE_FAILURES).includes(probe.reason) ? probe.reason : "the test request did not finish";
-        reason ||= failure;
-        notes.push(`${keeps(waits.length)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${failure}.`);
+        reason ||= probe.reason;
+        notes.push(`${keeps(waits.length)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${probe.reason}.`);
       } else notes.push(`${keeps(waits.length)} the provider still reports a usage limit for ${describeProviderModel(model)}.`);
     }
     if (failed) await db.transaction(tx => notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, "*"))

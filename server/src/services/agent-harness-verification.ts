@@ -105,9 +105,9 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
     let secretManifest: RuntimeSecretManifestEntry[] = agentConfig.manifest ?? [];
     let runner: Record<string, unknown> | null = providerApi ? { kind: "provider_api" } : { kind: "local", version: serverVersion };
     const environmentId = providerApi ? null : await tests.resolveAdapterTestEnvironmentId(agent.companyId, input.environmentId ?? agent.defaultEnvironmentId, agent.adapterType === "corpforge_runner" && config.provider === "acpx" && config.acpxAgent === "copilot");
+    const environment = environmentId ? await environments.getById(environmentId) : null;
     if (environmentId) {
       await tests.assertAdapterTestEnvironmentForCompany(agent.companyId, environmentId, agent.adapterType);
-      const environment = await environments.getById(environmentId);
       if (environment && environment.driver !== "local") {
         const image = environment.driver === "sandbox" ? await sandboxBinding(db, environment, agent.companyId).catch(() => null) : null;
         // Only an immutable image digest names the image a test ran in; a snapshot
@@ -135,7 +135,7 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
       config = { ...config, env: { ...parseObject(config.env), ...resolved.env } };
       secretManifest = [...secretManifest, ...(resolved.manifest ?? [])];
     }
-    return { binding, config, secretManifest, runner, environmentId, providerApi: Boolean(providerApi), responsibleUserId };
+    return { binding, config, secretManifest, runner, environmentId, environment, providerApi: Boolean(providerApi), responsibleUserId };
   }
 
   async function run<T>(agent: HarnessAgent, prepared: Awaited<ReturnType<typeof prepare>>, consume: (

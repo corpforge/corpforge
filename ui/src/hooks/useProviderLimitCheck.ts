@@ -4,7 +4,7 @@ import { issuesApi } from "../api/issues";
 import { queryKeys } from "../lib/queryKeys";
 
 export type ProviderLimitCheckTarget =
-  | { kind: "issue"; issueId: string }
+  | { kind: "issue"; issueId: string; identifier?: string | null }
   | { kind: "agent"; agentId: string; companyId: string };
 
 export function useProviderLimitCheck(target: ProviderLimitCheckTarget) {
@@ -18,6 +18,7 @@ export function useProviderLimitCheck(target: ProviderLimitCheckTarget) {
       if (target.kind === "issue") {
         for (const key of [queryKeys.issues.detail, queryKeys.issues.activity, queryKeys.issues.runs, queryKeys.issues.liveRuns, queryKeys.issues.activeRun]) {
           void queryClient.invalidateQueries({ queryKey: key(target.issueId) });
+          if (target.identifier) void queryClient.invalidateQueries({ queryKey: key(target.identifier) });
         }
         return;
       }

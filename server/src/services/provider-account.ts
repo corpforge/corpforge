@@ -6,7 +6,9 @@ import { findActiveServerAdapter } from "../adapters/index.js";
 import { parseObject } from "../adapters/utils.js";
 import { AI_AUTH_ENV_KEYS } from "./ai-connection-runtime.js";
 import { aiConnectionService } from "./ai-connections.js";
-import { parseIssueAssigneeAdapterOverrides, parseIssueExecutionWorkspaceSettings } from "./execution-workspace-policy.js";
+import { environmentService } from "./environments.js";
+import { isExecutionForcedToKubernetes } from "./execution-allowlist.js";
+import { ManagedSandboxUnavailableError, parseIssueAssigneeAdapterOverrides, parseIssueExecutionWorkspaceSettings, resolveExecutionWorkspaceEnvironmentId } from "./execution-workspace-policy.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { nativeTaskOverridesApply, resolveCorpforgeRunnerProviderProfile } from "./native-runtime/provider-profile.js";
 import { configuredProviderModel, DEFAULT_MODEL, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
@@ -43,7 +45,9 @@ function providerEnv(adapterType: string, env: unknown): Record<string, unknown>
     ...Object.fromEntries(Object.entries(parseObject(env)).filter(([key]) => modelKeys.includes(key))) };
 }
 
-const readEnvironment = async (db: Db, environmentId: string | null) => environmentId
+export type ProviderEnvironment = Pick<typeof environments.$inferSelect, "id" | "driver"> & { envVars: unknown };
+
+const readEnvironment = async (db: Db, environmentId: string | null): Promise<ProviderEnvironment | undefined> => environmentId
   ? (await db.select({ id: environments.id, driver: environments.driver, envVars: environments.envVars })
     .from(environments).where(eq(environments.id, environmentId)))[0] : undefined;
 
@@ -91,6 +95,7 @@ export async function resolveProviderAccount(db: Db, input: {
   agent: Agent;
   responsibleUserId: string | null;
   environmentId: string | null;
+  environment?: ProviderEnvironment | null;
   scopedEnv?: unknown[];
   usedSecrets?: readonly UsedSecret[];
 }): Promise<ProviderAccount | null> {
@@ -108,7 +113,7 @@ export async function resolveProviderAccount(db: Db, input: {
     const grantId = selected?.attribution.grantId;
     return grantId ? managedProviderAccount(agent.companyId, grantId) : null;
   }
-  const environment = await readEnvironment(db, input.environmentId);
+  const environment = input.environment === undefined ? await readEnvironment(db, input.environmentId) : input.environment;
   if (input.environmentId && !environment) return null;
   const credentialEnv = (env: unknown) => providerCredentialEnv(agent.adapterType, env);
   const accountEnv = (env: Record<string, unknown>) => findActiveServerAdapter(agent.adapterType)?.providerModel?.accountEnv?.(env) ?? env;
@@ -128,6 +133,7 @@ export async function resolveProviderAccount(db: Db, input: {
 export async function resolveProviderModel(db: Db, input: {
   agent: Agent;
   environmentId: string | null;
+  environment?: ProviderEnvironment | null;
   scopedEnv?: unknown[];
 }): Promise<string | null> {
   const { agent } = input;
@@ -135,7 +141,7 @@ export async function resolveProviderModel(db: Db, input: {
   const configured = configuredProviderModel(config);
   const providerModel = findActiveServerAdapter(agent.adapterType)?.providerModel;
   if (!configured || !providerModel) return configured;
-  const environment = await readEnvironment(db, input.environmentId);
+  const environment = input.environment === undefined ? await readEnvironment(db, input.environmentId) : input.environment;
   if (input.environmentId && !environment) return null;
   const managed = Boolean(parseObject(agent.runtimeConfig).aiConnection);
   const applies = ([key]: [string, unknown]) => !managed || !(AI_AUTH_ENV_KEYS as readonly string[]).includes(key);
@@ -154,6 +160,29 @@ export function taskProviderConfig(agent: Agent, merged: Record<string, unknown>
     return nativeTaskOverridesApply(resolveCorpforgeRunnerProviderProfile(base).backend, base) ? config : { ...config, model: base.model };
   } catch {
     return { ...config, model: base.model };
+  }
+}
+
+async function selectRunEnvironmentId(db: Db, agent: Agent, selected: {
+  lowTrustIssueEnvironmentId: string | null | undefined; projectEnvironmentId: string | null | undefined;
+}): Promise<{ available: boolean; environmentId: string | null }> {
+  if (agent.adapterType === "corpforge_runner" && parseObject(agent.adapterConfig).provider === "cursor_cloud") return { available: true, environmentId: null };
+  const environmentsSvc = environmentService(db), instanceSettings = instanceSettingsService(db);
+  const settings = await instanceSettings.get();
+  const managedSandboxOnly = (await instanceSettings.getExperimental()).enableManagedSandboxOnly === true;
+  if (isExecutionForcedToKubernetes({ executionMode: settings.general.executionMode, managedSandboxOnly })) {
+    const kubernetes = await environmentsSvc.findKubernetesEnvironment(agent.companyId);
+    return { available: kubernetes !== null, environmentId: kubernetes?.id ?? null };
+  }
+  try {
+    const { environmentId } = resolveExecutionWorkspaceEnvironmentId({ ...selected, managedSandboxOnly,
+      agentDefaultEnvironmentId: agent.defaultEnvironmentId, instanceDefaultEnvironmentId: settings.defaultEnvironmentId ?? null,
+      localDefaultEnvironmentId: (await environmentsSvc.ensureLocalEnvironment(agent.companyId)).id,
+      managedSandboxEnvironmentId: managedSandboxOnly ? (await environmentsSvc.findManagedSandboxEnvironment(agent.companyId))?.id ?? null : null });
+    return { available: true, environmentId };
+  } catch (error) {
+    if (error instanceof ManagedSandboxUnavailableError) return { available: false, environmentId: null };
+    throw error;
   }
 }
 
@@ -185,8 +214,11 @@ export async function resolveTaskProvider(db: Db, input: {
   const lowTrust = task && resolveCoreTrustPreset({ companyId, agent: { companyId, permissions: agent.permissions },
     project: task.project ? { companyId, executionWorkspacePolicy: task.project.policy } : null,
     issue: { companyId, executionPolicy: task.issue.executionPolicy } } as Parameters<typeof resolveCoreTrustPreset>[0]).kind === "low_trust_review";
-  const environmentId = (lowTrust ? parseIssueExecutionWorkspaceSettings(task.issue.executionWorkspaceSettings, { includeEnvironmentId: true })?.environmentId : null)
-    ?? task?.project?.environmentId ?? agent.defaultEnvironmentId ?? (await instanceSettingsService(db).get()).defaultEnvironmentId ?? null;
+  const { available, environmentId } = await selectRunEnvironmentId(db, agent, {
+    lowTrustIssueEnvironmentId: lowTrust ? parseIssueExecutionWorkspaceSettings(task.issue.executionWorkspaceSettings, { includeEnvironmentId: true })?.environmentId : null,
+    projectEnvironmentId: task?.project?.environmentId,
+  });
+  if (!available) return { agent, environmentId, scopedEnv, account: null, identity: null };
   const provider = { agent, environmentId, scopedEnv: scopedEnv.map(scope => scope.env) };
   const account = await resolveProviderAccount(db, { ...provider, responsibleUserId: input.responsibleUserId });
   return { agent, environmentId, scopedEnv, account, identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };

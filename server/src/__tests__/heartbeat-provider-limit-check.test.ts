@@ -5,13 +5,15 @@ import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
-import { agentRuntimeState, agents, agentWakeupRequests, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issues, projects } from "@corpforge/db";
+import { agentRuntimeState, agents, agentWakeupRequests, authUsers, companies, companyMemberships, createDb, environments, heartbeatRuns, issues, projects } from "@corpforge/db";
 import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME } from "@corpforge/shared";
+import { conflict } from "../errors.js";
 import { findActiveServerAdapter, registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { agentService } from "../services/agents.js";
 import { recordProviderUsageConfirmed } from "../services/agent-provider-rate-limits.js";
 import { aiConnectionService } from "../services/ai-connections.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
+import { environmentService } from "../services/environments.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { secretService } from "../services/secrets.js";
@@ -221,6 +223,50 @@ describePostgres("provider usage limit check", () => {
     await settle();
     await expectUntouched(f.waiting);
   }, 60_000);
+
+  it("does not repeat the text of an unexpected refusal", async () => {
+    const f = await waitingAgent(await seedCompany());
+    probe.before = async () => { throw conflict("Private detail of another task"); };
+    const result = await check(f);
+    expect(result).toMatchObject({ outcome: "check_failed", resumed: 0 });
+    expect(result.message).toContain("the test request did not finish");
+    expect(result.message).not.toContain("Private detail");
+    await expectUntouched(f.waiting);
+  }, 60_000);
+
+  describe("environment variables", () => {
+    const variables = (name: string, value: string) => ({ [name]: { type: "plain" as const, value } });
+
+    it("uses the variables of the local environment that work without a selected environment uses", async () => {
+      const local = await environmentService(db).ensureLocalEnvironment();
+      await db.update(environments).set({ envVars: variables("OPENAI_API_KEY", "local-environment-key") }).where(eq(environments.id, local.id));
+      try {
+        const f = await waitingAgent(await seedCompany());
+        expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+        expect(probe.keys).toEqual(["local-environment-key"]);
+        await settle();
+        expect(dispatched.has(f.waiting.id)).toBe(true);
+      } finally {
+        await db.update(environments).set({ envVars: {} }).where(eq(environments.id, local.id));
+      }
+    }, 60_000);
+
+    it("confirms the model that the request used when the environment changes during the request", async () => {
+      const local = await environmentService(db).ensureLocalEnvironment();
+      const setModel = (model: string) => db.update(environments).set({ envVars: variables("ANTHROPIC_MODEL", model) }).where(eq(environments.id, local.id));
+      await setModel("model-one");
+      try {
+        const f = await waitingAgent(await seedCompany(), {}, {}, "claude_local");
+        probe.checks = [{ code: "claude_hello_probe_passed", level: "info", message: "Passed" }];
+        probe.before = async () => { await setModel("model-two"); };
+        expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 0 });
+        expect(probe.models).toEqual(["model-one"]);
+        await expectUntouched(f.waiting);
+      } finally {
+        await db.update(environments).set({ envVars: {} }).where(eq(environments.id, local.id));
+      }
+    }, 60_000);
+  });
 
   it("waits again for a limit reported after the check", async () => {
     const f = await waitingAgent(await seedCompany());
@@ -492,6 +538,29 @@ describePostgres("provider usage limit check", () => {
       await db.execute(sql.raw(`drop function ${name}()`));
     }
   }
+
+  it("counts a quota monitor that the scheduler started before the check did", async () => {
+    const company = await seedCompany();
+    const f = await seedAgent(company);
+    const resetAt = new Date(Date.now() + 4 * HOUR);
+    const { providerLimitIdentity } = (await reachLimit(f, resetAt)).contextSnapshot!;
+    const sourceRunId = randomUUID();
+    await db.insert(heartbeatRuns).values({ id: sourceRunId, companyId: f.companyId, agentId: f.agentId, ...limitFailure(resetAt),
+      scopeKind: "issue", issueId: f.issueId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId, providerLimitIdentity } });
+    await db.update(issues).set({ status: "in_progress", monitorNextCheckAt: resetAt, executionPolicy: { mode: "normal", commentRequired: true, stages: [],
+      monitor: { nextCheckAt: resetAt.toISOString(), notes: null, scheduledBy: "assignee", kind: "external_service",
+        serviceName: PROVIDER_QUOTA_MONITOR_SERVICE_NAME, externalRef: sourceRunId, recoveryPolicy: "wake_owner" } } }).where(eq(issues.id, f.issueId));
+    probe.before = async () => {
+      await db.update(issues).set({ monitorWakeRequestedAt: new Date() }).where(eq(issues.id, f.issueId));
+      await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, status: "running", startedAt: new Date(),
+        invocationSource: "automation", triggerDetail: "system", retryOfRunId: sourceRunId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId } });
+    };
+    try {
+      expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+    } finally {
+      await db.update(heartbeatRuns).set({ status: "cancelled", finishedAt: new Date() }).where(eq(heartbeatRuns.retryOfRunId, sourceRunId));
+    }
+  }, 60_000);
 
   it("does not start a monitor that replaced the confirmed one", async () => {
     const company = await seedCompany();
