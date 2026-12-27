@@ -32,7 +32,7 @@ import {
   nativeRunFinalizations,
   projects,
 } from "@corpforge/db";
-import { ISSUE_DISPOSITION_REPAIR_RETRY_REASON, isUuidLike } from "@corpforge/shared";
+import { isUuidLike } from "@corpforge/shared";
 import { withOperationAccountingTransaction } from "../../../services/accounting-transaction.js";
 import { lockBudgetAdmissionControls } from "../../../services/budget-admission-controls.js";
 import type { ActivityPublication } from "../../../services/activity-log.js";
@@ -69,11 +69,9 @@ import { decideQueuedRunStaleness, decideScheduledRetryGate } from "../domain/po
 import type {
   QueuedRunFacts,
   ReviewParticipantFacts,
-  RetryReasonKind,
   ScheduledRetryFacts,
 } from "../domain/policy.js";
 import {
-  MAX_TURN_CONTINUATION_RETRY_REASON,
   PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   allowsIssueInteractionWake,
@@ -98,6 +96,7 @@ import type {
   PromoteScheduledRetryOutcome,
 } from "../application/types.js";
 import { RunDispatchApplicationError } from "../application/types.js";
+import { buildReviewParticipantFacts, classifyRetryReasonKind } from "./retry-facts.js";
 import { parkWorkspaceBusyRetryInTx } from "./workspace-busy-wait.js";
 
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
@@ -158,30 +157,6 @@ async function readNativeReviewParticipantFacts(db: Db, input: {
 
 function readNonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
-
-function classifyRetryReasonKind(retryReason: string | null): RetryReasonKind {
-  if (retryReason === MAX_TURN_CONTINUATION_RETRY_REASON) return "max_turn_continuation";
-  if (retryReason === ISSUE_DISPOSITION_REPAIR_RETRY_REASON) return "disposition_repair";
-  if ((retryReason === "ai_connection_busy" || retryReason === "ai_connection_pool_wait")) return "ai_connection_wait";
-  if (["native_safe_replacement", "native_provider_overloaded", "interrupted_preparation"].includes(retryReason ?? "")) return "native_safe_replacement";
-  return "other";
-}
-
-function buildReviewParticipantFacts(input: {
-  isInReview: boolean;
-  executionState: ReturnType<typeof parseIssueExecutionState>;
-}): ReviewParticipantFacts {
-  const currentParticipant = input.executionState?.currentParticipant ?? null;
-  return {
-    isInReview: input.isInReview,
-    hasParticipant: currentParticipant !== null,
-    participantIsAgent: currentParticipant?.type === "agent",
-    participantAgentId:
-      currentParticipant?.type === "agent" ? (currentParticipant.agentId ?? null) : null,
-    currentStageType: input.executionState?.currentStageType ?? null,
-    currentParticipant: currentParticipant as Record<string, unknown> | null,
-  };
 }
 
 function queuedEffect(run: HeartbeatRun): PostCommitEffect {

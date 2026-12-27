@@ -213,6 +213,14 @@ itself. The dependent is not reported as stopped while that review has a valid
 path. A monitor is a valid path only while it can fire: its time is in the future
 and the task has an agent assignee and no user assignee.
 
+The inbox uses a stricter rule than recovery, for the review and for its
+dependents. An agent reviewer, an agent-owned recovery action, or an open recovery
+task keeps the review out of the inbox only while something works on it: an active
+run, a queued wake, or a scheduled retry that can start. If nothing works on it,
+the inbox reports the review as stopped. A recovery action that a person or the
+board owns has its own inbox item, so the review does not show as stopped.
+Recovery still reads `reviewAttention`, which counts these paths as covered.
+
 For a native completion review addressed to an agent, the server saves the review
 card and a durable reviewer wake in the same transaction. The reviewer can act
 on the child task even when its own parent task waits for that child. The child
@@ -2053,8 +2061,12 @@ A blocker chain is covered only when its unresolved leaf is live or explicitly w
 A `blocked` issue is stalled when the unresolved blocker leaf has no active run, queued wake, typed participant, pending interaction or approval, user owner, external owner/action, or recovery action. In that case the parent should show the first stalled leaf instead of presenting the dependency as calmly covered.
 
 A task with an automatic retry (`scheduled_retry`) is live while that retry can
-start by itself: it has a time, its agent can be invoked, and the time is not more
-than five minutes in the past. After that margin the task is reported as stopped.
+start by itself: it has a time, the time is not more than five minutes in the past,
+and the retry gate would let it start. The inbox applies the same gate that runs
+when the retry is due. A retry does not count when, for example, the task has
+unresolved blockers, an active subtree pause, a different assignee or review
+participant, or a different execution run. The inbox then reports the task that
+is stopped. This rule applies to `in_review` tasks too.
 
 The blocker walk is bounded. If it does not reach the end of a chain and finds no
 stopped task, the result is unknown: `blockerAttention.state` is `none`, no

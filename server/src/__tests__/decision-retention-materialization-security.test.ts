@@ -149,6 +149,17 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     else await expect(archive).rejects.toMatchObject({ status: 404 });
   });
 
+  it.each([["nothing", true], ["a run", false]] as const)("accepts a review whose agent recovery has %s only when it is stopped", async (work, eligible) => {
+    const review = await issue({ status: "in_review", assigneeAgentId: agentId });
+    const [action] = await db.insert(issueRecoveryActions).values({ companyId, sourceIssueId: review.id, kind: "missing_disposition",
+      status: "active", ownerType: "agent", ownerAgentId: agentId, cause: "missing_disposition", fingerprint: randomUUID(), evidence: {}, nextAction: "Restore" }).returning();
+    if (work === "a run") await db.insert(heartbeatRuns).values({ companyId, agentId, status: "running", contextSnapshot: { recoveryActionId: action.id } });
+    expect(await visible("review", review.id)).toBe(eligible);
+    const archive = decisionRetentionService(db).archive(mutation("review", review.id));
+    if (eligible) expect((await archive).archivedAt).toBeInstanceOf(Date);
+    else await expect(archive).rejects.toMatchObject({ status: 404 });
+  });
+
   it("preserves historical productivity and terminal-leaf rows without inventing a new source", async () => {
     const row = await issue(); const service = decisionRetentionService(db);
     await service.syncItems(companyId, ["productivity_review", "blocker_attention"].map(sourceKind => ({ sourceKind: sourceKind as AttentionSourceKind, subject: { id: row.id }, activityAt: row.updatedAt.toISOString() })));

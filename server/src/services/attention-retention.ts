@@ -183,13 +183,13 @@ export function attentionRetentionService(db: Db) {
           eq(issueApprovals.companyId, companyId), eq(approvals.companyId, companyId),
           inArray(issueApprovals.issueId, ids), eq(approvals.status, "pending")));
       const approved = new Set(pendingApprovals.map(row => row.issueId));
-      const stalled = await issueService(database).listReviewAttention(companyId, rows);
+      const stopped = await issueService(database).listStoppedReviews(companyId, rows);
       for (const row of rows) {
         const state = parseIssueExecutionState(row.executionState);
         result.set(row.id, requiresReviewAttention({
           hasHumanParticipant: state?.status === "pending" && state.currentParticipant?.type === "user",
           hasUserAssignee: Boolean(row.assigneeUserId), hasPendingApproval: approved.has(row.id),
-          stalled: stalled.get(row.id)?.state === "stalled",
+          stalled: stopped.has(row.id),
         }));
       }
     }

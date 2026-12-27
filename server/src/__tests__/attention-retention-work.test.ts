@@ -1108,10 +1108,46 @@ const delay = DEFAULT_DECISION_ARCHIVE_DAYS * 86_400_000;
     const blocker = await insertIssue("todo", { assigneeAgentId: agentId });
     const root = await insertIssue("blocked", { assigneeAgentId: agentId });
     await db.insert(issueRelations).values({ companyId, issueId: blocker.id, relatedIssueId: root.id, type: "blocks" });
-    await db.insert(heartbeatRuns).values({ companyId, agentId, status: "scheduled_retry", scheduledRetryReason: "ai_connection_pool_wait",
-      scheduledRetryAt: new Date(Date.now() + minutes * 60_000), contextSnapshot: { issueId: blocker.id } });
+    const [retry] = await db.insert(heartbeatRuns).values({ companyId, agentId, status: "scheduled_retry", scheduledRetryReason: "ai_connection_pool_wait",
+      scheduledRetryAt: new Date(Date.now() + minutes * 60_000), contextSnapshot: { issueId: blocker.id } }).returning();
+    await db.update(issues).set({ executionRunId: retry.id }).where(eq(issues.id, blocker.id));
     const ids = expected.map(() => blocker.id);
     expect(await blockerSources()).toEqual({ feed: ids, retention: ids });
+  });
+
+  async function reviewSources() {
+    const feed = await attentionService(db).list(companyId, { all: true, allowUnscopedAll: true });
+    return {
+      feed: feed.items.filter(item => item.sourceKind === "review").map(item => item.subject.id),
+      retention: (await loadAll()).filter(entry => entry.sourceKind === "review").map(entry => entry.sourceId),
+    };
+  }
+  const futureRetry = (issueId: string) => ({ companyId, agentId, status: "scheduled_retry", scheduledRetryReason: "transient_failure",
+    scheduledRetryAt: new Date(Date.now() + 3 * 86_400_000), contextSnapshot: { issueId } });
+
+  it("agrees with the feed on the stopped task behind a retry that its blocker suppresses", async () => {
+    const root = await insertIssue("blocked", { assigneeAgentId: agentId });
+    const middle = await insertIssue("todo", { assigneeAgentId: agentId });
+    const stopped = await insertIssue("todo", { assigneeAgentId: agentId });
+    await db.insert(issueRelations).values([[middle.id, root.id], [stopped.id, middle.id]].map(([issueId, relatedIssueId]) =>
+      ({ companyId, issueId, relatedIssueId, type: "blocks" as const })));
+    await db.insert(heartbeatRuns).values(futureRetry(middle.id));
+    expect(await blockerSources()).toEqual({ feed: [stopped.id], retention: [stopped.id] });
+  });
+
+  it.each([["nothing", true], ["a run", false], ["a retry", false]] as const)("agrees with the feed on a review whose agent recovery has %s", async (work, stopped) => {
+    const review = await insertIssue("in_review", { assigneeAgentId: agentId });
+    const root = await insertIssue("blocked", { assigneeAgentId: agentId });
+    await db.insert(issueRelations).values({ companyId, issueId: review.id, relatedIssueId: root.id, type: "blocks" });
+    const [action] = await db.insert(issueRecoveryActions).values({ companyId, sourceIssueId: review.id, kind: "missing_disposition",
+      status: "active", ownerType: "agent", ownerAgentId: agentId, cause: "missing_disposition", fingerprint: randomUUID(), evidence: {}, nextAction: "Restore" }).returning();
+    if (work === "a run") await db.insert(heartbeatRuns).values({ companyId, agentId, status: "running", contextSnapshot: { recoveryActionId: action.id } });
+    if (work === "a retry") await db.insert(heartbeatRuns).values(futureRetry(review.id));
+    const expected = stopped ? [review.id] : [];
+    expect(await blockerSources()).toEqual({ feed: expected, retention: expected });
+    expect(await reviewSources()).toEqual({ feed: expected, retention: expected });
+    if (!stopped) return;
+    await start(); await archived("review", review.id); await archived("blocker_attention", review.id);
   });
 
   it("agrees with the feed that the waiting task is the source when its done blocker's files were not saved", async () => {

@@ -241,11 +241,11 @@ export function decisionRetentionService(
               eq(issueApprovals.issueId, source.id), eq(approvals.status, "pending"),
             )).limit(1);
           const state = parseIssueExecutionState(source.executionState);
-          const attention = await issueService(database).listReviewAttention(input.companyId, [source]);
+          const stopped = await issueService(database).listStoppedReviews(input.companyId, [source]);
           eligible = requiresReviewAttention({
             hasHumanParticipant: state?.status === "pending" && state.currentParticipant?.type === "user",
             hasUserAssignee: Boolean(source.assigneeUserId), hasPendingApproval: Boolean(pendingApproval),
-            stalled: attention.get(source.id)?.state === "stalled",
+            stalled: stopped.has(source.id),
           });
         } else if (visible && input.sourceKind === "blocker_attention" && source.status === "blocked") {
           const owner = source.unblockDescriptor?.owner;

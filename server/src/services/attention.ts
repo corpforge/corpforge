@@ -1660,8 +1660,8 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             eq(approvals.status, "pending"),
           ));
       const pendingApprovalByIssueId = new Map(pendingReviewApprovalRows.map((row) => [row.issueId, row.approvalId]));
-      const [reviewAttentionByIssueId, reviewIssueMap, reviewImageMap] = await Promise.all([
-        issueService(db).listReviewAttention(companyId, reviewRows),
+      const [stoppedReviews, reviewIssueMap, reviewImageMap] = await Promise.all([
+        issueService(db).listStoppedReviews(companyId, reviewRows),
         issueSummaryMap(db, companyId, reviewIssueIds, readCondition),
         loadImages(db, companyId, reviewIssueIds, readCondition),
       ]);
@@ -1671,10 +1671,11 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
         const currentParticipant = state?.status === "pending" ? state.currentParticipant : null;
         const hasHumanParticipant = currentParticipant?.type === "user";
         const pendingApprovalId = pendingApprovalByIssueId.get(review.id) ?? null;
-        const reviewAttention = reviewAttentionByIssueId.get(review.id);
-        const stalled = reviewAttention?.state === "stalled";
+        const stopped = stoppedReviews.get(review.id);
+        const stalled = stopped?.hasPath === false;
+        const unattended = stopped?.hasPath === true && !hasHumanParticipant && !review.assigneeUserId && !pendingApprovalId;
         if (!requiresReviewAttention({ hasHumanParticipant, hasUserAssignee: Boolean(review.assigneeUserId),
-          hasPendingApproval: Boolean(pendingApprovalId), stalled })) continue;
+          hasPendingApproval: Boolean(pendingApprovalId), stalled: Boolean(stopped) })) continue;
         const issue = reviewIssueMap.get(review.id);
         if (!issue) continue;
         const dedupKey = `review:${review.id}`;
@@ -1691,6 +1692,8 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
             : reviewSubject,
           whyNow: stalled
             ? "Issue is in review without a maintained reviewer, interaction, approval, monitor, run, wake, or recovery path."
+            : unattended
+            ? "Issue is in review with an agent reviewer or recovery, but no agent is working on it."
             : pendingApprovalId
             ? "Issue is in review with a linked pending approval."
             : hasHumanParticipant
@@ -1701,6 +1704,11 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
                 { id: "choose_review_path", label: "Choose review path", description: "Add a reviewer or waiting path, return the issue to work, or accept it." },
                 { id: "request_changes", label: "Request changes", description: "Return the issue to the assignee with changes requested." },
               )
+            : unattended
+            ? decisionVerbs(
+                { id: "reassign", label: "Reassign", description: "Assign the review to a live owner." },
+                { id: "nudge", label: "Nudge", description: "Wake or prompt the current owner." },
+              )
             : decisionVerbs(
                 { id: "approve", label: "Approve", description: "Approve the review and advance the issue." },
                 { id: "request_changes", label: "Request changes", description: "Return the issue to the assignee with changes requested." },
@@ -1708,10 +1716,12 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
           inlineResolvable: stalled,
           entryRule: stalled
             ? "issues.status = 'in_review' and reviewAttention.state = 'stalled'."
+            : unattended
+            ? "issues.status = 'in_review' and its agent reviewer or recovery has no run, wake, or retry."
             : "issues.status = 'in_review' and human reviewer, user assignee, or linked pending approval exists.",
           exitRule: "Issue leaves in_review or the human review path resolves.",
           dedupKey,
-          severity: stalled ? "high" : "medium",
+          severity: stalled || unattended ? "high" : "medium",
           activityAt: toIso(review.updatedAt),
           createdAt: toIso(review.createdAt),
           updatedAt: toIso(review.updatedAt),

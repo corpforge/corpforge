@@ -261,6 +261,8 @@ import {
   type IssueGraphLivenessInput,
   type IssueLivenessFinding,
 } from "./recovery/issue-graph-liveness.js";
+import { listStartableScheduledRetries } from "../modules/run-dispatch/index.js";
+import { HUMAN_RECOVERY_OWNER_TYPES } from "./attention-source-eligibility.js";
 import { visibleIssueCondition } from "./issue-visibility.js";
 import { finalizeStatusCardsForStalledGeneration } from "./status-card-finalization.js";
 import { finalizeSummarySlotsForTerminalIssue } from "./summary-slot-finalization.js";
@@ -3551,7 +3553,6 @@ const BLOCKER_ATTENTION_OPEN_RECOVERY_TERMINAL_STATUSES = ["done", "cancelled"];
 export const BLOCKER_ATTENTION_MAX_DEPTH = 64;
 export const BLOCKER_ATTENTION_MAX_NODES = 2000;
 const BLOCKER_ATTENTION_MAX_BATCHES = 20;
-const BLOCKER_ATTENTION_RETRY_GRACE_MS = 5 * 60_000;
 const BLOCKER_ATTENTION_INVOKABLE_AGENT_STATUSES = new Set([
   "active",
   "idle",
@@ -3559,14 +3560,65 @@ const BLOCKER_ATTENTION_INVOKABLE_AGENT_STATUSES = new Set([
   "error",
 ]);
 
-function pendingAutomaticRetryCondition(now: number) {
-  return and(
-    eq(heartbeatRuns.status, "scheduled_retry"),
-    gt(heartbeatRuns.scheduledRetryAt, new Date(now - BLOCKER_ATTENTION_RETRY_GRACE_MS)),
-    sql`jsonb_typeof(${heartbeatRuns.resultJson}->'startupCancellation') is distinct from 'object'`,
-    sql`exists (select 1 from ${agents} where ${agents.id} = ${heartbeatRuns.agentId}
-      and ${inArray(agents.status, [...BLOCKER_ATTENTION_INVOKABLE_AGENT_STATUSES])})`,
-  );
+function listStartableRetries(
+  dbOrTx: any,
+  companyId: string,
+  targets: { issueIds?: string[]; recoveryActionIds?: string[] },
+) {
+  return listStartableScheduledRetries(dbOrTx, {
+    ...targets,
+    companyId,
+    now: new Date(),
+    readDependencyReadiness: (issueIds) => listIssueDependencyReadinessMap(dbOrTx, companyId, issueIds),
+  });
+}
+
+async function listWorkedRecoveryActionIds(dbOrTx: any, companyId: string, recoveryActionIds: string[]) {
+  const worked = new Set<string>();
+  const runActionId = sql<string>`${heartbeatRuns.contextSnapshot} ->> 'recoveryActionId'`;
+  const wakeActionId = sql<string>`${agentWakeupRequests.payload} ->> 'recoveryActionId'`;
+  for (const chunk of chunkList(recoveryActionIds, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+    const [runRows, wakeRows, retries] = await Promise.all([
+      dbOrTx.select({ recoveryActionId: runActionId }).from(heartbeatRuns).where(and(
+        eq(heartbeatRuns.companyId, companyId),
+        inArray(heartbeatRuns.status, BLOCKER_ATTENTION_ACTIVE_RUN_STATUSES),
+        inArray(runActionId, chunk),
+      )),
+      dbOrTx.select({ recoveryActionId: wakeActionId }).from(agentWakeupRequests).where(and(
+        eq(agentWakeupRequests.companyId, companyId),
+        inArray(agentWakeupRequests.status, BLOCKER_ATTENTION_ACTIVE_WAKE_STATUSES),
+        inArray(wakeActionId, chunk),
+      )),
+      listStartableRetries(dbOrTx, companyId, { recoveryActionIds: chunk }),
+    ]);
+    for (const row of [...runRows, ...wakeRows, ...retries]) {
+      if (row.recoveryActionId) worked.add(row.recoveryActionId);
+    }
+  }
+  return worked;
+}
+
+async function listWorkedIssueIds(dbOrTx: any, companyId: string, issueIds: string[]) {
+  const worked = new Set<string>();
+  const runIssueId = sql<string>`coalesce(${heartbeatRuns.contextSnapshot} ->> 'issueId', ${heartbeatRuns.contextSnapshot} ->> 'taskId')`;
+  const wakeIssueId = sql<string>`${agentWakeupRequests.payload} ->> 'issueId'`;
+  for (const chunk of chunkList(issueIds, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+    const [runRows, wakeRows, retries] = await Promise.all([
+      dbOrTx.select({ issueId: runIssueId }).from(heartbeatRuns).where(and(
+        eq(heartbeatRuns.companyId, companyId),
+        inArray(heartbeatRuns.status, BLOCKER_ATTENTION_ACTIVE_RUN_STATUSES),
+        inArray(runIssueId, chunk),
+      )),
+      dbOrTx.select({ issueId: wakeIssueId }).from(agentWakeupRequests).where(and(
+        eq(agentWakeupRequests.companyId, companyId),
+        inArray(agentWakeupRequests.status, BLOCKER_ATTENTION_ACTIVE_WAKE_STATUSES),
+        inArray(wakeIssueId, chunk),
+      )),
+      listStartableRetries(dbOrTx, companyId, { issueIds: chunk }),
+    ]);
+    for (const row of [...runRows, ...wakeRows, ...retries]) worked.add(row.issueId);
+  }
+  return worked;
 }
 
 type IssueBlockerAttentionNode = {
@@ -4245,18 +4297,8 @@ async function readIssueBlockerAttentionBatch(
     }
   }
 
-  const now = Date.now();
-  const retryIssueId = sql<string>`coalesce(${heartbeatRuns.contextSnapshot} ->> 'issueId', ${heartbeatRuns.contextSnapshot} ->> 'taskId')`;
   for (const chunk of chunkList(nodeIds, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
-    const retryRows: Array<{ id: string; issueId: string; agentId: string }> = await dbOrTx
-      .select({ id: heartbeatRuns.id, issueId: retryIssueId, agentId: heartbeatRuns.agentId })
-      .from(heartbeatRuns)
-      .where(and(eq(heartbeatRuns.companyId, companyId), pendingAutomaticRetryCondition(now), inArray(retryIssueId, chunk)));
-    for (const row of retryRows) {
-      const node = evidenceNodes.get(row.issueId);
-      if (!node || node.status === "done" || node.status === "cancelled") continue;
-      if (node.executionRunId === row.id || node.assigneeAgentId === row.agentId) activeIssueIds.add(node.id);
-    }
+    for (const retry of await listStartableRetries(dbOrTx, companyId, { issueIds: chunk })) activeIssueIds.add(retry.issueId);
 
     const wakeRowsPromise: Promise<IssueBlockerAttentionActivePathRow[]> =
       dbOrTx
@@ -4290,6 +4332,8 @@ async function readIssueBlockerAttentionBatch(
     .filter((node) => node.status !== "done")
     .map((node) => node.id);
   const explicitWaitingIssueIds = new Set<string>();
+  const openRecoveryTaskIds = new Set<string>();
+  const recoveryTaskSourceIssueIds = new Set<string>();
   if (explicitWaitCandidateIds.length > 0) {
     for (const chunk of chunkList(
       explicitWaitCandidateIds,
@@ -4349,9 +4393,9 @@ async function readIssueBlockerAttentionBatch(
     for (const row of recoveryRows) {
       const parsed = parseIssueGraphLivenessIncidentKey(row.originId);
       if (!parsed || parsed.companyId !== companyId) continue;
-      explicitWaitingIssueIds.add(row.id);
-      explicitWaitingIssueIds.add(parsed.issueId);
-      explicitWaitingIssueIds.add(parsed.leafIssueId);
+      openRecoveryTaskIds.add(row.id);
+      recoveryTaskSourceIssueIds.add(parsed.issueId);
+      recoveryTaskSourceIssueIds.add(parsed.leafIssueId);
     }
 
     const recoveryActionRows: Array<{
@@ -4381,59 +4425,7 @@ async function readIssueBlockerAttentionBatch(
           ),
         ));
     }
-    const recoveryActionIds = recoveryActionRows.map((row) => row.id);
-    const liveRecoveryActionIds = new Set<string>();
-    for (const chunk of chunkList(
-      recoveryActionIds,
-      ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE,
-    )) {
-      const [runRows, wakeRows] = await Promise.all([
-        dbOrTx
-          .select({
-            recoveryActionId: sql<
-              string | null
-            >`${heartbeatRuns.contextSnapshot} ->> 'recoveryActionId'`,
-          })
-          .from(heartbeatRuns)
-          .where(
-            and(
-              eq(heartbeatRuns.companyId, companyId),
-              or(
-                inArray(heartbeatRuns.status, BLOCKER_ATTENTION_ACTIVE_RUN_STATUSES),
-                pendingAutomaticRetryCondition(now),
-              ),
-              inArray(
-                sql<string>`${heartbeatRuns.contextSnapshot} ->> 'recoveryActionId'`,
-                chunk,
-              ),
-            ),
-          ),
-        dbOrTx
-          .select({
-            recoveryActionId: sql<
-              string | null
-            >`${agentWakeupRequests.payload} ->> 'recoveryActionId'`,
-          })
-          .from(agentWakeupRequests)
-          .where(
-            and(
-              eq(agentWakeupRequests.companyId, companyId),
-              inArray(
-                agentWakeupRequests.status,
-                BLOCKER_ATTENTION_ACTIVE_WAKE_STATUSES,
-              ),
-              inArray(
-                sql<string>`${agentWakeupRequests.payload} ->> 'recoveryActionId'`,
-                chunk,
-              ),
-            ),
-          ),
-      ]);
-      for (const row of [...runRows, ...wakeRows]) {
-        if (row.recoveryActionId)
-          liveRecoveryActionIds.add(row.recoveryActionId);
-      }
-    }
+    const liveRecoveryActionIds = await listWorkedRecoveryActionIds(dbOrTx, companyId, recoveryActionRows.map((row) => row.id));
     for (const row of recoveryActionRows) {
       const healthy =
         (row.status === "escalated" && row.ownerType === "board") ||
@@ -4456,11 +4448,16 @@ async function readIssueBlockerAttentionBatch(
     [...evidenceNodes.values()].filter((node) => node.status === "in_review"),
     ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE,
   )) {
-    const reviews = await listIssueReviewAttentionMap(dbOrTx, companyId, chunk, readExternalReviewWaits);
+    const reviews = await listIssueReviewProgressMap(dbOrTx, companyId, chunk, readExternalReviewWaits);
     for (const [id, review] of reviews) {
-      if (review.state === "covered") coveredReviewIssueIds.add(id);
+      if (review.advances) coveredReviewIssueIds.add(id);
     }
   }
+
+  const waitsOnPath = (node: IssueBlockerAttentionNode) => explicitWaitingIssueIds.has(node.id) ||
+    (node.status !== "in_review" && recoveryTaskSourceIssueIds.has(node.id));
+  const waitsExplicitly = (node: IssueBlockerAttentionNode) => waitsOnPath(node) ||
+    (node.status !== "in_review" && openRecoveryTaskIds.has(node.id));
 
   type PathClassification = {
     covered: boolean;
@@ -4551,7 +4548,7 @@ async function readIssueBlockerAttentionBatch(
         sampleStalledBlockerIdentifier: null,
       };
     }
-    if (explicitWaitingIssueIds.has(node.id)) {
+    if (waitsExplicitly(node)) {
       return {
         covered: true,
         stalled: false,
@@ -4672,7 +4669,7 @@ async function readIssueBlockerAttentionBatch(
 
   const nodeHasLiveWork = (node: IssueBlockerAttentionNode) =>
     node.status === "in_progress" || activeIssueIds.has(node.id) ||
-    explicitWaitingIssueIds.has(node.id) || coveredReviewIssueIds.has(node.id) ||
+    waitsOnPath(node) || coveredReviewIssueIds.has(node.id) ||
     (node.status === "done" ? savingBlockerIssueIds.has(node.id) : Boolean(node.assigneeUserId));
   const observedChildHasLiveWork = (parentId: string) =>
     [...observedChildrenByParent.get(parentId) ?? []].some(id => {
@@ -5265,6 +5262,93 @@ async function listIssueReviewAttentionMap(
   }
 
   return result;
+}
+
+async function listIssueReviewProgressMap(
+  dbOrTx: any,
+  companyId: string,
+  issueRows: IssueReviewAttentionInput[],
+  readExternalReviewWaits?: ExternalReviewWaitReader,
+): Promise<Map<string, { attention: IssueReviewAttention; advances: boolean }>> {
+  const attentionById = await listIssueReviewAttentionMap(dbOrTx, companyId, issueRows, readExternalReviewWaits);
+  const advancing = new Set<string>();
+  const unsettled: string[] = [];
+  const participantReviewIds: string[] = [];
+  for (const [id, attention] of attentionById) {
+    if (attention.state === "none") continue;
+    if (attention.paths.some((path) => path.kind !== "execution_participant" && path.kind !== "recovery")) {
+      advancing.add(id);
+      continue;
+    }
+    unsettled.push(id);
+    if (attention.paths.some((path) => path.kind === "execution_participant")) participantReviewIds.push(id);
+  }
+
+  if (unsettled.length > 0) {
+    const unsettledIds = new Set(unsettled);
+    const actionRows: Array<{ id: string; issueId: string; ownerType: string; ownerUserId: string | null }> = [];
+    for (const chunk of chunkList(unsettled, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+      for (const retry of await listStartableRetries(dbOrTx, companyId, { issueIds: chunk })) advancing.add(retry.issueId);
+      actionRows.push(...await dbOrTx
+        .select({
+          id: issueRecoveryActions.id,
+          issueId: issueRecoveryActions.sourceIssueId,
+          ownerType: issueRecoveryActions.ownerType,
+          ownerUserId: issueRecoveryActions.ownerUserId,
+        })
+        .from(issueRecoveryActions)
+        .where(and(
+          eq(issueRecoveryActions.companyId, companyId),
+          inArray(issueRecoveryActions.status, ["active", "escalated"]),
+          inArray(issueRecoveryActions.sourceIssueId, chunk),
+        )));
+    }
+    for (const chunk of chunkList(participantReviewIds, ISSUE_LIST_RELATED_QUERY_CHUNK_SIZE)) {
+      const userReviews: Array<{ id: string }> = await dbOrTx
+        .select({ id: issues.id })
+        .from(issues)
+        .where(and(
+          eq(issues.companyId, companyId),
+          inArray(issues.id, chunk),
+          sql`${issues.executionState} -> 'currentParticipant' ->> 'type' = 'user'`,
+        ));
+      for (const row of userReviews) advancing.add(row.id);
+    }
+
+    const workedActionIds = await listWorkedRecoveryActionIds(dbOrTx, companyId, actionRows.map((row) => row.id));
+    for (const row of actionRows) {
+      const ownedByPerson = Boolean(row.ownerUserId) || (HUMAN_RECOVERY_OWNER_TYPES as readonly string[]).includes(row.ownerType);
+      if (ownedByPerson || workedActionIds.has(row.id)) advancing.add(row.issueId);
+    }
+
+    const recoveryTasks: Array<{ id: string; originKind: string; originId: string | null; assigneeUserId: string | null }> =
+      await dbOrTx
+        .select({ id: issues.id, originKind: issues.originKind, originId: issues.originId, assigneeUserId: issues.assigneeUserId })
+        .from(issues)
+        .where(and(
+          eq(issues.companyId, companyId),
+          inArray(issues.originKind, [RECOVERY_ORIGIN_KINDS.strandedIssueRecovery, RECOVERY_ORIGIN_KINDS.issueGraphLivenessEscalation]),
+          visibleIssueCondition(),
+          notInArray(issues.status, BLOCKER_ATTENTION_OPEN_RECOVERY_TERMINAL_STATUSES),
+        ));
+    const reviewIdsByTask = new Map<string, string[]>();
+    for (const task of recoveryTasks) {
+      const incident = task.originKind === RECOVERY_ORIGIN_KINDS.issueGraphLivenessEscalation
+        ? parseIssueGraphLivenessIncidentKey(task.originId) : null;
+      const sources = incident
+        ? incident.companyId === companyId ? [incident.issueId, incident.leafIssueId] : []
+        : [task.originId];
+      const reviewIds = sources.filter((id): id is string => id !== null && unsettledIds.has(id));
+      if (reviewIds.length === 0) continue;
+      if (task.assigneeUserId) for (const id of reviewIds) advancing.add(id);
+      else reviewIdsByTask.set(task.id, reviewIds);
+    }
+    for (const taskId of await listWorkedIssueIds(dbOrTx, companyId, [...reviewIdsByTask.keys()])) {
+      for (const id of reviewIdsByTask.get(taskId) ?? []) advancing.add(id);
+    }
+  }
+
+  return new Map([...attentionById].map(([id, attention]) => [id, { attention, advances: advancing.has(id) }]));
 }
 
 const issueListSelect = {
@@ -9809,6 +9893,17 @@ export function issueService(db: Db) {
       dbOrTx: any = db,
     ) => {
       return listIssueReviewAttentionMap(dbOrTx, companyId, issueRows);
+    },
+
+    listStoppedReviews: async (
+      companyId: string,
+      issueRows: IssueReviewAttentionInput[],
+      dbOrTx: any = db,
+    ): Promise<Map<string, { hasPath: boolean }>> => {
+      const reviews = await listIssueReviewProgressMap(dbOrTx, companyId, issueRows);
+      return new Map([...reviews]
+        .filter(([, review]) => review.attention.state !== "none" && !review.advances)
+        .map(([id, review]) => [id, { hasPath: review.attention.state === "covered" }]));
     },
 
     listWakeableBlockedDependents: async (blockerIssueId: string) => {
