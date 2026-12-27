@@ -110,6 +110,18 @@ describePostgres("provider account identity", () => {
     expect(await company.account({ adapterType: "corpforge_runner", adapterConfig: { provider: "openai_dot" } })).toBeNull();
   });
 
+  it("ignores only the model in the Codex configuration variable", async () => {
+    const { account } = await seedCompany();
+    const key = async (config?: Record<string, unknown>, plain = false) => {
+      const value = JSON.stringify(config);
+      return (await account({ adapterConfig: { env: { OPENAI_API_KEY: "key", ...(config ? { CODEX_CONFIG: plain ? { type: "plain", value } : value } : {}) } } }))!.key;
+    };
+    expect(await key({ model: "model-one" })).toBe(await key({ model: "model-two" }));
+    expect(await key({ model: "model-one" })).toBe(await key());
+    expect(await key({ model: "model-one", model_provider: "azure" }, true)).toBe(await key({ model: "model-two", model_provider: "azure" }, true));
+    expect(await key({ model: "model-one", model_provider: "azure" })).not.toBe(await key({ model: "model-one" }));
+  });
+
   it("separates sessions by harness, credential and company", async () => {
     const [company, other] = [await seedCompany(), await seedCompany()];
     const session = (await company.account())!.key;

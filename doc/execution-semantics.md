@@ -3175,7 +3175,11 @@ saved-work recovery and action reconciliation), so it never starts work a
 user's Retry could not. The request is idempotent per run, and at most three
 automatic Retries follow one another without a successful run between them.
 A hold whose reset is more than eight days out (for example a monthly limit)
-still names its reset but leaves the Retry to the user. A hold whose reset is
+still names its reset but leaves the Retry to the user. The hold records in
+`providerLimitAutomatic` whether CorpForge will request the Retry. The task page
+says that work starts at the reset only when that value is true and CorpForge did
+not give up the Retry. In the other cases it says when the limit resets and asks
+the person to retry the task. A hold whose reset is
 unknown, more than a day in the past, or that has no accountable user keeps its
 visible Retry, and its message says why. A connected chat conversation's Retry
 is prepared through the chat service, as a user's is. The
@@ -3198,9 +3202,16 @@ for each model:
 - **Still limited.** The test reported `usageLimited`. Nothing starts for that
   model and the scheduled time does not change.
 - **Could not check.** The probe timed out, the credentials or the command did
-  not work, or the test does not send a request that proves usage. Nothing starts
+  not work, the test does not send a request that proves usage, or the test did
+  not use the account and model that the work waits for. Nothing starts
   for that model and the scheduled time does not change. The message gives the
   reason.
+
+The account of a test comes from what the test used: the grant that the managed
+connection selected, or the secret versions that CorpForge resolved for it. A
+default account that changed or a secret that rotated during the check thus never
+confirms the earlier account. The account that a run records comes in the same way
+from the secret versions that the run resolved.
 
 When the models have different results, the message says what resumed, what keeps
 waiting, and why.
@@ -3218,7 +3229,9 @@ the account that `resolveProviderAccount`
 rule for "same account". It compares the selected grant of a managed connection.
 For a local session it compares the harness, the environment and the credential
 configuration, which includes the version of each secret and the credentials that
-the project or the routine sets. API responses and adapters do not receive the
+the project or the routine sets. A credential variable can also carry the model, as
+`CODEX_CONFIG` does. The adapter's `providerModel.accountEnv` removes only the model
+from it, so the model does not change the account. API responses and adapters do not receive the
 fingerprint.
 
 A limit failure stops holding work when one of these is true:
@@ -3245,15 +3258,22 @@ checkout still apply. It does not resume an activity-hours wait. A task that is
 done or cancelled does not count as waiting and does not cause a request. The
 message counts a task as resumed when its run is queued, running or finished,
 also when the retry scheduler promoted it first. It does not count a run that a
-control cancelled or left scheduled. The task page shows one notice with one
-button during the wait, and keeps the result after the wait ends. Clicks for the
+control cancelled or left scheduled. A Retry of a blocked native task that CorpForge
+accepted but that has no run yet is reported separately and is not counted as
+resumed. A monitor resumes only when it is still the quota monitor of the confirmed
+failure. The task page and a conversation show one notice with one button during
+the wait, and keep the result after the wait ends. When the person must retry a blocked
+native task, the notice with its Retry also stays. Clicks for the
 same account share one check in a server process. Only a person who can change
 the task, or wake the agent, can start a check. Agents cannot start one.
 
 The confirmation is saved before the first wait resumes. If CorpForge stops
-before the last wait resumes, startup recovery finds the waits whose limit is
-older than the confirmation of their account and model. It resumes them through
-the same paths and controls, without another request to the provider. A wait that
+before the last wait resumes, or the database fails, recovery finds the waits whose
+limit is older than the confirmation of their account and model. It resumes them
+through the same paths and controls, without another request to the provider.
+Recovery runs at startup and when a task drain ends. After an error it tries again
+with an increasing delay. It has no other timer. In a worktree instance it does not
+resume a wait whose limit is older than the time at which runs were allowed. A wait that
 already started is not in the list, so it does not start again.
 
 An ingress endpoint failure can use that same bounded retry only when the

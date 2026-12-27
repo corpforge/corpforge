@@ -256,7 +256,7 @@ export async function prepareHeartbeatExecutionConfiguration(db: Db, input: Hear
       environmentId: selectedEnvironmentId, scopedEnv: [taskProjectContext?.env, routineEnvContext.env] };
     const account = managedAiRuntime?.attribution.grantId
       ? managedProviderAccount(agent.companyId, managedAiRuntime.attribution.grantId)
-      : await resolveProviderAccount(db, { ...provider, responsibleUserId });
+      : await resolveProviderAccount(db, { ...provider, responsibleUserId, usedSecrets: secretManifest });
     const identity = providerLimitIdentity(account?.key, await resolveProviderModel(db, provider));
     if (identity) context[PROVIDER_LIMIT_IDENTITY_KEY] = identity;
     else delete context[PROVIDER_LIMIT_IDENTITY_KEY];

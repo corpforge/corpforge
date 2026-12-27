@@ -48,6 +48,7 @@ import {
   testClaudeAcpEnvironment,
 } from "./acp.js";
 import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "./auth-check.js";
+import { DEFAULT_CLAUDE_LOCAL_MODEL } from "../index.js";
 
 const sandboxTarget: AdapterExecutionTarget = {
   kind: "remote",
@@ -279,6 +280,29 @@ describe("probeClaudeAcpSandboxLogin", () => {
     };
     const checks = await probeClaudeAcpSandboxLogin({ config: { engine: "acp" }, target: sandboxTarget });
     expect(checks).toEqual([expect.objectContaining({ code: "claude_hello_probe_usage_limited", level: "warn", usageLimited: true })]);
+  });
+
+  describe("model of the request", () => {
+    const requestedModel = async (config: Record<string, unknown>, target: AdapterExecutionTarget | null = sandboxTarget) => {
+      probeResult.value = { exitCode: 0, stdout: helloStdout, stderr: "", timedOut: false };
+      await probeClaudeAcpSandboxLogin({ config: { engine: "acp", ...config }, target });
+      const args = (runAdapterExecutionTargetProcess.mock.calls.at(-1) as unknown[])[3] as string[];
+      return args.includes("--model") ? args[args.indexOf("--model") + 1] : null;
+    };
+
+    beforeEach(() => { vi.stubEnv("ANTHROPIC_MODEL", "host-model"); });
+    afterEach(() => { vi.unstubAllEnvs(); });
+
+    it.each([
+      ["the configured model", { model: "claude-sonnet-5", env: { ANTHROPIC_MODEL: "variable-model" } }, "claude-sonnet-5"],
+      ["the model variable", { env: { ANTHROPIC_MODEL: "variable-model" } }, "variable-model"],
+      ["the default model", {}, DEFAULT_CLAUDE_LOCAL_MODEL],
+      ["no Anthropic model on Bedrock", { model: "claude-sonnet-5", env: { CLAUDE_CODE_USE_BEDROCK: "1" } }, null],
+      ["the Bedrock model on Bedrock", { model: "us.anthropic.claude-sonnet-5", env: { CLAUDE_CODE_USE_BEDROCK: "1" } }, "us.anthropic.claude-sonnet-5"],
+      ["the provider default on Vertex", { env: { CLAUDE_CODE_USE_VERTEX: "1" } }, null],
+    ])("uses %s", async (_name, config, expected) => {
+      expect(await requestedModel(config)).toBe(expected);
+    });
   });
 
   it("does not record success for an empty probe result", async () => {
@@ -526,6 +550,19 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
     // The trusted proxy reaches the child; the caller proxy never does.
     expect(spawnedEnv.HTTPS_PROXY).toBe("http://trusted-proxy:8443");
     expect(JSON.stringify(spawnedEnv)).not.toContain("caller-proxy");
+  });
+
+  it.each([
+    ["the host's model variable", {}, "host-model"],
+    ["the agent's model before the host's variable", { model: "claude-sonnet-5" }, "claude-sonnet-5"],
+  ])("requests %s on a local target", async (_name, config, expected) => {
+    vi.stubEnv("ANTHROPIC_MODEL", "host-model");
+    try {
+      probeResult.value = { exitCode: 0, stdout: helloStdout, stderr: "", timedOut: false };
+      await probeClaudeAcpSandboxLogin({ config: { engine: "acp", ...config }, target: null });
+      const args = (runAdapterExecutionTargetProcess.mock.calls.at(-1) as unknown[])[3] as string[];
+      expect(args[args.indexOf("--model") + 1]).toBe(expected);
+    } finally { vi.unstubAllEnvs(); }
   });
 
   it("reports an explicitly selected API key as normal authentication on the ACP lane", async () => {

@@ -2437,17 +2437,21 @@ describe("IssueDetail", () => {
     }));
   });
 
-  it("shows one notice and one button while a task waits for the provider usage limit, then keeps the result", async () => {
+  it.each([
+    ["task", {}],
+    ["conversation", { conversationAgentId: "agent-1", conversationUserId: "user-1" }],
+  ])("shows one notice and one button while a %s waits for the provider usage limit, then keeps the result", async (_kind, conversation) => {
     const resetAt = new Date(Date.now() + 5 * 60 * 60_000).toISOString();
-    const waiting = createIssue({ status: "in_progress", assigneeAgentId: "agent-1",
+    const waiting = createIssue({ ...conversation, status: "in_progress", assigneeAgentId: "agent-1",
       interruption: { intentId: null, responsibility: "system", state: "retry_scheduled", nextRetryAt: resetAt, canRetry: true,
         userAction: null, sourceRunIds: ["retry-run"], observedRunId: "retry-run" },
       scheduledRetry: { runId: "retry-run", status: "scheduled_retry", agentId: "agent-1", agentName: "Agent", retryOfRunId: "failed-run",
         scheduledRetryAt: resetAt, scheduledRetryAttempt: 1, scheduledRetryReason: "transient_failure", waitKind: "provider_limit" } as unknown as Issue["scheduledRetry"] });
     let saved = waiting;
     mockIssuesApi.get.mockImplementation(async () => saved);
+    mockIssuesApi.getCore.mockImplementation(async () => saved);
     mockIssuesApi.checkProviderLimitNow.mockImplementation(async () => {
-      saved = createIssue({ status: "in_progress", assigneeAgentId: "agent-1" });
+      saved = createIssue({ ...conversation, status: "in_progress", assigneeAgentId: "agent-1" });
       return { outcome: "usage_available", message: "Usage is available. CorpForge resumed 1 task that waited for this account.", resumed: 1, keptWaiting: 0 };
     });
     await act(async () => renderIssueView());

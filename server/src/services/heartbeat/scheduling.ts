@@ -939,6 +939,7 @@ export function createHeartbeatScheduling(
       agentId?: string | null;
       runId?: string | null;
       wakeReason?: string;
+      expectedQuotaSourceRunId?: string;
     },
   ) {
     const now = input?.now ?? new Date();
@@ -999,6 +1000,10 @@ export function createHeartbeatScheduling(
             isNull(issues.assigneeUserId),
             sql`${issues.assigneeAgentId} is not null`,
             inArray(issues.status, allowedStatuses),
+            input?.expectedQuotaSourceRunId ? and(
+              sql`${issues.executionPolicy} #>> '{monitor,serviceName}' = ${PROVIDER_QUOTA_MONITOR_SERVICE_NAME}`,
+              sql`${issues.executionPolicy} #>> '{monitor,externalRef}' = ${input.expectedQuotaSourceRunId}`,
+            ) : undefined,
             or(
               isNull(issues.monitorWakeRequestedAt),
               lt(issues.monitorWakeRequestedAt, staleClaimThreshold),

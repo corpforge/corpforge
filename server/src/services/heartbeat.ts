@@ -10,6 +10,7 @@ import { isContextCompactionRun } from "./context-compaction.js";
 import { isUnstartedTaskQuestionAnswer } from "./unstarted-task-question-answer.js";
 import { isVerifiedDependencyInteractionResponse } from "./queued-interaction-response.js";
 import { registerDeferredReceiptWork } from "./heartbeat/deferred-receipt-work.js";
+import { registerProviderLimitConfirmationWork } from "./heartbeat/provider-limit-confirmation-work.js";
 import { registerProviderLimitResumeWork, type PrepareChatRetry } from "./native-runtime/provider-limit-resume.js";
 import { reconcileTaskChatRetryReceipts } from "./task-retry.js";
 import { registerIssueRecoveryWork } from "./recovery/work.js";
@@ -1903,9 +1904,14 @@ export function heartbeatService(
     finalizeAgentStatus,
   });
 
-  const { checkProviderLimit, agentProviderLimitWait, resumeConfirmedProviderLimitWaits } = createProviderLimitCheck(db, {
+  const subscribeTaskDrainRefresh = (refresh: () => void) => {
+    const unsubscribe = [subscribeTaskDrainChanges(refresh), subscribeTaskDrainExpiry(refresh)];
+    return () => { for (const stop of unsubscribe) stop(); };
+  };
+
+  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed } = createProviderLimitCheck(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
-    schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed || readTaskDrain(new Date()) !== null,
+    worktreeExecutionCutoff: getWorktreeExecutionCutoff,
     pluginWorkerManager: options.pluginWorkerManager,
     runDispatch,
     advanceScheduledRetry,
@@ -4574,10 +4580,7 @@ export function heartbeatService(
         settleTaskChat: scope => reconcileTaskChatRetryReceipts(db, { ...scope, settleOnly: true }),
         createNativeBatch: heartbeatQueue.createNativeStatusWakeBatch,
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
-        subscribeRefresh: refresh => {
-          const unsubscribe = [subscribeTaskDrainChanges(refresh), subscribeTaskDrainExpiry(refresh)];
-          return () => { for (const stop of unsubscribe) stop(); };
-        },
+        subscribeRefresh: subscribeTaskDrainRefresh,
       }, () => canRun() && readTaskDrain(new Date()) === null),
     readIdleWatchdogSchedule: taskWatchdogs.readIdleSchedule,
     registerProviderLimitResumeWork: (coordinator: Parameters<typeof registerProviderLimitResumeWork>[1], canRun: () => boolean,
@@ -4586,6 +4589,14 @@ export function heartbeatService(
         resume: (companyId, requestId) => runControl.resumeTaskRetry(companyId, requestId),
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
         prepareChatRetry,
+      }, () => canRun() && readTaskDrain(new Date()) === null),
+    registerProviderLimitConfirmationWork: (coordinator: Parameters<typeof registerProviderLimitConfirmationWork>[0], canRun: () => boolean,
+      prepareChatRetry?: () => PrepareChatRetry | undefined) =>
+      registerProviderLimitConfirmationWork(coordinator, {
+        listConfirmedCompanies,
+        resumeConfirmed: companyId => resumeConfirmed(companyId, prepareChatRetry?.()),
+        schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
+        subscribeRefresh: subscribeTaskDrainRefresh,
       }, () => canRun() && readTaskDrain(new Date()) === null),
     registerIssueStateRecoveryWork: (coordinator: Parameters<typeof registerIssueRecoveryWork>[1], canRun: () => boolean) =>
       registerIssueRecoveryWork(db, coordinator, {
@@ -4608,7 +4619,6 @@ export function heartbeatService(
     retryScheduledRetryNow,
     checkProviderLimit,
     agentProviderLimitWait,
-    resumeConfirmedProviderLimitWaits,
 
     resumeQueuedRuns,
 

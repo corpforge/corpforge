@@ -113,6 +113,51 @@ POST /api/agents/{agentId}/clear-error
 Moves an agent from `error` back to `idle` without deleting run history or runtime diagnostics.
 Only agents currently in `error` can be cleared.
 
+## Read Provider Usage Limit Wait
+
+```
+GET /api/agents/{agentId}/provider-limit
+```
+
+Returns the work of this agent that waits for a provider usage limit. Only a board user who can wake the
+agent can call it. Agents receive `403`.
+
+```json
+{ "waiting": 2, "resetAt": "2026-12-27T13:00:00.000Z" }
+```
+
+`waiting` is the number of waits. `resetAt` is the earliest known reset, or `null` when no reset is known.
+
+## Check Provider Usage Limit
+
+```
+POST /api/agents/{agentId}/provider-limit/check-now
+```
+
+Sends one real request to the provider for each model that waits in the account of this agent. When usage is
+available, CorpForge resumes **all the work of the company that waits for the same account and model**, also
+the work of other agents. Only a board user who can wake the agent can call it. Agents receive `403`. The
+request has no body.
+
+```json
+{
+  "outcome": "usage_available",
+  "resumed": 2,
+  "keptWaiting": 0,
+  "message": "Usage is available. CorpForge resumed 2 tasks that waited for this account."
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `outcome` | `usage_available`, `still_limited`, `check_failed`, or `nothing_waiting` |
+| `resumed` | Number of tasks whose run is queued, running, or finished |
+| `keptWaiting` | Number of tasks that did not start, including an accepted Retry that has no run yet |
+| `message` | Result and reasons to show to a person. It has no task titles or identifiers |
+
+A result other than `usage_available` starts nothing and does not change the scheduled time. To start the
+check from a task, see [Check Provider Usage Limit](./issues#check-provider-usage-limit).
+
 ## Terminate Agent
 
 ```

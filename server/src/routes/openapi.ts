@@ -1445,6 +1445,9 @@ const BOARD_ONLY_OPERATIONS = new Set([
   // Approval decisions are board-only (assertBoard in routes/approvals.ts).
   "POST /api/approvals/{id}/approve",
   "POST /api/approvals/{id}/reject",
+  "GET /api/agents/{id}/provider-limit",
+  "POST /api/agents/{id}/provider-limit/check-now",
+  "POST /api/issues/{id}/provider-limit/check-now",
   "GET /api/agents/{id}/project-access",
   "POST /api/agents/{id}/project-access",
   "GET /api/issues/{id}/pending-questions",

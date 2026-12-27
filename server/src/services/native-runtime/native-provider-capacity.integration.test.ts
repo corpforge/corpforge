@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   agents,
@@ -424,6 +424,37 @@ describe("native provider capacity failure persistence", () => {
     } finally { unregisterServerAdapter("corpforge_runner"); }
   }, 60_000);
 
+  it.each([
+    ["has no run yet", null, 0, "CorpForge accepted the Retry of 1 task, but its work has not started yet."],
+    ["has a queued run", "queued", 1, "CorpForge resumed 1 task that waited for this account."],
+    ["has a cancelled run", "cancelled", 0, "did not start because another control still applies."],
+  ])("counts a native task as resumed only for its real run: %s", async (_name, runStatus, resumed, message) => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    await db.execute(sql.raw(`create function link_retry_run() returns trigger language plpgsql as $$
+      declare linked uuid; begin
+        if new.source_issue_id = '${issueId}' and new.evidence #>> '{providerLimitResume,requestId}' is not null then
+          insert into heartbeat_runs (company_id, agent_id, status, invocation_source) values ('${companyId}', '${agentId}', '${runStatus}', 'on_demand') returning id into linked;
+          update agent_wakeup_requests set status = 'coalesced', run_id = linked where id::text = new.evidence #>> '{providerLimitResume,requestId}';
+        end if; return null; end $$`));
+    if (runStatus) await db.execute(sql.raw("create trigger link_retry_run after update on issue_recovery_actions for each row execute function link_retry_run()"));
+    try {
+      const suppressed = heartbeatService(db, { runtimeEnv: { ...process.env, CORPFORGE_RESTORE_IN_PROGRESS: "true" } });
+      const result = await suppressed.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect(result).toMatchObject({ outcome: "usage_available", resumed, message: expect.stringContaining(message) });
+      if (runStatus) expect(result.message).not.toContain("CorpForge accepted the Retry");
+    } finally {
+      unregisterServerAdapter("corpforge_runner");
+      await db.execute(sql.raw("drop function link_retry_run() cascade"));
+      await db.delete(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.status, "queued")));
+    }
+  }, 60_000);
+
   it("resumes a hold whose automatic Retry was given up once usage is confirmed", async () => {
     const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
     resetAt.setUTCMinutes(0, 0, 0);
@@ -617,7 +648,7 @@ describe("native provider capacity failure persistence", () => {
     const hold = await holdFor(issueId);
     expect(hold.nextAction).toBe(`The provider usage limit resets at ${resetAt.toISOString()}. `
       + "Retry the task after that time, or sooner if usage capacity is restored.");
-    expect(hold.evidence).toMatchObject({ providerLimitResetAt: resetAt.toISOString() });
+    expect(hold.evidence).toMatchObject({ providerLimitResetAt: resetAt.toISOString(), providerLimitAutomatic: false });
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id },
       new Date(resetAt.getTime() + 1000))).resolves.toEqual({ requested: false, reason: "reset_beyond_wait" });
     expect((await holdFor(issueId)).nextAction).toBe(hold.nextAction);

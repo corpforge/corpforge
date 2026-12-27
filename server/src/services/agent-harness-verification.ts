@@ -15,7 +15,7 @@ import { aiConnectionService } from "./ai-connections.js";
 import { withManagedAiProbe, stripAiAuthBindings } from "./ai-connection-runtime.js";
 import { PLUGIN_RUNNER_AI_CONNECTION_REQUIRED, pluginEnvironmentRunnerTaskDriver, pluginRunnerAiConnectionRequiredFailure } from "./plugin-runner-ai-connection.js";
 import { environmentService } from "./environments.js";
-import { secretService } from "./secrets.js";
+import { secretService, type RuntimeSecretManifestEntry } from "./secrets.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { assertProviderApiPlacementPolicy, resolveProviderApiPlacement } from "./native-runtime/provider-api-placement.js";
 import { museRunnerBroker } from "./muse-runner-broker.js";
@@ -100,7 +100,9 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
       config = { ...config, ...selected.runtimeConfig };
     }
     if (binding) config = { ...config, env: stripAiAuthBindings(config.env) };
-    config = (await secrets.resolveAdapterConfigForRuntime(agent.companyId, config, context, { adapterType: agent.adapterType })).config;
+    const agentConfig = await secrets.resolveAdapterConfigForRuntime(agent.companyId, config, context, { adapterType: agent.adapterType });
+    config = agentConfig.config;
+    let secretManifest: RuntimeSecretManifestEntry[] = agentConfig.manifest ?? [];
     let runner: Record<string, unknown> | null = providerApi ? { kind: "provider_api" } : { kind: "local", version: serverVersion };
     const environmentId = providerApi ? null : await tests.resolveAdapterTestEnvironmentId(agent.companyId, input.environmentId ?? agent.defaultEnvironmentId, agent.adapterType === "corpforge_runner" && config.provider === "acpx" && config.acpxAgent === "copilot");
     if (environmentId) {
@@ -125,13 +127,15 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
       const resolved = await secrets.resolveEnvBindings(agent.companyId, env,
         { ...context, consumerType: "environment", consumerId: environmentId });
       config = { ...config, env: { ...resolved.env, ...parseObject(config.env) } };
+      secretManifest = [...(resolved.manifest ?? []), ...secretManifest];
     }
     for (const { env, ...consumer } of input.scopedEnv ?? []) {
       const allowed = Object.fromEntries(Object.entries(binding ? stripAiAuthBindings(env) : env).filter(([key]) => !isForbiddenConfigEnvKey(key)));
       const resolved = await secrets.resolveEnvBindings(agent.companyId, allowed, { ...context, ...consumer });
       config = { ...config, env: { ...parseObject(config.env), ...resolved.env } };
+      secretManifest = [...secretManifest, ...(resolved.manifest ?? [])];
     }
-    return { binding, config, runner, environmentId, providerApi: Boolean(providerApi), responsibleUserId };
+    return { binding, config, secretManifest, runner, environmentId, providerApi: Boolean(providerApi), responsibleUserId };
   }
 
   async function run<T>(agent: HarnessAgent, prepared: Awaited<ReturnType<typeof prepare>>, consume: (

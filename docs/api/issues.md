@@ -338,6 +338,20 @@ GET /api/attachments/{attachmentId}/content
 DELETE /api/attachments/{attachmentId}
 ```
 
+## Check Provider Usage Limit
+
+```
+POST /api/issues/{issueId}/provider-limit/check-now
+```
+
+Checks the provider account that this task waits for. When usage is available, CorpForge resumes **all the
+work of the company that waits for the same account and model**, not only this task. Only a board user who can
+change the task can call it. Agents receive `403`. The request has no body.
+
+The response has the fields `outcome`, `resumed`, `keptWaiting`, and `message`. They have the same meaning as in
+[the check of an agent](./agents#check-provider-usage-limit). When the task does not wait for a provider usage
+limit, `outcome` is `nothing_waiting`.
+
 ## Issue Lifecycle
 
 ```

@@ -108,7 +108,7 @@ export function withoutProviderUsageConfirmations<T extends { stateJson: Record<
 }
 
 /** Runtime state keys that describe the provider account, not the session. */
-export function preservedAccountRuntimeState(stateJson: Record<string, unknown> | null | undefined): Record<string, unknown> {
-  return Object.fromEntries([PROVIDER_RATE_LIMITS_STATE_KEY, PROVIDER_USAGE_CONFIRMED_STATE_KEY]
-    .flatMap(key => stateJson?.[key] === undefined ? [] : [[key, stateJson[key]]]));
-}
+export const preservedAccountRuntimeState = () => sql<Record<string, unknown>>`(
+  select coalesce(jsonb_object_agg(kept.key, kept.value), '{}'::jsonb)
+  from jsonb_each(${agentRuntimeState.stateJson}) kept
+  where kept.key in (${PROVIDER_RATE_LIMITS_STATE_KEY}, ${PROVIDER_USAGE_CONFIRMED_STATE_KEY}))`;

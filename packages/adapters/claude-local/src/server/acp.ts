@@ -67,6 +67,7 @@ import { buildClaudeProbePermissionArgs, claudeSandboxPermissionEnv } from "./pe
 import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "./auth-check.js";
 import { resolveInstalledClaude } from "./claude-executable.js";
 import { resolveClaudeModel, SANDBOX_INSTALL_COMMAND } from "../index.js";
+import { isBedrockAuth, isBedrockModelId } from "./models.js";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const packageRootDir = path.resolve(moduleDir, "../..");
@@ -772,6 +773,9 @@ export async function probeClaudeAcpSandboxLogin(input: {
       localProcessUid: process.getuid?.() ?? null,
     }),
   );
+  const modelEnv = targetIsRemote ? callerEnv : { ...process.env, ...callerEnv };
+  const model = resolveClaudeModel(config.model, modelEnv);
+  if (model && (!isBedrockAuth(modelEnv) || isBedrockModelId(model))) args.push("--model", model);
   const timeoutSec = Math.max(1, asNumber(config.helloProbeTimeoutSec, targetIsSandbox ? 90 : 45));
   const runId = `claude-acp-authprobe-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   let probe: Awaited<ReturnType<typeof runAdapterExecutionTargetProcess>>;

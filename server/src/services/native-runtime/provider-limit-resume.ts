@@ -113,6 +113,9 @@ export function providerLimitNextAction(plan: ProviderLimitResumePlan) {
     : "Restore model provider usage capacity, then retry the task. The provider did not report when its usage limit resets.";
 }
 
+const withResetEvidence = (resetAt: Date, automatic: boolean) => sql`coalesce(${issueRecoveryActions.evidence}, '{}'::jsonb)
+  || ${JSON.stringify({ providerLimitResetAt: resetAt.toISOString(), providerLimitAutomatic: automatic })}::jsonb`;
+
 type Outcome =
   | { requested: true; requestId: string }
   | { requested: false; waitUntil: Date }
@@ -178,7 +181,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
     // Retry to the user; it never promised an automatic one.
     await db.update(issueRecoveryActions).set({
       nextAction: providerLimitNextAction({ automatic: false, resetAt: reset.resetAt }),
-      evidence: sql`coalesce(${issueRecoveryActions.evidence}, '{}'::jsonb) || jsonb_build_object('providerLimitResetAt', ${reset.resetAt.toISOString()}::text)`,
+      evidence: withResetEvidence(reset.resetAt, false),
       updatedAt: now,
     }).where(and(eq(issueRecoveryActions.id, action.id), eq(issueRecoveryActions.status, "active")));
     await settle(db, action.id, { state: "not_requested", reason: "reset_beyond_wait", resetAt: reset.resetAt.toISOString(),
@@ -187,12 +190,12 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   }
   if (reset && reset.resetAt.getTime() > now.getTime()) {
     // A hold saved by an earlier release names no reset; tell its reader when work resumes.
-    if (!action.evidence?.providerLimitResetAt) {
+    if (!action.evidence?.providerLimitResetAt || typeof action.evidence.providerLimitAutomatic !== "boolean") {
       const actorId = await accountableUser(db, run);
       await db.update(issueRecoveryActions).set({
         nextAction: providerLimitNextAction(actorId
           ? { automatic: true, resetAt: reset.resetAt, actorId } : { automatic: false, resetAt: reset.resetAt }),
-        evidence: sql`coalesce(${issueRecoveryActions.evidence}, '{}'::jsonb) || jsonb_build_object('providerLimitResetAt', ${reset.resetAt.toISOString()}::text)`,
+        evidence: withResetEvidence(reset.resetAt, actorId !== null),
         updatedAt: now,
       }).where(and(eq(issueRecoveryActions.id, action.id), eq(issueRecoveryActions.status, "active")));
     }

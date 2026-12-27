@@ -39,12 +39,12 @@ let catalogCached: { url: string; expiresAt: number; models: AdapterModel[]; fro
   null;
 let cached: { keyFingerprint: string; baseUrl: string; expiresAt: number; models: AdapterModel[] } | null = null;
 
-function isBedrockEnv(): boolean {
+export function isBedrockAuth(env: Record<string, string | undefined>): boolean {
   return (
-    process.env.CLAUDE_CODE_USE_BEDROCK === "1" ||
-    process.env.CLAUDE_CODE_USE_BEDROCK === "true" ||
-    (typeof process.env.ANTHROPIC_BEDROCK_BASE_URL === "string" &&
-      process.env.ANTHROPIC_BEDROCK_BASE_URL.trim().length > 0)
+    env.CLAUDE_CODE_USE_BEDROCK === "1" ||
+    env.CLAUDE_CODE_USE_BEDROCK === "true" ||
+    (typeof env.ANTHROPIC_BEDROCK_BASE_URL === "string" &&
+      env.ANTHROPIC_BEDROCK_BASE_URL.trim().length > 0)
   );
 }
 
@@ -200,7 +200,7 @@ async function loadKeylessModels(forceRefresh: boolean): Promise<AdapterModel[]>
 }
 
 async function loadClaudeModels(options?: { forceRefresh?: boolean }): Promise<AdapterModel[]> {
-  if (isBedrockEnv()) return sortClaudeModels(dedupeModels(BEDROCK_MODELS));
+  if (isBedrockAuth(process.env)) return sortClaudeModels(dedupeModels(BEDROCK_MODELS));
 
   const fallback = sortClaudeModels(dedupeModels(DIRECT_MODELS));
   const apiKey = resolveAnthropicApiKey();

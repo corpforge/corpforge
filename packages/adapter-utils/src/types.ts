@@ -527,6 +527,7 @@ export interface AdapterProviderModelInput {
 export interface AdapterProviderModel {
   envKeys: readonly string[];
   resolve(input: AdapterProviderModelInput): string | null;
+  accountEnv?(env: Record<string, unknown>): Record<string, unknown>;
 }
 
 export interface ServerAdapterModule {

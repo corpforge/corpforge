@@ -63,8 +63,13 @@ export function providerLimitBannerReplacesInterruption(issue: Issue, hasActiveR
   const { interruption } = issue;
   if (!interruption || interruption.responsibility !== "system" || interruption.projectAccess
     || interruption.retryWait || interruption.recoveryStep || !showsProviderLimitBanner(issue, hasActiveRun)) return false;
+  return issueProviderLimitWait(issue) !== "hold" || readLimitHold(issue).automatic;
+}
+
+function readLimitHold(issue: Issue): { resetAt: string | null; automatic: boolean } {
   const evidence = issue.activeRecoveryAction?.evidence;
-  return issueProviderLimitWait(issue) !== "hold" || Boolean(evidence?.providerLimitResetAt && !evidence.providerLimitResume);
+  const resetAt = typeof evidence?.providerLimitResetAt === "string" ? evidence.providerLimitResetAt : null;
+  return { resetAt, automatic: resetAt !== null && evidence?.providerLimitAutomatic === true && !evidence.providerLimitResume };
 }
 
 export interface MonitorSurfaceCopy {
@@ -90,9 +95,14 @@ function capitalize(value: string): string {
   return value.length === 0 ? value : `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 }
 
-function providerLimitCopy(resetAt: MonitorDate | null, now: MonitorDate): MonitorSurfaceCopy {
-  const hint = "If you restored usage, check it now.";
-  const start = resetAt ? `Work starts ${formatMonitorEta(resetAt, now)} · ${formatMonitorAbsolute(resetAt, {}, now)}` : null;
+function providerLimitCopy(resetAt: MonitorDate | null, now: MonitorDate, automatic = true): MonitorSurfaceCopy {
+  const passed = resetAt !== null && new Date(resetAt).getTime() <= new Date(now).getTime();
+  const hint = automatic ? "If you restored usage, check it now."
+    : resetAt === null ? "Retry the task when usage is available. If you restored usage, check it now."
+    : passed ? "Retry the task now, or check the usage limit first."
+    : "Retry the task after that time. If you restored usage sooner, check it now.";
+  const start = resetAt === null ? null
+    : `${automatic ? `Work starts ${formatMonitorEta(resetAt, now)}` : passed ? "The limit was due to reset" : `The limit resets ${formatMonitorEta(resetAt, now)}`} · ${formatMonitorAbsolute(resetAt, {}, now)}`;
   return {
     bannerTitle: "Waiting for the provider usage limit",
     stripTitle: "Waiting for the provider usage limit",
@@ -242,8 +252,8 @@ export function buildMonitorSurfaceCopy(
 
 function monitorSurfaceCopy(issue: Issue, now: Date, pendingPullRequestReviews: number, hasActiveRun: boolean): MonitorSurfaceCopy | null {
   if (issueProviderLimitWait(issue) === "hold") {
-    const resetAt = issue.activeRecoveryAction?.evidence?.providerLimitResetAt;
-    return hasActiveRun ? null : providerLimitCopy(typeof resetAt === "string" ? resetAt : null, now);
+    const { resetAt, automatic } = readLimitHold(issue);
+    return hasActiveRun ? null : providerLimitCopy(resetAt, now, automatic);
   }
   return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind);
 }
@@ -253,6 +263,7 @@ function useMonitorSurfaceCopy(issue: Issue, pendingPullRequestReviews: number, 
   // countdown cadence, then re-derive against the live clock so the surfaces
   // roll scheduled → due → overdue on their own.
   const nextCheckAt = useMemo(() => {
+    if (issueProviderLimitWait(issue) === "hold") return readLimitHold(issue).resetAt;
     const derived = deriveMonitorState(issue);
     return derived.source === "monitor" && areAutomaticMonitorChecksPaused(issue) ? null : derived.nextCheckAt;
   }, [issue]);
@@ -348,19 +359,20 @@ export interface IssueMonitorSurfaceProps {
   onCancelMonitor?: (() => Promise<unknown>) | null;
 }
 
-function ProviderLimitBanner({ copy, issueId, onCancel }: {
+function ProviderLimitBanner({ copy, issueId, onCancel, className }: {
   copy: MonitorSurfaceCopy | null;
   issueId: string;
   onCancel: (() => Promise<unknown>) | null;
+  className?: string;
 }) {
   const check = useProviderLimitCheck({ kind: "issue", issueId });
   if (!copy) {
     return check.data || check.error
-      ? <InlineBanner tone="info" icon={Clock} title="Usage limit check" className="my-3"><ProviderLimitCheckMessage check={check} /></InlineBanner>
+      ? <InlineBanner tone="info" icon={Clock} title="Usage limit check" className={cn("my-3", className)}><ProviderLimitCheckMessage check={check} /></InlineBanner>
       : null;
   }
   return (
-    <InlineBanner tone={copy.tone} icon={Clock} title={copy.bannerTitle} className={cn("relative my-3", onCancel && "pr-12")} actions={<ProviderLimitCheckButton check={check} />}>
+    <InlineBanner tone={copy.tone} icon={Clock} title={copy.bannerTitle} className={cn("relative my-3", onCancel && "pr-12", className)} actions={<ProviderLimitCheckButton check={check} />}>
       {onCancel ? <CancelMonitorButton onCancel={onCancel} /> : null}
       <div className="flex flex-col gap-2">
         <span>{copy.bannerMeta.join("  ·  ")}</span>
@@ -368,6 +380,17 @@ function ProviderLimitBanner({ copy, issueId, onCancel }: {
       </div>
     </InlineBanner>
   );
+}
+
+function PersistentProviderLimitBanner(props: Parameters<typeof ProviderLimitBanner>[0]) {
+  const [shown, setShown] = useState(false);
+  if (props.copy && !shown) setShown(true);
+  return props.copy || shown ? <ProviderLimitBanner {...props} /> : null;
+}
+
+export function IssueProviderLimitBanner({ issue, hasActiveRun = false, className }: Pick<IssueMonitorSurfaceProps, "issue" | "hasActiveRun"> & { className?: string }) {
+  const copy = useMonitorSurfaceCopy(issue, 0, hasActiveRun);
+  return <PersistentProviderLimitBanner key={issue.id} copy={copy?.action === "provider-limit" ? copy : null} issueId={issue.id} onCancel={null} className={className} />;
 }
 
 /**
@@ -380,12 +403,9 @@ export function IssueMonitorBanner(props: IssueMonitorSurfaceProps) {
   const reviews = getIssuePullRequests(workProducts).filter(pullRequestNeedsReview);
   const copy = useMonitorSurfaceCopy(issue, reviews.length, hasActiveRun);
   const limitCopy = copy?.action === "provider-limit" ? copy : null;
-  const [limitShown, setLimitShown] = useState(false);
-  if (limitCopy && !limitShown) setLimitShown(true);
   const canCancel = onCancelMonitor && deriveMonitorState(issue).source === "monitor";
   return <>
-    {limitCopy || limitShown
-      ? <ProviderLimitBanner key={issue.id} copy={limitCopy} issueId={issue.id} onCancel={canCancel ? onCancelMonitor : null} /> : null}
+    <PersistentProviderLimitBanner key={issue.id} copy={limitCopy} issueId={issue.id} onCancel={canCancel ? onCancelMonitor : null} />
     {limitCopy ? null : <MonitorBanner {...props} copy={copy} reviews={reviews} />}
   </>;
 }

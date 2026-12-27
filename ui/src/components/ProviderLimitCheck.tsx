@@ -5,7 +5,7 @@ import { agentsApi } from "@/api/agents";
 import { Button } from "@/components/ui/button";
 import { InlineBanner } from "@/components/InlineBanner";
 import { QueryErrorState } from "@/components/QueryView";
-import { formatMonitorAbsolute, formatMonitorEta } from "@/lib/issue-monitor";
+import { formatMonitorAbsolute, formatMonitorEta, useMonitorCountdown } from "@/lib/issue-monitor";
 import { queryKeys } from "@/lib/queryKeys";
 import { useProviderLimitCheck } from "../hooks/useProviderLimitCheck";
 
@@ -40,6 +40,7 @@ export function AgentProviderLimitBanner({ agentId, companyId }: { agentId: stri
     queryFn: () => agentsApi.providerLimit(agentId, companyId),
   });
   const check = useProviderLimitCheck({ kind: "agent", agentId, companyId });
+  const now = useMonitorCountdown(wait?.resetAt);
   const waiting = wait?.waiting ?? 0;
   if (error) {
     if (classifyError(error) === "forbidden") return null;
@@ -54,7 +55,8 @@ export function AgentProviderLimitBanner({ agentId, companyId }: { agentId: stri
   if (!waiting) {
     return <InlineBanner tone="info" icon={Clock} title="Usage limit check"><ProviderLimitCheckMessage check={check} /></InlineBanner>;
   }
-  const now = new Date();
+  const resetAt = wait?.resetAt ?? null;
+  const resetTime = resetAt ? `${formatMonitorAbsolute(resetAt, {}, now)} (your time)` : null;
   return (
     <InlineBanner
       tone="info"
@@ -65,7 +67,8 @@ export function AgentProviderLimitBanner({ agentId, companyId }: { agentId: stri
       <div className="flex flex-col gap-2">
         <span>
           {waiting === 1 ? "1 task waits" : `${waiting} tasks wait`} for this agent&apos;s account.
-          {wait?.resetAt ? ` Work starts ${formatMonitorEta(wait.resetAt, now)} · ${formatMonitorAbsolute(wait.resetAt, {}, now)} (your time).` : ""}
+          {resetAt && (Date.parse(resetAt) > now.getTime()
+            ? ` The next reset is expected ${formatMonitorEta(resetAt, now)} · ${resetTime}.` : ` The limit was due to reset · ${resetTime}.`)}
           {" "}If you restored usage, check it now.
         </span>
         <ProviderLimitCheckMessage check={check} />

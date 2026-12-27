@@ -1957,7 +1957,7 @@ export function createHeartbeatRunState(db: Db) {
     ) => {
       const agent = await getAgent(agentId);
       if (!agent) throw notFound("Agent not found");
-      const runtimeBefore = await ensureRuntimeState(agent);
+      await ensureRuntimeState(agent);
       const taskKey = readNonEmptyString(opts?.taskKey);
       const clearedTaskSessions = await clearTaskSessions(
         agent.companyId,
@@ -1970,15 +1970,13 @@ export function createHeartbeatRunState(db: Db) {
             }
           : undefined,
       );
-      const runtimePatch: Partial<typeof agentRuntimeState.$inferInsert> = {
+      const runtimePatch = {
         sessionId: null,
         lastError: null,
         updatedAt: new Date(),
-      };
-      if (!taskKey) {
         // Provider rate limits describe the account, not the session.
-        runtimePatch.stateJson = preservedAccountRuntimeState(runtimeBefore.stateJson);
-      }
+        ...(taskKey ? {} : { stateJson: preservedAccountRuntimeState() }),
+      };
 
       const updated = await db
         .update(agentRuntimeState)

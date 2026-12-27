@@ -5,12 +5,16 @@ import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
-import { agentRuntimeState, agents, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issues, projects } from "@corpforge/db";
+import { agentRuntimeState, agents, agentWakeupRequests, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issues, projects } from "@corpforge/db";
 import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME } from "@corpforge/shared";
 import { findActiveServerAdapter, registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { agentService } from "../services/agents.js";
+import { recordProviderUsageConfirmed } from "../services/agent-provider-rate-limits.js";
+import { aiConnectionService } from "../services/ai-connections.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { heartbeatService } from "../services/heartbeat.js";
+import { instanceSettingsService } from "../services/instance-settings.js";
+import { secretService } from "../services/secrets.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -30,7 +34,7 @@ describePostgres("provider usage limit check", () => {
   const adapterTypes: AdapterType[] = [adapterType, "claude_local", "gemini_local", "kimi_local"];
   const dispatched = new Set<string>();
   type Setup = { model: string | null; key: string | null };
-  const probe = { checks: available, calls: 0, models: [] as Array<string | null>, before: async () => {}, limited: (_setup: Setup) => false };
+  const probe = { checks: available, calls: 0, models: [] as Array<string | null>, keys: [] as Array<string | null>, before: async () => {}, limited: (_setup: Setup) => false };
   const provider = { resetAt: null as Date | null };
   const setupOf = (config: Record<string, unknown>): Setup => ({
     model: typeof config.model === "string" ? config.model
@@ -63,6 +67,7 @@ describePostgres("provider usage limit check", () => {
         const setup = setupOf(input.config);
         probe.calls += 1;
         probe.models.push(setup.model);
+        probe.keys.push(setup.key);
         await probe.before();
         const checks = probe.limited(setup) ? limited : probe.checks;
         return { adapterType: type, testedAt: new Date().toISOString(), checks,
@@ -75,6 +80,7 @@ describePostgres("provider usage limit check", () => {
     probe.checks = available;
     probe.calls = 0;
     probe.models = [];
+    probe.keys = [];
     probe.before = async () => {};
     probe.limited = () => false;
     provider.resetAt = null;
@@ -407,8 +413,8 @@ describePostgres("provider usage limit check", () => {
     await expectUntouched(interrupted.waiting);
 
     const restarted = heartbeatService(db);
-    await restarted.resumeConfirmedProviderLimitWaits();
-    await Promise.all([restarted.resumeConfirmedProviderLimitWaits(), heartbeat.resumeConfirmedProviderLimitWaits()]);
+    await whileListening(restarted, async () => {});
+    await Promise.all([whileListening(restarted, async () => {}), whileListening(heartbeat, async () => {})]);
     await restarted.resumeQueuedRuns();
     await restarted.drainActiveRunExecutions();
     await settle();
@@ -419,6 +425,191 @@ describePostgres("provider usage limit check", () => {
     await expectUntouched(unconfirmed.waiting);
     expect(dispatched.has(cancelled.waiting.id)).toBe(false);
   }, 90_000);
+
+  async function confirmedButNotResumed(company: Company) {
+    const [first, interrupted] = [await waitingAgent(company), await waitingAgent(company)];
+    await db.update(agents).set({ status: "paused", lifecycleState: "paused", pauseReason: "manual" }).where(eq(agents.id, interrupted.agentId));
+    expect(await check(first)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
+    await settle();
+    await db.update(agents).set({ status: "idle", lifecycleState: "ready", pauseReason: null }).where(eq(agents.id, interrupted.agentId));
+    return interrupted;
+  }
+
+  async function whileListening(service: ReturnType<typeof heartbeatService>, work: (errors: unknown[]) => Promise<void>) {
+    const errors: unknown[] = [];
+    const coordinator = createDeliveryWorkCoordinator({ owner: db, canRun: () => true, canReconcile: () => true, onError: error => { errors.push(error); } });
+    try {
+      await service.registerProviderLimitConfirmationWork(coordinator, () => true).ready;
+      await work(errors);
+    } finally {
+      await coordinator.stop();
+      await service.drainActiveRunExecutions();
+    }
+  }
+
+  it("completes a confirmed resume when a drain that was active at startup ends", async () => {
+    const interrupted = await confirmedButNotResumed(await seedCompany());
+    heartbeat.startTaskDrain();
+    try {
+      await whileListening(heartbeatService(db), async errors => {
+        await expectUntouched(interrupted.waiting);
+        heartbeat.stopTaskDrain();
+        await expect.poll(async () => (await read(interrupted.waiting.id)).status, { timeout: 10_000 }).not.toBe("scheduled_retry");
+        expect(errors).toEqual([]);
+      });
+    } finally { heartbeat.stopTaskDrain(); }
+    expect(probe.calls).toBe(1);
+  }, 60_000);
+
+  it("completes only the confirmed resumes that a worktree may run", async () => {
+    const runtimeEnv = { ...process.env, CORPFORGE_IN_WORKTREE: "true", CORPFORGE_INSTANCE_ID: "limit-check" };
+    const allowRunsSince = async (now: Date) => {
+      const settings = instanceSettingsService(db, { runtimeEnv, now: () => now });
+      await settings.updateExperimental({ enableWorktreeRunExecution: false });
+      await settings.updateExperimental({ enableWorktreeRunExecution: true });
+    };
+    const interrupted = await confirmedButNotResumed(await seedCompany());
+    try {
+      await whileListening(heartbeatService(db, { runtimeEnv }), async () => {});
+      await expectUntouched(interrupted.waiting);
+      await allowRunsSince(new Date());
+      await whileListening(heartbeatService(db, { runtimeEnv }), async () => {});
+      await expectUntouched(interrupted.waiting);
+      await allowRunsSince(new Date(Date.now() - 24 * HOUR));
+      await whileListening(heartbeatService(db, { runtimeEnv }), async errors => { expect(errors).toEqual([]); });
+      expect((await read(interrupted.waiting.id)).status).not.toBe("scheduled_retry");
+    } finally {
+      await instanceSettingsService(db, { runtimeEnv }).updateExperimental({ enableWorktreeRunExecution: false });
+    }
+  }, 60_000);
+
+  async function duringDatabaseWork(table: string, event: string, body: string, work: () => Promise<void>) {
+    const name = `limit_${randomUUID().replaceAll("-", "")}`;
+    await db.execute(sql.raw(`create function ${name}() returns trigger language plpgsql as $$ begin ${body} return null; end $$`));
+    await db.execute(sql.raw(`create trigger ${name} after ${event} on ${table} for each statement execute function ${name}()`));
+    try { await work(); } finally {
+      await db.execute(sql.raw(`drop trigger ${name} on ${table}`));
+      await db.execute(sql.raw(`drop function ${name}()`));
+    }
+  }
+
+  it("does not start a monitor that replaced the confirmed one", async () => {
+    const company = await seedCompany();
+    const f = await seedAgent(company);
+    const resetAt = new Date(Date.now() + 4 * HOUR);
+    const { providerLimitIdentity } = (await reachLimit(f, resetAt)).contextSnapshot!;
+    const sourceRunId = randomUUID();
+    await db.insert(heartbeatRuns).values({ id: sourceRunId, companyId: f.companyId, agentId: f.agentId, ...limitFailure(resetAt),
+      scopeKind: "issue", issueId: f.issueId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId, providerLimitIdentity } });
+    await db.update(issues).set({ status: "in_progress", monitorNextCheckAt: resetAt, executionPolicy: { mode: "normal", commentRequired: true, stages: [],
+      monitor: { nextCheckAt: resetAt.toISOString(), notes: null, scheduledBy: "assignee", kind: "external_service",
+        serviceName: PROVIDER_QUOTA_MONITOR_SERVICE_NAME, externalRef: sourceRunId, recoveryPolicy: "wake_owner" } } }).where(eq(issues.id, f.issueId));
+    const wakes = async () => (await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.agentId, f.agentId))).length;
+    const before = await wakes();
+    await duringDatabaseWork("agent_runtime_state", "update", `update issues set execution_policy = jsonb_set(jsonb_set(execution_policy,
+      '{monitor,serviceName}', '"github"'), '{monitor,externalRef}', '"another-check"') where id = '${f.issueId}';`, async () => {
+      expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 0, keptWaiting: 1 });
+    });
+    const [issue] = await db.select().from(issues).where(eq(issues.id, f.issueId));
+    expect(issue).toMatchObject({ monitorNextCheckAt: resetAt, monitorWakeRequestedAt: null, executionPolicy: { monitor: { serviceName: "github" } } });
+    expect(await wakes()).toBe(before);
+  }, 60_000);
+
+  it("keeps a confirmation that is saved while the session resets", async () => {
+    const f = await waitingAgent(await seedCompany());
+    await recordProviderUsageConfirmed(db, { companyId: f.companyId, agentIds: [f.agentId], identityKey: "account-a:default", confirmedAt: new Date() });
+    await duringDatabaseWork("agent_task_sessions", "delete", `update agent_runtime_state set state_json = state_json
+      || '{"providerUsageConfirmedAt":{"account-b:default":"2026-12-27T00:00:00.000Z"},"sessionScratch":true}'::jsonb where agent_id = '${f.agentId}';`, async () => {
+      await heartbeat.resetRuntimeSession(f.agentId);
+    });
+    const [state] = await db.select().from(agentRuntimeState).where(eq(agentRuntimeState.agentId, f.agentId));
+    expect(state!.stateJson).toEqual({ providerUsageConfirmedAt: { "account-b:default": "2026-12-27T00:00:00.000Z" } });
+  }, 60_000);
+
+  describe("credentials that change", () => {
+    const createSecret = (company: Company, value: string) => secretService(db).create(company.companyId, { name: `Key ${randomUUID()}`, provider: "local_encrypted", value });
+    const secretRef = (secretId: string, version?: number) => ({ env: { OPENAI_API_KEY: { type: "secret_ref", secretId, ...(version ? { version } : {}) } } });
+    async function secretAgent(company: Company, config: Record<string, unknown>) {
+      const f = await seedAgent(company);
+      await configure(f, config);
+      return f;
+    }
+    async function limitedAgent(company: Company, config: Record<string, unknown>) {
+      const f = await secretAgent(company, config);
+      await reachLimit(f);
+      await wake(f);
+      const waiting = await scheduledRetry(f);
+      expect(waiting?.contextSnapshot).toMatchObject({ wakeReason: "provider_limit_retry" });
+      return { ...f, waiting: waiting! };
+    }
+
+    it("does not confirm the old version of a secret that rotated before the request", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const first = await limitedAgent(company, { model: "model-one", ...secretRef(secret.id) });
+      const second = await limitedAgent(company, { model: "model-two", ...secretRef(secret.id) });
+      const pinned = await limitedAgent(company, { model: "model-two", ...secretRef(secret.id, 1) });
+      probe.before = async () => { if (probe.calls === 1) await secretService(db).rotate(secret.id, { value: "version-two" }); };
+      const result = await check(first);
+      expect(probe.keys).toEqual(["version-one", "version-two"]);
+      expect(result.message).toContain("the agent's account or model changed during the check");
+      await settle();
+      await expectUntouched(pinned.waiting);
+      await expectUntouched(second.waiting);
+    }, 90_000);
+
+    it("confirms a secret that did not change and a secret with a fixed version", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const latest = await limitedAgent(company, secretRef(secret.id));
+      const pinned = await limitedAgent(company, secretRef(secret.id, 1));
+      expect(await check(latest)).toMatchObject({ outcome: "usage_available", resumed: 2, keptWaiting: 0 });
+      expect(probe.keys).toEqual(["version-one"]);
+      await settle();
+      expect(dispatched.has(latest.waiting.id) && dispatched.has(pinned.waiting.id)).toBe(true);
+    }, 90_000);
+
+    it("does not confirm the old default account after the person changes it", async () => {
+      const company = await seedCompany();
+      const connections = aiConnectionService(db);
+      const connect = (name: string) => connections.save(company.companyId, company.userId, { provider: "openai", method: "api_key",
+        ownership: "personal", name, apiKey: `fixture-${name}`, agentIds: [], allAgents: true }, `fixture-${name}-${company.companyId}`);
+      const [account, other] = [await connect("one"), await connect("two")];
+      await connections.setDefault(company.companyId, company.userId, account.grantId);
+      const managed = async (model: string, aiConnection: Record<string, unknown>) => {
+        const f = await seedAgent(company, { model });
+        await db.update(agents).set({ runtimeConfig: { aiConnection: { provider: "openai", method: "api_key", ...aiConnection } } }).where(eq(agents.id, f.agentId));
+        await reachLimit(f);
+        await wake(f);
+        return { ...f, waiting: (await scheduledRetry(f))! };
+      };
+      const verified = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ data: [] }));
+      try {
+        const first = await managed("model-one", { mode: "responsible_user" });
+        const second = await managed("model-two", { mode: "responsible_user" });
+        const fixed = await managed("model-two", { mode: "delegated", connectionId: account.connectionId, grantId: account.grantId });
+        probe.before = async () => { if (probe.calls === 1) await connections.setDefault(company.companyId, company.userId, other.grantId); };
+        const result = await check(first);
+        expect(probe.keys).toEqual([account, other].map((_grant, index) => `fixture-${["one", "two"][index]}-${company.companyId}`));
+        expect(result.message).toContain("the agent's account or model changed during the check");
+        await settle();
+        await expectUntouched(fixed.waiting);
+        await expectUntouched(second.waiting);
+      } finally { verified.mockRestore(); }
+    }, 90_000);
+
+    it("records the version of the secret that the run used", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const pinned = await reachLimit(await secretAgent(company, secretRef(secret.id, 1)));
+      const latest = await secretAgent(company, secretRef(secret.id));
+      let recorded: unknown;
+      await duringDatabaseWork("secret_access_events", "insert", `update company_secrets set latest_version = 2 where id = '${secret.id}';`, async () => {
+        recorded = (await reachLimit(latest)).contextSnapshot?.providerLimitIdentity;
+      });
+      expect(recorded).toEqual(pinned.contextSnapshot?.providerLimitIdentity);
+    }, 60_000);
+  });
 
   it("keeps the confirmation through a session reset and a configuration change", async () => {
     const f = await waitingAgent(await seedCompany(), { env: { OPENAI_API_KEY: "readable-credential" } });

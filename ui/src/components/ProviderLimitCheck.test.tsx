@@ -36,7 +36,7 @@ const limitWaits = {
   } as unknown as Issue,
   "blocked native task": {
     id: "issue-1", status: "blocked", scheduledRetry: null, executionState: null,
-    activeRecoveryAction: { cause: "native_provider_usage_limit", status: "active", evidence: { providerLimitResetAt: RESET_AT } },
+    activeRecoveryAction: { cause: "native_provider_usage_limit", status: "active", evidence: { providerLimitResetAt: RESET_AT, providerLimitAutomatic: true } },
   } as unknown as Issue,
 };
 
@@ -173,10 +173,43 @@ describe("task waiting for the provider usage limit", () => {
 
   it("keeps Retry for a blocked native task that CorpForge does not resume at the reset", () => {
     const hold = limitWaits["blocked native task"];
-    for (const evidence of [{}, { providerLimitResetAt: RESET_AT, providerLimitResume: { state: "not_retried" } }]) {
+    for (const evidence of [{}, { providerLimitResetAt: RESET_AT }, { providerLimitResetAt: RESET_AT, providerLimitAutomatic: false },
+      { providerLimitResetAt: RESET_AT, providerLimitAutomatic: true, providerLimitResume: { state: "not_requested" } }]) {
       const issue = { ...hold, interruption, activeRecoveryAction: { ...hold.activeRecoveryAction!, evidence } } as Issue;
       expect(monitorSurfaces.providerLimitBannerReplacesInterruption(issue, false)).toBe(false);
     }
+  });
+
+  const hold = (evidence: Record<string, unknown>) => ({ ...limitWaits["blocked native task"],
+    activeRecoveryAction: { ...limitWaits["blocked native task"].activeRecoveryAction!, evidence } }) as Issue;
+
+  it.each(Object.entries(limitWaits))("says when work starts for a %s that resumes by itself", async (_name, issue) => {
+    await render(<IssueMonitorBanner issue={issue} />);
+    expect(container.textContent).toMatch(/Work starts in (3h|2h 59m)/);
+  });
+
+  it.each([
+    ["a reset that is too far away", { providerLimitResetAt: new Date(Date.now() + 21 * 24 * 60 * 60_000 + 60_000).toISOString(), providerLimitAutomatic: false }, /The limit resets in 21d/],
+    ["an automatic Retry that CorpForge gave up", { providerLimitResetAt: RESET_AT, providerLimitAutomatic: true, providerLimitResume: { state: "not_requested" } }, /The limit resets in (3h|2h 59m)/],
+    ["a wait of an earlier version", { providerLimitResetAt: RESET_AT }, /The limit resets in (3h|2h 59m)/],
+    ["a reset that passed", { providerLimitResetAt: new Date(Date.now() - 60 * 60_000).toISOString(), providerLimitAutomatic: false }, /The limit was due to reset/],
+    ["a reset that the provider did not report", {}, /did not report when the limit resets/],
+  ])("asks the person to retry after %s", async (_name, evidence, reset) => {
+    await render(<IssueMonitorBanner issue={hold(evidence)} />);
+    expect(container.textContent).not.toContain("Work starts");
+    expect(container.textContent).toMatch(reset);
+    expect(container.textContent).toContain("Retry the task");
+  });
+
+  it("counts down while a blocked native task waits", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-27T10:00:00.000Z") });
+    try {
+      await act(async () => root.render(<QueryClientProvider client={client}>
+        <IssueMonitorBanner issue={hold({ providerLimitResetAt: "2026-12-27T13:00:00.000Z", providerLimitAutomatic: true })} /></QueryClientProvider>));
+      expect(container.textContent).toContain("Work starts in 3h");
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60 * 60_000); });
+      expect(container.textContent).toContain("Work starts in 1h");
+    } finally { vi.useRealTimers(); }
   });
 
   it("keeps monitor cancellation for a quota monitor only", async () => {
@@ -223,6 +256,8 @@ describe("agent page", () => {
     agentsApi.checkProviderLimitNow.mockResolvedValue({ outcome: "still_limited", message: "Still limited.", resumed: 0, keptWaiting: 2 });
     await renderAgent();
     await vi.waitFor(() => expect(container.textContent).toContain("2 tasks wait"));
+    expect(container.textContent).toContain("The next reset is expected in");
+    expect(container.textContent).not.toContain("Work starts");
     await click("Check usage limit");
     expect(agentsApi.checkProviderLimitNow).toHaveBeenCalledExactlyOnceWith("agent-1", "company-1");
     await settled(() => expect(container.querySelector('[role="status"]')?.textContent).toBe("Still limited."));

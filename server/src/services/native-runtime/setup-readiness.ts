@@ -255,11 +255,14 @@ export async function testNativeRunnerAuthentication(context: AdapterEnvironment
       message: `The native ${provider} runtime verified the selected account and model in ${remote ? "the selected environment" : "the CorpForge host"}.` }] };
   } catch (error) {
     if (error instanceof NativeEnvironmentProbeCleanupError) throw error;
-    if (isProviderUsageLimitFailure((error as { providerFailure?: unknown } | null)?.providerFailure)) {
+    const providerFailure = (error as { providerFailure?: { category?: unknown } } | null)?.providerFailure;
+    if (isProviderUsageLimitFailure(providerFailure)) {
       return { adapterType: "corpforge_runner", status: "warn", testedAt: new Date().toISOString(), checks: [{
         code: `${provider}_hello_probe_usage_limited`, level: "warn", usageLimited: true,
         message: `The native ${provider} runtime reached the selected account's usage limit.`,
-        hint: "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and retry." }] };
+        hint: providerFailure?.category === "quota_exhausted"
+          ? "Authentication works, but the account has no usage left. The cause can be a usage window, no credit, or a spending limit. Check the plan and billing of the account, or wait for the limit to reset. Then retry."
+          : "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and retry." }] };
     }
     const message = redactNativeProbeMessage(error instanceof Error ? error.message : "The selected native runtime could not verify this account.", { ...environment, ...(sourceAuthJson ? { [authKey]: sourceAuthJson } : {}) });
     const authentication = /(?:invalid (?:api[- ]?key|auth(?:entication)? token)|authentication (?:failed|required)|unauthenticated|unauthorized|not authenticated|please (?:log|sign) in|not logged in|\b(?:401|403)\b)/i.test(message);

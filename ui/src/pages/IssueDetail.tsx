@@ -251,6 +251,7 @@ import { issueWriteDenialForActivity } from "../lib/issue-write-denial-activity"
 import { IssueRelatedWorkPanel } from "../components/IssueRelatedWorkPanel";
 import {
   IssueMonitorBanner,
+  IssueProviderLimitBanner,
   IssueMonitorComposerStrip,
   hasVisibleMonitorSurface,
   providerLimitBannerReplacesInterruption,
@@ -8219,6 +8220,9 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
               showStatus={!issue.interruption && !issue.executionBlocker?.workspaceRecovery}
               onRecoveryControlChange={setRetainedRecoveryOwnsRetry}
               action={issue.activeRecoveryAction ?? null} />
+          )}
+          {resolvedDetailTab === "chat" && issue.conversationAgentId && (
+            <IssueProviderLimitBanner className={shellSectionClass} issue={issue} hasActiveRun={hasLiveRuns} />
           )}
           {resolvedDetailTab === "chat" && (taskRetry.error || taskRetry.takingLonger || !providerLimitBannerReplacesInterruption(issue, hasLiveRuns)) && (
             <ExecutionBlockerNotice className={shellSectionClass} presentation={issue.interruption} blockers={issue.blockedBy}

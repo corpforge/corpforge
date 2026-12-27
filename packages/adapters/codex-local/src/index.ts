@@ -31,6 +31,21 @@ export const providerModel: AdapterProviderModel = {
       return "";
     }
   },
+  accountEnv: (env) => {
+    const binding = env.CODEX_CONFIG;
+    const plain = typeof binding === "object" && binding !== null ? binding as { type?: unknown; value?: unknown } : null;
+    const raw = plain?.type === "plain" ? plain.value : binding;
+    if (typeof raw !== "string") return env;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return env;
+      const { model: _model, ...account } = parsed as Record<string, unknown>;
+      const { CODEX_CONFIG: _config, ...rest } = env;
+      return Object.keys(account).length ? { ...rest, CODEX_CONFIG: JSON.stringify(account) } : rest;
+    } catch {
+      return env;
+    }
+  },
 };
 export const DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX = true;
 
