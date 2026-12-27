@@ -390,6 +390,22 @@ describePostgres("provider usage limit check", () => {
     await expectUntouched(second.waiting);
   }, 60_000);
 
+  it.each(["done", "cancelled"] as const)("sends no request for a task that is %s while an earlier model is checked", async status => {
+    const company = await seedCompany();
+    const first = await waitingAgent(company, { model: "model-one" });
+    const closed = await waitingAgent(company, { model: "model-two" });
+    const alsoClosed = await waitingAgent(company, { model: "model-three" });
+    const open = await waitingAgent(company, { model: "model-three" });
+    probe.before = async () => {
+      if (probe.calls === 1) await db.update(issues).set({ status }).where(inArray(issues.id, [closed.issueId, alsoClosed.issueId]));
+    };
+    expect(await check(first)).toMatchObject({ outcome: "usage_available", resumed: 2, keptWaiting: 0 });
+    expect(probe.models).toEqual(["model-one", "model-three"]);
+    await settle();
+    expect(dispatched.has(open.waiting.id)).toBe(true);
+    expect(dispatched.has(closed.waiting.id) || dispatched.has(alsoClosed.waiting.id)).toBe(false);
+  }, 90_000);
+
   it("sends one request for two agents that use the same account and model", async () => {
     const company = await seedCompany();
     const first = await waitingAgent(company, { model: "model-one" });
@@ -657,13 +673,13 @@ describePostgres("provider usage limit check", () => {
   describe("credentials that change", () => {
     const createSecret = (company: Company, value: string) => secretService(db).create(company.companyId, { name: `Key ${randomUUID()}`, provider: "local_encrypted", value });
     const secretRef = (secretId: string, version?: number) => ({ env: { OPENAI_API_KEY: { type: "secret_ref", secretId, ...(version ? { version } : {}) } } });
-    async function secretAgent(company: Company, config: Record<string, unknown>) {
-      const f = await seedAgent(company);
+    async function secretAgent(company: Company, config: Record<string, unknown>, type: AdapterType = adapterType) {
+      const f = await seedAgent(company, {}, {}, type);
       await configure(f, config);
       return f;
     }
-    async function limitedAgent(company: Company, config: Record<string, unknown>) {
-      const f = await secretAgent(company, config);
+    async function limitedAgent(company: Company, config: Record<string, unknown>, type: AdapterType = adapterType) {
+      const f = await secretAgent(company, config, type);
       await reachLimit(f);
       await wake(f);
       const waiting = await scheduledRetry(f);
@@ -686,6 +702,25 @@ describePostgres("provider usage limit check", () => {
       await settle();
       expect(dispatched.has(pinned.waiting.id)).toBe(true);
       await expectUntouched(second.waiting);
+    }, 90_000);
+
+    it("sends no request when the model changes while the test is prepared", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const local = await environmentService(db).ensureLocalEnvironment();
+      const f = await limitedAgent(company, secretRef(secret.id), "claude_local");
+      try {
+        await duringDatabaseWork("secret_access_events", "insert", `update environments set env_vars =
+          '{"ANTHROPIC_MODEL":{"type":"plain","value":"model-two"}}'::jsonb where id = '${local.id}';`, async () => {
+          const result = await check(f);
+          expect(result).toMatchObject({ outcome: "check_failed", resumed: 0, keptWaiting: 1 });
+          expect(result.message).toContain("the agent's account or model changed during the check");
+        });
+        expect(probe.calls).toBe(0);
+        await expectUntouched(f.waiting);
+      } finally {
+        await db.update(environments).set({ envVars: {} }).where(eq(environments.id, local.id));
+      }
     }, 90_000);
 
     it("sends no request when every task of a model changed its account", async () => {

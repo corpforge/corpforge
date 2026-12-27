@@ -240,23 +240,30 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     }
   }
 
-  async function probeGroup(companyId: string, first: CheckableWait, others: CheckableWait[]) {
-    const changed: CheckableWait[] = [];
-    let current = first;
-    let remaining = others;
+  const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
+
+  async function probeGroup(companyId: string, key: string, waits: CheckableWait[]): Promise<{ probe: UsageProbe | null; changed: ResolvedWait[]; waiting: number }> {
+    const changed: ResolvedWait[] = [];
+    let remaining = waits;
     for (;;) {
-      const probe = await probeUsage(current);
-      if (probe.outcome !== "failed" || !probe.accountChanged) return { probe, changed };
-      changed.push(current);
-      const resolved = await resolveWaits(companyId, remaining).catch((error: unknown) => {
+      let current: ResolvedWait[];
+      try {
+        const active = await findWaits(companyId);
+        current = await resolveWaits(companyId, remaining.flatMap(wait => active.find(item => sameWait(item, wait)) ?? []));
+      } catch (error) {
         logger.warn({ err: error, companyId }, "provider limit waits could not be read again");
-        return [] as ResolvedWait[];
-      });
-      const same = resolved.filter(isCheckable).filter(wait => wait.key === first.key);
-      changed.push(...remaining.filter(wait => !same.some(item => item.kind === wait.kind && item.id === wait.id)));
+        return { probe: { outcome: "failed", reason: describeProbeError(error) }, changed, waiting: changed.length + remaining.length };
+      }
+      const same = current.filter(isCheckable).filter(wait => wait.key === key);
+      changed.push(...current.filter(wait => !same.some(item => sameWait(item, wait))));
       const [next, ...rest] = same;
-      if (!next) return { probe, changed };
-      current = next;
+      if (!next) {
+        return { changed, waiting: changed.length,
+          probe: changed.length ? { outcome: "failed", reason: PROBE_FAILURES.provider_account_changed! } : null };
+      }
+      const probe = await probeUsage(next);
+      if (probe.outcome !== "failed" || !probe.accountChanged) return { probe, changed, waiting: changed.length + same.length };
+      changed.push(next);
       remaining = rest;
     }
   }
@@ -342,6 +349,9 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return { confirmed: waiting.filter(wait => !isLater(wait)), later: waiting.filter(isLater).length };
   }
 
+  const nothingWaiting: ProviderLimitCheckResult = { outcome: "nothing_waiting", resumed: 0, keptWaiting: 0,
+    message: "No work is waiting for a provider usage limit here." };
+
   async function runCheck(companyId: string, target: ResolvedWait, groups: WaitGroup[], unverified: number,
     input: { actor: Actor; prepareChatRetry?: PrepareChatRetry }): Promise<ProviderLimitCheckResult> {
     const tasks = (count: number) => `${count} ${count === 1 ? "task" : "tasks"}`;
@@ -351,10 +361,11 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     let resumed = 0, pending = 0, controlled = 0, failed = 0, limited = 0, reason = "";
     let keptWaiting = unverified;
     for (const { model, waits } of groups) {
-      const [first, ...others] = waits;
+      const [first] = waits;
       if (!first) continue;
       const startedAt = new Date();
-      const { probe, changed } = await probeGroup(companyId, first, others);
+      const { probe, changed, waiting } = await probeGroup(companyId, first.key, waits);
+      if (!probe) continue;
       outcomes.add(probe.outcome);
       if (probe.outcome === "available") {
         const saved = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
@@ -362,11 +373,11 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
           return null;
         });
         if (!saved) {
-          limited += waits.length;
-          notes.push(`${keeps(waits.length)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
+          limited += waiting;
+          notes.push(`${keeps(waiting)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
           continue;
         }
-        const kept = changed.filter(wait => !saved.confirmed.some(item => item.kind === wait.kind && item.id === wait.id)).length;
+        const kept = changed.filter(wait => !saved.confirmed.some(item => sameWait(item, wait))).length;
         limited += kept + saved.later;
         if (kept) notes.push(`${keeps(kept)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${PROBE_FAILURES.provider_account_changed}.`);
         if (saved.later) notes.push(`${keeps(saved.later)} the provider reported a usage limit after the check started.`);
@@ -379,13 +390,14 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
           .catch((error: unknown) => logger.warn({ err: error, companyId }, "confirmed provider limit waits were not queued again"));
         continue;
       }
-      limited += waits.length;
+      limited += waiting;
       if (probe.outcome === "failed") {
         reason ||= probe.reason;
-        notes.push(`${keeps(waits.length)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${probe.reason}.`);
-      } else notes.push(`${keeps(waits.length)} the provider still reports a usage limit for ${describeProviderModel(model)}.`);
+        notes.push(`${keeps(waiting)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${probe.reason}.`);
+      } else notes.push(`${keeps(waiting)} the provider still reports a usage limit for ${describeProviderModel(model)}.`);
     }
     keptWaiting += pending + controlled + failed + limited;
+    if (!outcomes.size && !keptWaiting) return nothingWaiting;
     const unverifiedNote = unverified
       ? `${tasks(unverified)} ${unverified === 1 ? "keeps its" : "keep their"} scheduled time because an earlier version of CorpForge saved the limit, or because CorpForge could not identify the account or the model.` : "";
     const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
@@ -414,7 +426,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const candidates = waits.filter(wait => input.issueId ? wait.issueId === input.issueId : wait.agentId === input.agentId);
     const target = candidates.find(isCheckable) ?? candidates[0];
     if (!target) {
-      return { outcome: "nothing_waiting", resumed: 0, keptWaiting: 0, message: "No work is waiting for a provider usage limit here." };
+      return nothingWaiting;
     }
     const accountKey = target.provider.account?.key;
     const active = accountKey ? activeChecks.get(accountKey) : undefined;
