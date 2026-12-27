@@ -449,8 +449,8 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
         and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}
           and ${issues.status} in ('todo', 'in_progress', 'in_review')
           and not (${issues.status} = 'in_review' and ${issues.executionState}->>'status' is distinct from 'pending'
-            and ${MAX_TURN_CONTINUATION_RETRY_REASON} in (coalesce(${heartbeatRuns.scheduledRetryReason}, ''),
-              coalesce(${heartbeatRuns.contextSnapshot}->>${sql.raw(`'${PAUSED_RETRY_REASON_KEY}'`)}, '')))
+            and (${issues.monitorNextCheckAt} is not null or ${MAX_TURN_CONTINUATION_RETRY_REASON} in (coalesce(${heartbeatRuns.scheduledRetryReason}, ''),
+              coalesce(${heartbeatRuns.contextSnapshot}->>${sql.raw(`'${PAUSED_RETRY_REASON_KEY}'`)}, ''))))
           and ${heartbeatRuns.agentId}::text = case when ${issues.status} = 'in_review' and ${issues.executionState}->>'status' = 'pending'
             then ${issues.executionState}->'currentParticipant'->>'agentId' else ${issues.assigneeAgentId}::text end), false)`,
       reviewHandoff: sql<boolean>`coalesce(${heartbeatRuns.status} = 'cancelled' and ${heartbeatRuns.errorCode} = 'issue_reassigned'

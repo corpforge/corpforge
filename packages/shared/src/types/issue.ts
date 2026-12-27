@@ -511,6 +511,7 @@ export interface IssueBlockerAttention {
   terminalBlockerIssueId?: string | null;
   /** Link-ready details for the sampled blocker, including non-terminal intermediate nodes. */
   terminalBlocker?: IssueBlockerAttentionIssueSummary | null;
+  unsavedBlockerIssueId?: string | null;
 }
 
 export type IssueReviewAttentionState = "none" | "covered" | "stalled";

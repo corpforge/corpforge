@@ -208,6 +208,19 @@ Execution work is paused because the next move belongs to a reviewer or approver
 
 An external review service can also be a valid review path when the issue keeps an agent assignee and has an active one-shot monitor that will wake that assignee to check the service later.
 
+A dependent of an `in_review` task uses the same review-path rule as the review
+itself. The dependent is not reported as stopped while that review has a valid
+path. A monitor is a valid path only while it can fire: its time is in the future
+and the task has an agent assignee and no user assignee.
+
+The inbox uses a stricter rule than recovery, for the review and for its
+dependents. An agent reviewer, an agent-owned recovery action, or an open recovery
+task keeps the review out of the inbox only while something works on it: an active
+run, a queued wake, or a scheduled retry that can start. If nothing works on it,
+the inbox reports the review as stopped. A recovery action that a person or the
+board owns has its own inbox item, so the review does not show as stopped.
+Recovery still reads `reviewAttention`, which counts these paths as covered.
+
 For a native completion review addressed to an agent, the server saves the review
 card and a durable reviewer wake in the same transaction. The reviewer can act
 on the child task even when its own parent task waits for that child. The child
@@ -255,6 +268,11 @@ expires. The next run that reuses that worktree still verifies its branch before
 it starts.
 A run that used a remote environment, or a workspace with remote storage, keeps
 the wait until its files are saved.
+
+The inbox never reports a done blocker as the stopped task. While the blocker's
+last run can still save its files, there is no inbox item. When that run can no
+longer save them, the inbox reports the task that waits directly for the blocker
+and names the blocker in the item data.
 
 Daytona file export can preserve an already captured workspace archive when the
 guarded download copy runs out of sandbox capacity. It removes partial copies,
@@ -2041,6 +2059,19 @@ A healthy `blocked` issue has an explicit waiting path:
 A blocker chain is covered only when its unresolved leaf is live or explicitly waiting. An intermediate `blocked` issue does not make the chain healthy by itself.
 
 A `blocked` issue is stalled when the unresolved blocker leaf has no active run, queued wake, typed participant, pending interaction or approval, user owner, external owner/action, or recovery action. In that case the parent should show the first stalled leaf instead of presenting the dependency as calmly covered.
+
+A task with an automatic retry (`scheduled_retry`) is live while that retry can
+start by itself: it has a time, the time is not more than five minutes in the past,
+and the retry gate would let it start. The inbox applies the same gate that runs
+when the retry is due. A retry does not count when, for example, the task has
+unresolved blockers, an active subtree pause, a different assignee or review
+participant, or a different execution run. The inbox then reports the task that
+is stopped. This rule applies to `in_review` tasks too.
+
+The blocker walk is bounded. If it does not reach the end of a chain and finds no
+stopped task, the result is unknown: `blockerAttention.state` is `none`, no
+blocker is named, and the inbox shows no item. Unknown is not stopped. A blocked
+task that is nearer to a stopped leaf still reports that leaf.
 
 ## 9. Crash and Restart Recovery
 
@@ -4191,6 +4222,8 @@ storage. A cancelled run counts as a wait only when it is a legacy run, the stop
 came from a person's pause, and the run has no retained execution authority,
 session, resources or execution events. The `agent_paused` code alone is not
 that proof, and a wait that ended for another reason is not resumed here.
+An `openai_dot` or `muse` agent has no such proof, because CorpForge cannot
+confirm its external stop. Its stopped wait keeps the reconciliation path.
 
 After the resume, the recovery sweep schedules one successor with the original wake context and the
 retry reason `agent_pause_lifted`. This successor spends no failure. The

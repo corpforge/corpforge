@@ -71,6 +71,9 @@ importers:
       oxc-parser:
         specifier: 0.127.0
         version: 0.127.0
+      tsc:
+        specifier: link:scripts/tsc
+        version: link:scripts/tsc
       turbo:
         specifier: 2.11.10
         version: 2.11.10
@@ -1230,6 +1233,9 @@ importers:
       supertest:
         specifier: ^7.0.0
         version: 7.2.2
+      tsc:
+        specifier: link:../scripts/tsc
+        version: link:../scripts/tsc
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

@@ -1,10 +1,11 @@
 import { and, eq, isNotNull, or, sql } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@corpforge/db";
+import { agents, heartbeatRuns, type Db } from "@corpforge/db";
 import { noRetainedExecutionPredicate } from "./pre-dispatch-execution-evidence.js";
 
 type Run = typeof heartbeatRuns.$inferSelect;
 
 export const AGENT_PAUSED_ERROR_CODE = "agent_paused";
+export const UNCONFIRMED_STOP_PROVIDERS: readonly string[] = ["openai_dot", "muse"];
 
 export function unstartedPauseStopPredicate() {
   return and(
@@ -12,6 +13,8 @@ export function unstartedPauseStopPredicate() {
     or(eq(heartbeatRuns.errorCode, AGENT_PAUSED_ERROR_CODE), and(eq(heartbeatRuns.errorCode, "cancelled"),
       sql`coalesce(${heartbeatRuns.resultJson}->'pauseStop'->'holds', '[]'::jsonb) ? 'manual'`)),
     sql`coalesce(${heartbeatRuns.contextSnapshot}->'explicitUserContinuation', 'null'::jsonb) = 'null'::jsonb`,
+    sql`not exists (select 1 from ${agents} where ${agents.companyId} = ${heartbeatRuns.companyId} and ${agents.id} = ${heartbeatRuns.agentId}
+      and ${agents.adapterConfig}->>'provider' in (${sql.join(UNCONFIRMED_STOP_PROVIDERS.map(provider => sql`${provider}`), sql`, `)}))`,
     noRetainedExecutionPredicate(),
   );
 }

@@ -400,6 +400,7 @@ describePostgres("work that waits while a person pauses its agent", () => {
     if (reason === "another agent worked later") await insertRun(f, { status: "succeeded", agentId: f.otherId, createdAt: ago(100), startedAt: ago(100), finishedAt: ago(50) });
     if (reason === "a monitor is scheduled") await db.update(issues).set({ monitorNextCheckAt: new Date(Date.now() + 7_200_000) }).where(eq(issues.id, f.issueId));
     const before = [(await readRuns(f)).length, (await readWakes(f)).length, (await readEvents(f)).length];
+    if (reason === "a monitor is scheduled") expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "failed", canRetry: true });
     await sweep(f, 4);
     await expectWaiting(f, "in_review", before[0]!);
     expect([(await readRuns(f)).length, (await readWakes(f)).length, (await readEvents(f)).length]).toEqual(before);
@@ -474,6 +475,19 @@ describePostgres("work that waits while a person pauses its agent", () => {
       ...(reason === "a person cancelled it" ? { resultJson: { cancelledByActorType: "user" } } : {}) });
     if (reason === "another agent owns the task") await db.update(issues).set({ assigneeAgentId: f.otherId }).where(eq(issues.id, f.issueId));
     expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "failed", canRetry: true, observedRunId: run.id });
+  }, 180_000);
+
+  it.each([["openai_dot", "in_progress"], ["muse", "in_progress"], ["openai_dot", "in_review"], ["muse", "in_review"]] as const)(
+    "does not promise an automatic resume for a %s agent when the task is %s", async (provider, status) => {
+    const f = await seed(status);
+    await db.update(agents).set({ adapterConfig: { provider } }).where(eq(agents.id, f.agentId));
+    await insertRun(f, { status: "cancelled", errorCode: "agent_paused", createdAt: ago(300), finishedAt: ago(200) });
+    expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "failed", canRetry: true });
+    await sweep(f);
+    expect(startsOf(f.issueId)).toHaveLength(0);
+    expect(await readRuns(f)).toHaveLength(1);
+    expect((await readIssue(f.issueId)).status).toBe(status === "in_progress" ? "blocked" : "in_review");
+    expect(await readActions(f)).toHaveLength(status === "in_progress" ? 1 : 0);
   }, 180_000);
 
   async function handOff(f: Fixture, values: RunValues = {}) {
