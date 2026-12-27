@@ -415,7 +415,7 @@ describe("Local Browser hidden work and its hand-over window", () => {
     const startedAt = Date.now();
     const result = await handOver(h, { deadlineAt: startedAt + 2_600 });
     expect(Date.now() - startedAt).toBeLessThan(2_600);
-    expect(result).toMatchObject({ handedOver: true, pageLoaded: false, next: expect.stringContaining("reload") });
+    expect(result).toMatchObject({ handedOver: true, pageLoaded: false, next: expect.stringContaining(pageUrl) });
     expect(h.launched.map(browser => browser.closed)).toEqual([true, false]);
     expect(pids(h)).toEqual([h.launched[1].pid]);
   });
@@ -447,10 +447,71 @@ describe("Local Browser hidden work and its hand-over window", () => {
       ["browser_close", {}], ["browser_hand_over", { message: "Again." }]] as const) {
       await expect(h.call(tool, parameters)).rejects.toMatchObject({ status: 409, details: { code: "local_browser_handing_over" } });
     }
+    expect(LOCAL_BROWSER_REFUSAL_CODES).toContain("local_browser_handing_over");
     launch.open();
     await handed;
     expect(h.launched[0].actions).toEqual([`navigate ${pageUrl}`]);
     expect(h.launched).toHaveLength(2);
+  });
+
+  it("does not report a click that was already running when the hand-over started as a refusal", async () => {
+    const launch = gate();
+    const click = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl });
+    h.launched[0].page.click = () => click.opened;
+    const clicked = expect(h.call("browser_click", { selector: "a" })).rejects.toMatchObject({
+      status: 409, details: { code: "local_browser_handing_over_after_action" },
+    });
+    const handed = handOver(h);
+    await vi.waitFor(() => expect(() => h.sessions.current(owner)).toThrow());
+    click.open();
+    await clicked;
+    expect(LOCAL_BROWSER_REFUSAL_CODES).not.toContain("local_browser_handing_over_after_action");
+    launch.open();
+    await handed;
+  });
+
+  it.each([
+    { how: "Chrome exits", reason: "closed", close: async (h: ReturnType<typeof hidden>) => { h.launched[1].exitUnexpectedly(); } },
+    { how: "the Apps panel closes it", reason: "closed", close: (h: ReturnType<typeof hidden>) => h.sessions.closeForPerson(connectionId) },
+  ])("reports the handed-over page once when $how before the page loads", async ({ close, reason }) => {
+    const load = gate();
+    const h = hidden({ beforeNavigate: (_url, input) => (input.headless ? undefined : load.opened) });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    const handed = handOver(h, { connection: savedConnection });
+    await vi.waitFor(() => expect(h.scheduled.size).toBe(1));
+    expect(h.launched[1].page.url()).toBe("about:blank");
+    await close(h);
+    load.open();
+    await handed;
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ owner, url: pageUrl, reason })]]);
+  });
+
+  it.each([
+    { name: "failed to load and the person closes it", shown: "chrome-error://chromewebdata/", reason: "closed" },
+    { name: "never loaded and its deadline passes", shown: "about:blank", reason: "timed_out" },
+  ])("reports the handed-over page once when the window $name", async ({ shown, reason }) => {
+    const h = hidden({ beforeNavigate: (_url, input) => { if (!input.headless) throw new Error("net::ERR_CONNECTION_REFUSED"); } });
+    await h.call("browser_navigate", { url: pageUrl });
+    expect(await handOver(h)).toMatchObject({ pageLoaded: false });
+    h.launched[1].page.url = () => shown;
+    if (reason === "timed_out") h.scheduled.get("handover:run-1")!.run();
+    else await h.launched[1].closeLastTab();
+    await vi.waitFor(() => expect(h.sessions.size()).toBe(0));
+    await vi.waitFor(() => expect(h.onHandoverClosed).toHaveBeenCalled());
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ owner, url: pageUrl, reason })]]);
+  });
+
+  it.each(["closed", "timed_out"])("reports the page the person moved to when the window is %s", async (reason) => {
+    const h = hidden();
+    await h.call("browser_navigate", { url: pageUrl });
+    await handOver(h);
+    await h.launched[1].page.navigate("http://other.test/accounts", 1_000);
+    if (reason === "timed_out") h.scheduled.get("handover:run-1")!.run();
+    else await h.launched[1].closeLastTab();
+    await vi.waitFor(() => expect(h.onHandoverClosed).toHaveBeenCalled());
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ url: "http://other.test/accounts", reason })]]);
   });
 
   it.each([

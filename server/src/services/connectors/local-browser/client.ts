@@ -8,7 +8,7 @@ import { LocalBrowserLaunchError, playwrightChromeLauncher } from "./launcher.js
 import { localBrowserProfileDirectory, localBrowserProfileFor } from "./profiles.js";
 import { LocalBrowserSavedSessionError } from "./saved-session.js";
 import {
-  LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserProfileFree,
+  LocalBrowserSessionError, createLocalBrowserSessions, isWebUrl, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserProfileFree,
   type LocalBrowserSession, type LocalBrowserSessions,
 } from "./sessions.js";
 
@@ -101,7 +101,7 @@ export const LOCAL_BROWSER_REFUSAL_CODES = [
   "local_browser_site_busy", "local_browser_profile_busy", "local_browser_not_open",
   "local_browser_arguments_invalid", "local_browser_run_required", "local_browser_task_required",
   "local_browser_public_deployment", "local_browser_connection_not_found", "local_browser_tool_not_found",
-  "local_browser_session_unreadable",
+  "local_browser_session_unreadable", "local_browser_handing_over",
 ] as const;
 
 /** After a navigation, click or typing the page may already be on an exclusive
@@ -110,8 +110,9 @@ function claimSiteAfterAction(sessions: LocalBrowserSessions, owner: Parameters<
   try {
     sessions.claimSite(owner, url);
   } catch (error) {
-    if (error instanceof LocalBrowserSessionError && error.code === "local_browser_site_busy") {
-      throw failure(error.status, "local_browser_site_busy_after_action", error.message);
+    if (error instanceof LocalBrowserSessionError
+      && (error.code === "local_browser_site_busy" || error.code === "local_browser_handing_over")) {
+      throw failure(error.status, `${error.code}_after_action`, error.message);
     }
     throw error;
   }
@@ -130,7 +131,9 @@ const SIGN_IN_GUIDANCE = {
 
 const REOPENED_WINDOW = "The page was loaded again in a new visible window with the same cookies and local storage. Text typed in forms, "
   + "session storage and IndexedDB were not carried over.";
-const PAGE_NOT_LOADED = "The page did not finish loading in the window; the person can reload it.";
+const pageNotLoaded = (url: string) => isWebUrl(url)
+  ? `The page did not finish loading in the window, and reloading may not open it. Give the person its address: ${url}`
+  : "The window is empty because your browser had no web page open.";
 
 export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sessions: LocalBrowserSessions = localBrowserSessions()) {
   if ((input.deploymentExposure ?? configuredDeploymentExposure()) === "public") {
@@ -216,7 +219,7 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
           handedOver: true,
           pageLoaded,
           closesAt: new Date(closesAt).toISOString(),
-          next: (reopened ? `${REOPENED_WINDOW} ` : "") + (pageLoaded ? "" : `${PAGE_NOT_LOADED} `)
+          next: (reopened ? `${REOPENED_WINDOW} ` : "") + (pageLoaded ? "" : `${pageNotLoaded(page.url)} `)
             + "The window is now the person's and stays open after your run. If you need them to act before you continue, "
             + "end your turn now with the task in_review and a comment saying what to do in the window; CorpForge comments "
             + "and wakes you when they close it. If they only need the page, you may finish the task. Do not wait in this run.",

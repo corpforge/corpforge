@@ -53,7 +53,7 @@ export type LocalBrowserHolder =
   | { kind: "run"; owner: LocalBrowserOwner }
   | { kind: "person"; companyId: string; userId: string; closesAt: number }
   /** A run's window the agent handed to a person; it outlives the run. */
-  | { kind: "handover"; owner: LocalBrowserOwner; message: string; closesAt: number };
+  | { kind: "handover"; owner: LocalBrowserOwner; message: string; url: string; closesAt: number };
 
 /** Why a handed-over window closed, reported once to wake the agent. */
 export interface LocalBrowserHandoverClosed {
@@ -131,6 +131,8 @@ type ReleaseReason = "closed" | "timed_out" | "shutdown" | "removed";
 
 const WAIT_OPTIONS = "Continue other work and try again later, or end your turn: CorpForge comments on the task and wakes you "
   + "when it is free. If you do not need to be signed in, use your web fetch tools instead.";
+
+export const isWebUrl = (url: string) => /^https?:/i.test(url);
 
 function configuredHeadless(): boolean | undefined {
   const value = process.env.CORPFORGE_LOCAL_BROWSER_HEADLESS;
@@ -443,7 +445,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     if (site) claimLock(profile, site, session.key, owner);
   }
 
-  function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = safeUrl(session)) {
+  function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = reportedUrl(session)) {
     if (session.holder.kind !== "handover" || (reason !== "closed" && reason !== "timed_out") || !deps.onHandoverClosed) return;
     try {
       deps.onHandoverClosed({ owner: session.holder.owner, message: session.holder.message, url, reason });
@@ -452,6 +454,11 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
 
   function safeUrl(session: LocalBrowserSession): string {
     try { return session.browser.page.url(); } catch { return ""; }
+  }
+
+  function reportedUrl(session: LocalBrowserSession): string {
+    const url = safeUrl(session);
+    return session.holder.kind === "handover" && !isWebUrl(url) ? session.holder.url : url;
   }
 
   /**
@@ -467,7 +474,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     scheduler.cancel(key);
     updateSubscription();
     if (!session) { sessionProfiles.delete(key); releaseLocks(key); return false; }
-    const url = safeUrl(session);
+    const url = reportedUrl(session);
     // A removed connection's sign-ins are being deleted, so nothing is saved.
     if (reason !== "removed") await saveChanges(session);
     try { await session.browser.close(); }
@@ -485,13 +492,13 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     return new LocalBrowserSessionError("The run's browser closed before its window was handed over.", 409, "local_browser_run_ended");
   }
 
-  function deliver(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string): number {
+  function deliver(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string, url: string): number {
     const closesAt = now() + PERSON_WINDOW_LIFETIME_MS;
     let key = handoverKey(owner.runId);
     for (let count = 2; sessions.has(key); count += 1) key = `${handoverKey(owner.runId)}:${count}`;
     sessions.delete(owner.runId);
     session.key = key;
-    session.holder = { kind: "handover", owner, message, closesAt };
+    session.holder = { kind: "handover", owner, message, url, closesAt };
     sessions.set(key, session);
     const profileKey = sessionProfiles.get(owner.runId);
     if (profileKey) { sessionProfiles.delete(owner.runId); sessionProfiles.set(key, profileKey); }
@@ -501,7 +508,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     return closesAt;
   }
 
-  async function openHandoverWindow(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string,
+  async function openHandoverWindow(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string, url: string,
     left: () => number): Promise<LocalBrowserSession> {
     const assertHeld = () => { if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver(); };
     const state = await withTimeout(
@@ -510,7 +517,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     await saveChanges(session, state);
     assertHeld();
     const launchMs = Math.max(left() / 2, left() - HANDOVER_AFTER_LAUNCH_MS);
-    const holder: LocalBrowserHolder = { kind: "handover", owner, message, closesAt: now() + PERSON_WINDOW_LIFETIME_MS };
+    const holder: LocalBrowserHolder = { kind: "handover", owner, message, url, closesAt: now() + PERSON_WINDOW_LIFETIME_MS };
     const opening = openBrowser(handoverKey(owner.runId), holder, session.profile, state, false, launchMs);
     try {
       return await withTimeout(opening, launchMs);
@@ -530,24 +537,24 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
         "This browser runs hidden on the computer that runs CorpForge, so a person cannot use it. Tell the person what you need in the task instead.",
         409, "local_browser_handover_hidden");
     }
+    const url = safeUrl(session);
     if (session.visible) {
       await saveChanges(session);
       if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver();
-      return { closesAt: deliver(session, owner, message), reopened: false, pageLoaded: true };
+      return { closesAt: deliver(session, owner, message, url), reopened: false, pageLoaded: true };
     }
 
-    const url = safeUrl(session);
     let settle!: () => void;
     handingOver.set(owner.runId, new Promise<void>(resolve => { settle = resolve; }));
     let window: LocalBrowserSession;
     let closesAt: number;
     try {
-      window = await openHandoverWindow(session, owner, message, left);
+      window = await openHandoverWindow(session, owner, message, url, left);
       if (window.exited || sessions.get(owner.runId) !== session) {
         await discard(window);
         throw new Error("The window closed before it was handed over.");
       }
-      closesAt = deliver(window, owner, message);
+      closesAt = deliver(window, owner, message, url);
     } catch (error) {
       if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver();
       const cause = error instanceof LocalBrowserLaunchError ? ` ${error.message}` : "";
@@ -564,7 +571,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     const hiddenClosed = trackClosing(session.browser.close().then(() => forgetProcess(session)));
     await withTimeout(hiddenClosed, left() / 2).catch(() => undefined);
     let pageLoaded = false;
-    if (/^https?:/i.test(url)) {
+    if (isWebUrl(url)) {
       const loadMs = left();
       pageLoaded = await withTimeout(window.browser.page.navigate(url, loadMs), loadMs).then(() => true, () => false);
     }

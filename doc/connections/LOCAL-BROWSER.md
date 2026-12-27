@@ -78,7 +78,8 @@ panel also says how runs share the profile and lists its exclusive sites.
   site was touched (busy, no browser open, invalid arguments, and similar). The
   gateway records those codes on the invocation, and the fence lets a recovery
   run repeat such a call. Every other failure, including
-  `local_browser_site_busy_after_action` and any error page a site returns,
+  `local_browser_site_busy_after_action`,
+  `local_browser_handing_over_after_action` and any error page a site returns,
   keeps the fence.
 - **Upgrade.** A connection saved by an earlier release has a Chrome profile
   folder and no `corpforge-session.enc`. Its first browser reads that folder's
@@ -136,8 +137,15 @@ own browser with shell commands.
 - **A new window replaces the hidden browser.** Chrome cannot change from
   hidden to visible. CorpForge reads the hidden browser's cookies and local
   storage, starts a visible Chrome with them in memory, closes the hidden one
-  and then loads the page, so the two never use the session at the same time.
-  This works for fresh and saved profiles.
+  and then loads the page. This works for fresh and saved profiles.
+- **The two browsers can overlap for a short time.** CorpForge waits for the
+  hidden browser to close before it loads the page, but not past the action's
+  deadline. If that close is slow, the window loads the page while the hidden
+  browser still uses the session.
+- **A cookie renewed while the window opens can be lost.** The hidden page
+  stays open until the window starts. If the page renews a cookie after
+  CorpForge read the session, the window has the older cookie and the new one
+  is not saved. The site can then ask the person to sign in again.
 - **Some state is not carried over**: session storage, IndexedDB, and text
   typed in forms. The page is loaded again from its URL. Agents must hand a
   page over before they fill it in; the action's result says so.
@@ -145,12 +153,17 @@ own browser with shell commands.
   `local_browser_handover_failed` (503). The hidden browser stays with the run,
   on the same page and with its locks.
 - **If the page does not load, the hand-over still counts.** The result has
-  `pageLoaded: false`, and the person can reload the page.
+  `pageLoaded: false` and the page's address, so the agent can give it to the
+  person: reloading a window that never reached the page does not open it.
 - **It fits in the action's 30 seconds.** Reading the session, starting Chrome,
   closing the hidden browser and loading the page share one deadline. A window
   that opens too late is closed.
 - **Other browser actions of the run are refused** with
-  `local_browser_handing_over` (409) while the window opens.
+  `local_browser_handing_over` (409) while the window opens. The refusal comes
+  before Chrome is touched, so a recovery run may repeat the call. An action
+  that was already running when the hand-over started may have reached the
+  site; it returns `local_browser_handing_over_after_action` (409), which keeps
+  the fence.
 - **If the run ends, the server stops or the connection is removed while the
   window opens**, both browsers close and nobody is woken.
 - **The window outlives the run.** Its session key is `handover:<runId>` (with
@@ -159,6 +172,9 @@ own browser with shell commands.
   and exclusive sites without freeing them.
 - **It closes once**: when the person closes Chrome, from **Close sign-in
   window** in Apps, or after 30 minutes through the shared work scheduler.
+- **The notice names the page.** It gives the web page the window shows when it
+  closes. If the window shows none, because the page did not load, it gives the
+  page the agent handed over.
 - **Closing wakes the agent only if it is still waiting.** CorpForge adds a
   system comment to the task and wakes the assignee with an
   `issueStateGuard` of `in_progress`/`in_review` for the same agent. A task
