@@ -47,7 +47,7 @@ your files. Read the full body of a rule only in these cases:
 
 These rules supplement this file and any applicable nested `AGENTS.md`
 instructions. See [`rules/README.md`](rules/README.md) for rule authoring and
-Greptile setup.
+CodeRabbit setup.
 
 ## 3. Repo Map
 

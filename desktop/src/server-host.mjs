@@ -81,7 +81,9 @@ try {
   const serverModule = await import(pathToFileURL(entry).href);
   console.log(`[desktop-host] server code loaded in ${((performance.now() - loadStartedAt) / 1000).toFixed(1)}s`);
   send({ type: "progress", phase: "starting" });
-  started = await serverModule.startServer();
+  started = await serverModule.startServer({
+    onDatabaseStatus: (status) => send({ type: "database", status }),
+  });
   void heartbeat?.terminate();
   if (stopping) {
     // A stop request arrived while the server was still booting.
@@ -97,6 +99,6 @@ try {
 } catch (error) {
   void heartbeat?.terminate();
   console.error("[desktop-host] server failed to start", error);
-  send({ type: "error", message: error instanceof Error ? error.message : String(error) });
+  send({ type: "error", message: error instanceof Error ? error.message : String(error), code: error?.code });
   process.exit(1);
 }

@@ -317,7 +317,8 @@ import { removeNativeHarnessBackup } from "./native-harness-backup-cleanup.js";
 import { registerLiveRunnerGoalController } from "../runner-goal-control-broker.js";
 import { applyRunnerGoalPrpEvent } from "../runner-goals.js";
 import { currentControllerProcessStamp, currentProcessSpaceHash } from "../controller-process-identity.js";
-import { proveOwnerGone } from "../owner-proof.js";
+import { observeOwnersBeforeLock, proveOwnerGone } from "../owner-proof.js";
+import { nativeControllerOwnerStamp } from "./native-owner-stamps.js";
 import {
   binaryTargetFromHeader,
   cachedFileSha256,
@@ -5797,6 +5798,7 @@ async function inspectFinishedPerTurnRunnerdOwner(input: {
   identity: RunnerdDurableIdentity;
   execution: NativeExecutionInput;
   projectedControlBytes?: string;
+  readControllerStartedAt?: (pid: number) => Promise<Date | null>;
   runnerExecutionTarget?: AdapterExecutionTarget | null;
   onLog?: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
 }): Promise<{ finished: true; run: typeof heartbeatRuns.$inferSelect; recheck: () => Promise<string | null> }
@@ -5861,7 +5863,7 @@ async function inspectFinishedPerTurnRunnerdOwner(input: {
     !activeNativeSessions.has(identity.runId) && !nativeSessionStartups.has(identity.runId);
   const profile = record(prior.run.runnerProfileJson);
   const stopped: NativeControllerTakeoverDecision = finishedHere() ? { allowed: true, reason: "finished_here" } : await evaluateNativeControllerTakeover({ owner: prior.owner,
-    now: new Date(), requireStoppedController: true,
+    now: new Date(), requireStoppedController: true, readProcessStartedAt: input.readControllerStartedAt,
     remoteLeaseFenced: readNativeControllerRecovery(profile.nativeControllerRecovery, profile.sessionCheckpoint) !== null });
   if (!stopped.allowed) return refuse(`controller_${retirementReasonName("controllerReason", stopped.reason)}`);
   await recordLegacyHostFallbackProof(input.db, prior.run, stopped, "native_retirement");
@@ -7103,6 +7105,12 @@ async function refreshFinishedPerTurnRunnerdProjection(
   input: Parameters<typeof restorePerTurnRunnerdController>[0], root: string, reference: RunnerdDurableIdentity, sourceRunId: string, external: boolean, referenceBytes: string,
 ): Promise<void> {
   const refuse = (reason: string): never => { throw new Error(`native_runner_checkpoint_projection_held:${reason}`); };
+  const { readStartedAt: readControllerStartedAt } = await observeOwnersBeforeLock(async () =>
+    (await input.db.select().from(nativeRunFinalizations)
+      .where(and(eq(nativeRunFinalizations.companyId, input.execution.binding.companyId),
+        inArray(nativeRunFinalizations.runId, [reference.runId, sourceRunId]))))
+      .map(owner => ({ ...nativeControllerOwnerStamp(owner, "native_controller"),
+        bootId: null, requireRecordedProcessSpace: false })));
   await input.db.transaction(async tx => {
     await lockSourceRecoveryCoordinators(tx, input.execution.binding.companyId,
       [reference.runId, sourceRunId, input.execution.binding.runId]);
@@ -7146,9 +7154,9 @@ async function refreshFinishedPerTurnRunnerdProjection(
         projectedControlBytes = readBoundedNativeFile(resolve(oldRoot, "control-plane", "control-plane-state.json"),
           NATIVE_CONTROL_PLANE_STATE_MAX_BYTES, "native_runner_checkpoint_invalid").toString("utf8");
       }
-      const oldProof = await inspectFinishedPerTurnRunnerdOwner({ ...input, db: tx as unknown as Db, root, identity: reference, projectedControlBytes });
+      const oldProof = await inspectFinishedPerTurnRunnerdOwner({ ...input, db: tx as unknown as Db, root, identity: reference, projectedControlBytes, readControllerStartedAt });
       if (!oldProof.finished) return refuse(oldProof.refused);
-      const sourceProof = await inspectFinishedPerTurnRunnerdOwner({ ...input, db: tx as unknown as Db, root: sourceRoot, identity: sourceIdentity });
+      const sourceProof = await inspectFinishedPerTurnRunnerdOwner({ ...input, db: tx as unknown as Db, root: sourceRoot, identity: sourceIdentity, readControllerStartedAt });
       if (!sourceProof.finished) return refuse(`source_${sourceProof.refused}`);
       if (reference.runId !== sourceRunId && oldProof.run.createdAt >= sourceProof.run.createdAt) return refuse("source_not_newer");
       for (const run of [oldProof.run, sourceProof.run]) {

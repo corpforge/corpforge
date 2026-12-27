@@ -156,8 +156,9 @@ workflow instead when the fix belongs in `corpforge-cloud`.
 - Split independent fixes into independently reviewable PRs; disclose actual
   dependencies. Attach every created PR to the current chat/task where supported.
 - After each push, refresh the head SHA. Address actionable reviews and failures,
-  rerun affected local proof, and wait for fresh review and all expected checks
-  on that SHA. Follow this repo's Greptile 5/5/no-unresolved-findings requirement.
+  rerun affected local proof, and wait for all expected CI checks on that SHA.
+  Request another CodeRabbit review only after substantial changes. Follow
+  "CodeRabbit Review" in `CONTRIBUTING.md`: a missing review does not block.
 - Distinguish code failures from runner shutdowns or external outages. Rerun a
   demonstrated transient failure once. Cancel obsolete runs only after verifying
   they belong to this work and an older head; never terminate unrelated jobs.

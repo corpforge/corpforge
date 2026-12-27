@@ -55,12 +55,48 @@ describe("controller process-space identity", () => {
   });
 
   it.each(["unreadable", "malformed", "unsupported"] as const)("fails closed without an owner PID probe for %s identity", async mode => {
-    platform(mode === "unsupported" ? "win32" : "darwin");
+    platform(mode === "unsupported" ? "freebsd" : "darwin");
     if (mode === "unreadable") state.sysctl.mockImplementation(() => { throw new Error("sysctl unavailable"); });
     if (mode === "malformed") state.sysctl.mockReturnValue("not-a-kernel-uuid");
     const owner = await fresh();
     expect((await owner.currentControllerProcess()).hostHash).toBe("unknown");
     expect(owner.sameProcessSpace("unknown")).toBe(false);
     if (mode === "unsupported") expect(state.sysctl).not.toHaveBeenCalled();
+  });
+
+  const machineGuid = "0A1B2C3D-0000-4000-8000-00000000000a";
+  const registryValue = (value: string) => `\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Cryptography\r\n    MachineGuid    REG_SZ    ${value}\r\n\r\n`;
+
+  it("names a Windows computer by its machine id, read once and never exposed", async () => {
+    platform("win32");
+    state.sysctl.mockReturnValue(registryValue(machineGuid));
+    const owner = await fresh();
+    const first = await owner.currentControllerProcess();
+    expect(first.hostHash).toMatch(/^[0-9a-f]{32}$/);
+    expect(state.sysctl).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^[A-Z]:\\.*\\System32\\reg\.exe$/i),
+      ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid", "/reg:64"],
+      expect.objectContaining({ encoding: "utf8", timeout: 5_000, windowsHide: true }));
+    expect(state.read).not.toHaveBeenCalled(); expect(state.link).not.toHaveBeenCalled();
+    expect(JSON.stringify(first).toLowerCase()).not.toContain(machineGuid.toLowerCase());
+    await owner.currentControllerProcess();
+    expect(state.sysctl).toHaveBeenCalledTimes(1);
+
+    const restarted = await fresh();
+    expect(restarted.currentControllerBootId()).not.toBe(owner.currentControllerBootId());
+    expect(restarted.sameProcessSpace(first.hostHash)).toBe(true);
+    state.sysctl.mockReturnValue(registryValue("0a1b2c3d-0000-4000-8000-00000000000b"));
+    expect((await fresh()).sameProcessSpace(first.hostHash)).toBe(false);
+  });
+
+  it.each([
+    ["reg.exe fails", () => { throw new Error("spawnSync reg.exe ETIMEDOUT"); }],
+    ["the value is missing", () => "\r\nEnd of search: 0 match(es) found.\r\n"],
+    ["the value is not a machine id", () => registryValue("not-a-guid")],
+  ])("keeps the Windows process space unknown when %s", async (_label, read) => {
+    platform("win32");
+    state.sysctl.mockImplementation(read);
+    const owner = await fresh();
+    expect((await owner.currentControllerProcess()).hostHash).toBe("unknown");
+    expect(owner.sameProcessSpace("unknown")).toBe(false);
   });
 });

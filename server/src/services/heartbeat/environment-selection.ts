@@ -33,6 +33,7 @@ import type { executionWorkspaceService } from "../execution-workspaces.js";
 import type { instanceSettingsService } from "../instance-settings.js";
 import type { TrustPresetResolution } from "../trust-preset-resolver.js";
 import { WORKSPACE_BUSY_RETRY_REASON } from "../../modules/run-dispatch/index.js";
+import { appendTaskMarkdownNote } from "./task-markdown.js";
 import { WorkspaceBusyDeferral, type createHeartbeatRetries } from "./retries.js";
 import { ConfigurationIncompleteFailure } from "./run-preparation.js";
 import { resolveNativeRecoveryExecutionWorkspaceBinding, resolveExecutionWorkspaceReuseRequestForIssue, WorkspaceValidationFailure } from "./workspaces.js";
@@ -464,30 +465,7 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
       const concurrentWorkspaceNote =
         `shared workspace is concurrently held by run ${workspaceHolder.runId} (issue ${holderIssueLabel}); ` +
         "expect concurrent mutations, coordinate via commits";
-      const appendConcurrentWorkspaceNote = (value: unknown) => {
-        const existing = typeof value === "string" ? value.trimEnd() : "";
-        return existing
-          ? `${existing}\n${concurrentWorkspaceNote}`
-          : concurrentWorkspaceNote;
-      };
-      context.corpforgeTaskMarkdown = appendConcurrentWorkspaceNote(
-        context.corpforgeTaskMarkdown,
-      );
-      context.corpforgeTaskMarkdownAssignment = appendConcurrentWorkspaceNote(
-        context.corpforgeTaskMarkdownAssignment,
-      );
-      if (typeof context.corpforgeTaskMarkdownCompact === "string") {
-        context.corpforgeTaskMarkdownCompact =
-          appendConcurrentWorkspaceNote(
-            context.corpforgeTaskMarkdownCompact,
-          );
-      }
-      if (typeof context.corpforgeTaskMarkdownAssignmentCompact === "string") {
-        context.corpforgeTaskMarkdownAssignmentCompact =
-          appendConcurrentWorkspaceNote(
-            context.corpforgeTaskMarkdownAssignmentCompact,
-          );
-      }
+      appendTaskMarkdownNote(context, concurrentWorkspaceNote);
       logger.info(
         {
           event: "shared_workspace_concurrent_dispatch",

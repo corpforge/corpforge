@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, Menu, Tray, nativeImage, shell } from "electron";
 import { resolveDesktopConfig } from "./config.mjs";
 import { handleLaunch, secondInstanceAction } from "./launch.mjs";
+import { createRestartPolicy } from "./restart-policy.mjs";
 import { createServerSupervisor, STARTUP_STALLED } from "./server-supervisor.mjs";
-import { formatExitCode, startingPage, statusPageUrl } from "./status-page.mjs";
+import { formatExitCode, recoveryPage, startingPage, statusPageUrl } from "./status-page.mjs";
 import { createUpdater } from "./updater.mjs";
 
 const srcDir = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,7 @@ const STARTING_LOG_CHARS = 1500;
 // A start that stalls is retried this many times before the app gives up: a
 // second start usually finds the server files already scanned by the antivirus.
 const STALLED_START_RETRIES = 1;
+const DATABASE_WAIT_PAGE_MIN_MS = 5000;
 
 app.setName("CorpForge Desktop");
 if (process.platform === "win32") app.setAppUserModelId("ai.corpforge.desktop");
@@ -44,9 +46,36 @@ let serverUi = false;
 let logStream = null;
 let logTail = "";
 let quitting = false;
+let installing = false;
 let trayHintShown = false;
 let updater = null;
 let updateNoticeVersion = null;
+let startId = 0;
+let resumeUrl = null;
+let showingDatabaseWait = false;
+
+const restartPolicy = createRestartPolicy({
+  restart: () => void startServer(),
+  onWaiting: ({ cause, detail, attempt, nextAttemptAt }) => {
+    appendLog(`[desktop] next server start at ${new Date(nextAttemptAt).toISOString()} (cause ${cause}, attempt ${attempt})\n`);
+    showStatus(recoveryPage({ subject: "server", cause, detail, attempt, nextAttemptAt, log: logTail }));
+  },
+  onGaveUp: ({ detail, attempts }) => {
+    showStatus({
+      title: attempts > 0 ? "El servidor de CorpForge se ha detenido" : "No se pudo iniciar CorpForge",
+      detail: attempts > 0
+        ? `${detail} No ha vuelto tras ${attempts} intentos. Usa "Reiniciar servidor" en el icono de la bandeja.`
+        : detail,
+      log: logTail,
+    });
+    showWindow();
+  },
+});
+
+function cancelRestart() {
+  restartPolicy.cancel();
+  startId += 1;
+}
 
 function appendLog(text) {
   logTail = (logTail + text).slice(-LOG_TAIL_CHARS);
@@ -89,6 +118,12 @@ function showStatus(page) {
   if (mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(statusPageUrl(page));
 }
 
+function rememberPage() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const url = mainWindow.webContents.getURL();
+  if (isSameOrigin(url)) resumeUrl = url;
+}
+
 function noUiPage() {
   return {
     title: "El servidor encontrado no muestra la interfaz",
@@ -107,7 +142,9 @@ function loadServer() {
     showStatus(noUiPage());
     return Promise.resolve();
   }
-  return mainWindow.loadURL(serverUrl);
+  const url = resumeUrl && isSameOrigin(resumeUrl) ? resumeUrl : serverUrl;
+  resumeUrl = null;
+  return mainWindow.loadURL(url);
 }
 
 function showWindow() {
@@ -196,9 +233,12 @@ async function startUpdater() {
       // Stop the server in an orderly way first, so the installer does not cut
       // running agents or the embedded database.
       prepareToInstall: async () => {
+        installing = true;
+        cancelRestart();
         await supervisor?.stop();
       },
       onChange: (state) => {
+        if (state.status === "error") installing = false;
         refreshTray();
         if (state.status === "downloaded") noticeUpdateReady(state.version);
       },
@@ -261,7 +301,23 @@ function createTray() {
   refreshTray();
 }
 
+function handleDatabaseStatus(status) {
+  if (status.state === "waiting_for_memory") {
+    if (!showingDatabaseWait && status.nextAttemptAt - Date.now() < DATABASE_WAIT_PAGE_MIN_MS) return;
+    if (!showingDatabaseWait) rememberPage();
+    showingDatabaseWait = true;
+    showStatus(recoveryPage({ subject: "database", cause: "memory", nextAttemptAt: status.nextAttemptAt, log: logTail }));
+  } else if (status.state === "recovered" && showingDatabaseWait) {
+    showingDatabaseWait = false;
+    void loadServer();
+  }
+}
+
 async function startServer({ retry = 0 } = {}) {
+  if (quitting || installing) return;
+  startId += 1;
+  const id = startId;
+  showingDatabaseWait = false;
   serverUrl = null;
   serverOwned = false;
   serverUi = false;
@@ -271,7 +327,7 @@ async function startServer({ retry = 0 } = {}) {
   let phase = null;
   const showStarting = () => {
     // Quitting shows its own page; do not draw over it.
-    if (quitting) return;
+    if (quitting || id !== startId) return;
     showStatus(
       startingPage({ phase, elapsedMs: Date.now() - startedAt, retry: retry > 0, log: logTail.slice(-STARTING_LOG_CHARS) }),
     );
@@ -288,17 +344,19 @@ async function startServer({ retry = 0 } = {}) {
       appendLog(`[desktop] server start phase: ${phase} after ${Math.round((Date.now() - startedAt) / 1000)}s\n`);
       showStarting();
     },
-    onUnexpectedExit: ({ code, signal }) => {
+    onDatabaseStatus: (status) => {
+      if (id === startId && serverUrl !== null) handleDatabaseStatus(status);
+    },
+    onUnexpectedExit: ({ code, signal, cause, databaseError }) => {
+      if (id !== startId) return;
+      appendLog(`[desktop] server exited unexpectedly (code ${formatExitCode(code)}, signal ${signal ?? "none"}, cause ${cause})\n`);
+      rememberPage();
       serverUrl = null;
       serverOwned = false;
       serverUi = false;
       refreshTray();
-      showStatus({
-        title: "El servidor de CorpForge se ha detenido",
-        detail: `Salió de forma inesperada (código ${formatExitCode(code)}, señal ${signal ?? "ninguna"}). Usa "Reiniciar servidor" en el icono de la bandeja.`,
-        log: logTail,
-      });
-      showWindow();
+      const exit = `Salió de forma inesperada (código ${formatExitCode(code)}, señal ${signal ?? "ninguna"}).`;
+      restartPolicy.serverExited({ cause, detail: databaseError ? `${exit} ${databaseError}` : exit });
     },
   });
 
@@ -307,21 +365,19 @@ async function startServer({ retry = 0 } = {}) {
     result = await supervisor.start();
   } catch (error) {
     clearInterval(startingRefresh);
+    if (id !== startId) return;
     appendLog(`[desktop] server start failed: ${error?.message ?? error}\n`);
-    if (error?.code === STARTUP_STALLED && retry < STALLED_START_RETRIES && !quitting) {
+    if (error?.code === STARTUP_STALLED && retry < STALLED_START_RETRIES && !restartPolicy.isRecovering()) {
       appendLog("[desktop] retrying the server start\n");
       return startServer({ retry: retry + 1 });
     }
     refreshTray();
-    showStatus({
-      title: "No se pudo iniciar CorpForge",
-      detail: error?.message ?? String(error),
-      log: logTail,
-    });
-    showWindow();
+    restartPolicy.startFailed({ cause: error?.failureCause ?? "other", detail: error?.message ?? String(error) });
     return;
   }
   clearInterval(startingRefresh);
+  if (id !== startId) return;
+  restartPolicy.started();
   serverUrl = result.url;
   serverOwned = result.owned;
   serverUi = result.ui;
@@ -333,8 +389,12 @@ async function startServer({ retry = 0 } = {}) {
 }
 
 async function restartServer() {
+  if (quitting || installing) return;
+  cancelRestart();
+  const id = startId;
   showStatus({ title: "Reiniciando el servidor…", busy: true });
   await supervisor?.stop();
+  if (id !== startId) return;
   await startServer();
 }
 
@@ -349,7 +409,11 @@ function startApp({ hidden }) {
   app.on("before-quit", (event) => {
     if (quitting) return;
     quitting = true;
-    if (!supervisor?.isOwned()) return;
+    cancelRestart();
+    if (!supervisor?.isOwned()) {
+      void supervisor?.stop();
+      return;
+    }
     // Hold the quit until the server has finished its orderly shutdown, so
     // running agents and the embedded database are closed cleanly.
     event.preventDefault();
