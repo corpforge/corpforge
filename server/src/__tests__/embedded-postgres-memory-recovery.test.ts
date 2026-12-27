@@ -1,7 +1,9 @@
+import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import {
   classifyEmbeddedPostgresFailure,
   createEmbeddedPostgresLogBuffer,
@@ -9,6 +11,7 @@ import {
   prepareEmbeddedPostgresNativeRuntime,
 } from "@corpforge/db";
 import { afterEach, expect, it, vi } from "vitest";
+import { stopOrphanedPostgresChildren } from "../embedded-postgres-orphans.js";
 import { createEmbeddedPostgresSupervisor, type SupervisedEmbeddedPostgres } from "../embedded-postgres-supervisor.js";
 
 type Client = { connect(): Promise<unknown>; end(): Promise<void>; query(text: string): Promise<{ rows: unknown[] }> };
@@ -32,7 +35,15 @@ async function freePort() {
   return port;
 }
 
-it("restores a killed PostgreSQL and its data after several simulated 1455 failures", async () => {
+async function suspendProcess(pid: number) {
+  await promisify(execFile)("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", [
+    "$ErrorActionPreference = 'Stop'",
+    "$native = Add-Type -PassThru -Namespace Test -Name Native -MemberDefinition '[DllImport(\"ntdll.dll\")] public static extern int NtSuspendProcess(IntPtr handle);'",
+    `if ($native::NtSuspendProcess((Get-Process -Id ${pid}).Handle) -ne 0) { throw 'Could not suspend the process' }`,
+  ].join("; ")], { windowsHide: true });
+}
+
+async function startSupervisedPostgres(simulatedFailures: number) {
   const dataDir = await mkdtemp(path.join(tmpdir(), "pg-oom-"));
   cleanups.push(() => rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
   const port = await freePort();
@@ -56,7 +67,7 @@ it("restores a killed PostgreSQL and its data after several simulated 1455 failu
   const initial = createReal();
   await initial.initialise();
   await initial.start();
-  let failuresLeft = 6;
+  let failuresLeft = simulatedFailures;
   const onRestarted = vi.fn();
   const onRecoveryExhausted = vi.fn();
   const supervisor = createEmbeddedPostgresSupervisor({
@@ -72,15 +83,36 @@ it("restores a killed PostgreSQL and its data after several simulated 1455 failu
     },
     classifyFailure: classifyEmbeddedPostgresFailure,
     memoryRetryDelaysMs: [500],
+    stopOrphans: stopOrphanedPostgresChildren,
     onRestarted,
     onRecoveryExhausted,
   });
   cleanups.push(() => supervisor.shutdown());
   await query("create table kept as select 'before the crash' as value");
 
-  process.kill(initial.process!.pid!, "SIGKILL");
+  return { postmasterPid: initial.process!.pid!, query, onRestarted, onRecoveryExhausted };
+}
+
+it("restores a killed PostgreSQL and its data after several simulated 1455 failures", async () => {
+  const { postmasterPid, query, onRestarted, onRecoveryExhausted } = await startSupervisedPostgres(6);
+
+  process.kill(postmasterPid, "SIGKILL");
   await vi.waitFor(() => expect(onRestarted).toHaveBeenCalledWith(7), { timeout: 45_000, interval: 100 });
 
   expect(onRecoveryExhausted).not.toHaveBeenCalled();
+  expect(await query("select value from kept")).toEqual([{ value: "before the crash" }]);
+}, 90_000);
+
+it.runIf(process.platform === "win32")("restarts PostgreSQL when a child of the killed server never exits", async () => {
+  const { postmasterPid, query, onRestarted, onRecoveryExhausted } = await startSupervisedPostgres(0);
+  const [checkpointer] = await query("select pid from pg_stat_activity where backend_type = 'checkpointer'") as [{ pid: number }];
+  await suspendProcess(checkpointer.pid);
+
+  process.kill(postmasterPid, "SIGKILL");
+  await vi.waitFor(() => {
+    expect(onRecoveryExhausted).not.toHaveBeenCalled();
+    expect(onRestarted).toHaveBeenCalledWith(1);
+  }, { timeout: 45_000, interval: 100 });
+
   expect(await query("select value from kept")).toEqual([{ value: "before the crash" }]);
 }, 90_000);

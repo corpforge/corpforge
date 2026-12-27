@@ -225,6 +225,7 @@ import { migrateCloudConfiguration } from "./services/cloud-configuration-migrat
 import { qualifyCloudConfigurationForCurrentImage } from "./services/cloud-configuration-qualification.js";
 import { systemdNotify } from "./services/systemd-notify.js";
 import { flushInFlightRunLogMirrors } from "./services/run-log-store.js";
+import { stopOrphanedPostgresChildren } from "./embedded-postgres-orphans.js";
 import {
   createEmbeddedPostgresSupervisor,
   type EmbeddedPostgresSupervisor,
@@ -709,6 +710,16 @@ async function startServerWithDatabaseTeardown(
           initialInstance: embeddedPostgres,
           createInstance: createEmbeddedPostgres,
           classifyFailure: classifyEmbeddedPostgresFailure,
+          stopOrphans: async (postmaster) => {
+            const stopped = await stopOrphanedPostgresChildren(postmaster);
+            if (stopped.length > 0) {
+              logger.warn({ postmasterPid: postmaster.pid, stopped }, "Stopped processes left behind by embedded PostgreSQL");
+            }
+          },
+          onOrphanCleanupFailed: (err, postmasterPid) => logger.warn(
+            { err, postmasterPid },
+            "Could not check for processes left behind by embedded PostgreSQL",
+          ),
           beforeRestart: () => {
             const runningPostgresPid = getRunningPid();
             if (runningPostgresPid) {

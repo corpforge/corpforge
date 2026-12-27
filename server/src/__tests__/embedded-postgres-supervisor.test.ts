@@ -32,6 +32,32 @@ describe("embedded PostgreSQL supervisor", () => {
     expect(onRestarted).toHaveBeenCalledWith(1);
   });
 
+  it("stops the children of the exited server before each restart until that succeeds", async () => {
+    const initial = createInstance();
+    Object.assign(initial.process, { pid: 4321 });
+    const order: string[] = [];
+    const stopOrphans = vi.fn(async ({ pid }: { pid: number; exitedAt: number }) => {
+      order.push(`stop ${pid}`);
+      if (order.length === 1) throw new Error("not enough memory");
+    });
+    const onOrphanCleanupFailed = vi.fn();
+    const failures = [new Error("first"), new Error("second"), undefined];
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: () => {
+        order.push("start");
+        return createInstance(failures.shift()).instance;
+      },
+      restartDelaysMs: [0, 0, 0],
+      stopOrphans,
+      onOrphanCleanupFailed,
+    });
+    initial.process.emit("exit", 1, null);
+    await supervisor.waitForRecovery();
+    expect(order).toEqual(["stop 4321", "start", "stop 4321", "start", "start"]);
+    expect(onOrphanCleanupFailed).toHaveBeenCalledExactlyOnceWith(expect.any(Error), 4321);
+  });
+
   it("does not restart PostgreSQL during orderly shutdown", async () => {
     const initial = createInstance();
     const createReplacement = vi.fn(() => createInstance().instance);
