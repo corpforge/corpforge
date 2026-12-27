@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerTaskDrainExpiryWork } from "../services/task-admission.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
-import { eq, sql } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   costEvents,
   activityLog,
@@ -28,6 +28,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 import { heartbeatService, getTaskDrainStatus, startTaskDrain, stopTaskDrain } from "../services/heartbeat.ts";
+import * as nativeSessionExecutor from "../services/native-runtime/native-session-executor.js";
 import { subscribeCompanyLiveEvents } from "../services/live-events.ts";
 import express from "express";
 import request from "supertest";
@@ -583,5 +584,60 @@ describeEmbeddedPostgres("heartbeat task-drain admission release", () => {
       .where(eq(issues.id, issueId))
       .then((rows) => rows[0] ?? null);
     expect(reapedIssue?.executionRunId).not.toBe(runId);
+  }, 20_000);
+
+  async function expectReapedOnlyAfterLeaseExpiry(heartbeat: ReturnType<typeof heartbeatService>, runIds: string[]) {
+    const running = await db.select({ status: heartbeatRuns.status }).from(heartbeatRuns).where(inArray(heartbeatRuns.id, runIds));
+    expect(running).toEqual(runIds.map(() => ({ status: "running" })));
+    const beforeExpiry = await heartbeat.reapOrphanedRuns();
+    expect(beforeExpiry.runIds.filter((id) => runIds.includes(id))).toEqual([]);
+    await db.update(heartbeatRuns).set({ controllerLeaseExpiresAt: sql`clock_timestamp() - interval '1 second'` })
+      .where(inArray(heartbeatRuns.id, runIds));
+    expect((await heartbeat.reapOrphanedRuns()).runIds).toEqual(expect.arrayContaining(runIds));
+  }
+
+  it("lets the orphan reaper take a claimed run whose execution throws before the lease watch", async () => {
+    const { runId } = await seedQueuedRun();
+    const heartbeat = heartbeatService(db);
+    const cleanup = vi.spyOn(nativeSessionExecutor, "retireStoppedSessionCleanupGates")
+      .mockRejectedValueOnce(new Error("simulated failure before the lease watch"));
+    try {
+      await heartbeat.resumeQueuedRuns();
+      await heartbeat.drainActiveRunExecutions();
+      expect(cleanup).toHaveBeenCalledOnce();
+    } finally {
+      cleanup.mockRestore();
+    }
+    await expectReapedOnlyAfterLeaseExpiry(heartbeat, [runId]);
+  }, 20_000);
+
+  it("lets the orphan reaper take a whole claimed batch when a later claim throws before dispatch", async () => {
+    const { companyId, agentId, runId } = await seedQueuedRun();
+    const [issue] = await db.insert(issues).values({ companyId, title: "Second task of the batch", status: "todo",
+      priority: "high", assigneeAgentId: agentId, responsibleUserId: "responsible-user" }).returning();
+    const [second] = await db.insert(heartbeatRuns).values({ companyId, agentId, invocationSource: "assignment",
+      triggerDetail: "system", status: "queued", contextSnapshot: { issueId: issue!.id, wakeReason: "issue_assigned" } }).returning();
+    await db.update(agents).set({ runtimeConfig: { heartbeat: { enabled: true, wakeOnDemand: true, maxConcurrentRuns: 2 } } })
+      .where(eq(agents.id, agentId));
+    let claims = 0;
+    const failingDb = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop !== "update") return Reflect.get(target, prop, receiver);
+        return (table: typeof issues) => {
+          if (claims === 2 && table === issues) throw new Error("simulated failure after the claim");
+          return target.update(table);
+        };
+      },
+    }) as typeof db;
+    const unsubscribe = subscribeCompanyLiveEvents(companyId, (event) => {
+      if (event.type === "heartbeat.run.status" && (event.payload as { status?: string }).status === "running") claims += 1;
+    });
+    try {
+      await heartbeatService(failingDb).resumeQueuedRuns().catch(() => undefined);
+    } finally {
+      unsubscribe();
+    }
+    expect(claims).toBe(2);
+    await expectReapedOnlyAfterLeaseExpiry(heartbeatService(db), [runId, second!.id]);
   }, 20_000);
 });

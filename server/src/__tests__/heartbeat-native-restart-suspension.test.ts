@@ -303,7 +303,7 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
       } else await f.db.update(nativeRunFinalizations).set({ leaseExpiresAt: new Date(0) })
         .where(eq(nativeRunFinalizations.runId, f.runId));
       const [admitted] = await f.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
-      await createRunLogWriterAuthority(f.db, admitted)();
+      await createRunLogWriterAuthority(f.db, admitted, new AbortController().signal)();
     };
     if (stage === "task_context") preparationFault.current = { runId: f.runId, phase: stage, act: loseAuthority };
     if (mode === "begin_failed") preparationFault.current = { runId: f.runId, phase: "run_output",

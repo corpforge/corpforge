@@ -52,7 +52,7 @@ import {
   isConversationExecutionWake,
   isWaitingConversation,
 } from "../agent-conversations.js";
-import { legacyControllerClaim } from "../legacy-controller-lease.js";
+import { captureClaimedLegacyController, legacyControllerClaim, protectClaimedLegacyController } from "../legacy-controller-lease.js";
 import {
   admitExplicitNativeContinuation,
   undeliveredLegacyUserCommentIds,
@@ -1637,7 +1637,18 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           });
         });
     if (!claimed) return null;
+    protectClaimedLegacyController(claimed);
+    const releaseClaim = captureClaimedLegacyController(claimed.id);
+    try {
+      await recordClaimedRun(claimed, claimedAt, Boolean(nativeReviewContext));
+    } catch (error) {
+      releaseClaim();
+      throw error;
+    }
+    return claimed;
+  }
 
+  async function recordClaimedRun(claimed: typeof heartbeatRuns.$inferSelect, claimedAt: Date, nativeReview: boolean) {
     publishLiveEvent({
       companyId: claimed.companyId,
       type: "heartbeat.run.status",
@@ -1659,7 +1670,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     });
     publishRunLifecyclePluginEvent(claimed);
 
-    if (!nativeReviewContext) {
+    if (!nativeReview) {
       crashPoint("wake.claim.after_run_running_before_wakeup_claimed");
       await setWakeupStatus(claimed.wakeupRequestId, "claimed", { claimedAt });
     }
@@ -1670,7 +1681,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     const claimedIssueId = readNonEmptyString(claimedContext.issueId);
     const claimedWakeReason = readNonEmptyString(claimedContext.wakeReason);
     if (
-      !nativeReviewContext && claimedIssueId &&
+      !nativeReview && claimedIssueId &&
       claimedWakeReason !== "source_scoped_recovery_action"
     ) {
       const claimedAgent = await getAgent(claimed.agentId);
@@ -1702,8 +1713,6 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           ),
         );
     }
-
-    return claimed;
   }
 
   // startNextQueuedRunForAgent checks admission suppression once, then claims
@@ -2287,7 +2296,10 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
             rejectedClaims.push({ run: queuedRun, err });
             continue;
           }
-          if (!isDeferrableClaimRejection(err)) throw err;
+          if (!isDeferrableClaimRejection(err)) {
+            for (const abandoned of claimedRuns) captureClaimedLegacyController(abandoned.id)();
+            throw err;
+          }
           logger.warn(
             { err, runId: queuedRun.id, agentId: queuedRun.agentId, companyId: queuedRun.companyId },
             "queued heartbeat run claim was rejected; leaving it queued for the next recovery pass",
