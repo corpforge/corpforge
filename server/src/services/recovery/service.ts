@@ -4713,6 +4713,72 @@ export function recoveryService(
     return updated ? "escalated" : "skipped";
   }
 
+  function strandedAssignedIssueCondition(opts?: {
+    companyId?: string;
+    issueId?: string;
+    issueCreatedAtGte?: Date | null;
+  }) {
+    return and(
+      opts?.companyId ? eq(issues.companyId, opts.companyId) : undefined,
+      opts?.issueId ? eq(issues.id, opts.issueId) : undefined,
+      isNull(issues.assigneeUserId),
+      inArray(issues.status, ["todo", "in_progress", "in_review"]),
+      or(
+        sql`${issues.assigneeAgentId} is not null`,
+        eq(issues.status, "in_review"),
+      ),
+      opts?.issueCreatedAtGte
+        ? gte(issues.createdAt, opts.issueCreatedAtGte)
+        : undefined,
+      isNull(issues.hiddenAt),
+      not(unadmittedChatWakeupCondition(issues.id, issues.companyId)),
+      notExists(db.select({ id: caseHandoffs.id }).from(caseHandoffs).where(and(
+        eq(caseHandoffs.companyId, issues.companyId),
+        eq(caseHandoffs.issueId, issues.id),
+        eq(caseHandoffs.destinationKind, "agent"),
+        inArray(caseHandoffs.state, ["awaiting_release", "pending_dispatch"]),
+      ))),
+    );
+  }
+
+  async function readParticipantRunOfRound(issue: Pick<RecoveryIssue, "id" | "companyId">, agentId: string) {
+    const run = await getLatestIssueRunForAgent(issue.companyId, issue.id, agentId);
+    return run && isTerminalIssueRun(run) &&
+      (await hasDeliveredReviewDecision(db, { companyId: issue.companyId, issueId: issue.id, run }))
+      ? null
+      : run;
+  }
+
+  async function readPendingReviewStart(scope: { companyId: string; issueId: string }): Promise<"starts" | "waits" | "failed"> {
+    const [issue] = await db.select(recoveryIssueFields).from(issues).where(strandedAssignedIssueCondition(scope));
+    const state = issue?.status === "in_review" ? parseIssueExecutionState(issue.executionState) : null;
+    const participant = state?.status === "pending" ? state.currentParticipant : null;
+    if (!issue || participant?.type !== "agent" || !participant.agentId) return "waits";
+    const agentId = participant.agentId;
+    const run = await readParticipantRunOfRound(issue, agentId);
+    if (run) {
+      return isUnsuccessfulTerminalIssueRun(run) && !isUnstartedDependencyWaitRun(run) &&
+        !(await readUnstartedPauseStop(db, { companyId: issue.companyId, runId: run.id }))
+        ? "failed"
+        : "waits";
+    }
+    if (issue.originKind === "chat_channel" || issue.conversationAgentId || isStrandedIssueRecoveryIssue(issue)) return "waits";
+    const agent = await getAgent(agentId);
+    if (!agent || agent.companyId !== issue.companyId || isAgentAwaitingSetup(agent) || !(await isAgentInvokable(agent))) return "waits";
+    const [goal] = await db.select({ id: agentTaskSessions.id }).from(agentTaskSessions).where(and(
+      eq(agentTaskSessions.companyId, issue.companyId), eq(agentTaskSessions.taskKey, issue.id), eq(agentTaskSessions.agentId, agentId),
+      sql`${agentTaskSessions.goalStatus} is not null`, sql`${agentTaskSessions.goalStatus} <> 'complete'`,
+    )).limit(1);
+    const held = Boolean(goal) ||
+      isIssueReviewPathRecoveryRun((await getLatestIssueRun(issue.companyId, issue.id))?.contextSnapshot) ||
+      (await hasPendingWakeInteraction(issue.companyId, issue.id)) ||
+      (await recoveryActionsSvc.getActiveForIssue(issue.companyId, issue.id))?.ownerType === "board" ||
+      (await isAutomaticRecoverySuppressedByPauseHold(db, issue.companyId, issue.id, treeControlSvc)) ||
+      (await isInvocationBudgetBlocked(issue, agentId)) ||
+      (await isFirstDispatchHeld(issue, agent));
+    return held ? "waits" : "starts";
+  }
+
   async function reconcileStrandedAssignedIssues(opts?: {
     companyId?: string;
     issueId?: string;
@@ -4724,29 +4790,7 @@ export function recoveryService(
     const candidates = await db
       .select(recoveryIssueFields)
       .from(issues)
-      .where(
-        and(
-          opts?.companyId ? eq(issues.companyId, opts.companyId) : undefined,
-          opts?.issueId ? eq(issues.id, opts.issueId) : undefined,
-          isNull(issues.assigneeUserId),
-          inArray(issues.status, ["todo", "in_progress", "in_review"]),
-          or(
-            sql`${issues.assigneeAgentId} is not null`,
-            eq(issues.status, "in_review"),
-          ),
-          opts?.issueCreatedAtGte
-            ? gte(issues.createdAt, opts.issueCreatedAtGte)
-            : undefined,
-          isNull(issues.hiddenAt),
-          not(unadmittedChatWakeupCondition(issues.id, issues.companyId)),
-          notExists(db.select({ id: caseHandoffs.id }).from(caseHandoffs).where(and(
-            eq(caseHandoffs.companyId, issues.companyId),
-            eq(caseHandoffs.issueId, issues.id),
-            eq(caseHandoffs.destinationKind, "agent"),
-            inArray(caseHandoffs.state, ["awaiting_release", "pending_dispatch"]),
-          ))),
-        ),
-      );
+      .where(strandedAssignedIssueCondition(opts));
 
     const result = {
       assignmentDispatched: 0,
@@ -5028,24 +5072,10 @@ export function recoveryService(
         continue;
       }
 
-      const participantLatestRunOfAnyRound =
-        issue.status === "in_review" && participantAgentId
-          ? await getLatestIssueRunForAgent(
-              issue.companyId,
-              issue.id,
-              participantAgentId,
-            )
-          : null;
       const participantLatestRunForRecovery =
-        participantLatestRunOfAnyRound &&
-        isTerminalIssueRun(participantLatestRunOfAnyRound) &&
-        (await hasDeliveredReviewDecision(db, {
-          companyId: issue.companyId,
-          issueId: issue.id,
-          run: participantLatestRunOfAnyRound,
-        }))
-          ? null
-          : participantLatestRunOfAnyRound;
+        issue.status === "in_review" && participantAgentId
+          ? await readParticipantRunOfRound(issue, participantAgentId)
+          : null;
       const executionRecoverySource =
         issue.status === "in_review"
           ? participantLatestRunForRecovery
@@ -7007,6 +7037,7 @@ export function recoveryService(
     scanSilentActiveRuns,
     registerActiveRunSilenceWork: watchdog.registerSilenceWork,
     reconcileStrandedAssignedIssues,
+    readPendingReviewStart,
     reconcileUnassignedBlockingIssues,
     reconcileActiveRecoveryActions,
     reconcileLegacyContinuation,

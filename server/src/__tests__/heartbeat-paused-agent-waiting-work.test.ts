@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, agentWakeupRequests, approvals, authUsers, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRunEvents, heartbeatRuns, issueApprovals, issueComments, issueExecutionDecisions, issueRecoveryActions, issueRelations, issues, issueThreadInteractions } from "@corpforge/db";
+import { agents, agentTaskSessions, agentWakeupRequests, approvals, authUsers, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRunEvents, heartbeatRuns, issueApprovals, issueComments, issueExecutionDecisions, issueRecoveryActions, issueRelations, issues, issueThreadInteractions } from "@corpforge/db";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { createLifecycleDriver } from "../services/agent-lifecycle-driver.js";
 import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent-lifecycle.js";
@@ -433,6 +433,73 @@ describePostgres("work that waits while a person pauses its agent", () => {
       ...(reason === "a person cancelled it" ? { resultJson: { cancelledByActorType: "user" } } : {}) });
     if (reason === "another agent owns the task") await db.update(issues).set({ assigneeAgentId: f.otherId }).where(eq(issues.id, f.issueId));
     expect(await taskInterruptionPresentation(db, await readIssue(f.issueId))).toMatchObject({ state: "failed", canRetry: true, observedRunId: run.id });
+  }, 180_000);
+
+  async function handOff(f: Fixture, values: RunValues = {}) {
+    const run = await insertRun(f, { status: "cancelled", errorCode: "issue_reassigned", createdAt: ago(120), startedAt: ago(120), finishedAt: ago(60),
+      resultJson: { reassignmentStopConfirmed: true }, ...values }, { wakeReason: "issue_assigned" });
+    await db.update(issues).set({ status: "in_review", assigneeAgentId: f.reviewerId }).where(eq(issues.id, f.issueId));
+    return run;
+  }
+  const readInterruption = async (f: Fixture) => taskInterruptionPresentation(db, await readIssue(f.issueId));
+
+  it.each(["first review", "later round"] as const)("does not show the handoff to a paused reviewer as a failure after the resume (%s)", async round => {
+    const f = await seed("in_progress", "other");
+    if (round === "later round") await requestChanges(f);
+    await pause(f.reviewerId);
+    const run = await handOff(f);
+    await sweep(f);
+    expect(await readInterruption(f)).toMatchObject({ state: "waiting_for_user", userAction: "resume", canRetry: false });
+    await resume(f.reviewerId);
+    expect(await readInterruption(f)).toMatchObject({ state: "working", responsibility: "system", canRetry: false, observedRunId: run.id,
+      retryWait: { reason: "review_start", message: expect.stringContaining("starts automatically") } });
+    await sweep(f);
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]).toMatchObject({ agentId: f.reviewerId, stageId: f.stageId });
+  }, 180_000);
+
+  it.each(["a pending card", "an open dependency", "on-demand wakes disabled", "a recovery decision", "an unfinished goal"] as const)(
+    "does not promise a review that waits for %s, and does not show a failure", async hold => {
+    const f = await seed("in_progress", "other");
+    await handOff(f);
+    if (hold === "a pending card") await db.insert(issueThreadInteractions).values({ companyId: f.companyId, issueId: f.issueId,
+      kind: "request_confirmation", continuationPolicy: "none", createdByAgentId: f.agentId, payload: { version: 1, prompt: "Accept this result?" } });
+    else if (hold === "an open dependency") {
+      const [blocker] = await db.insert(issues).values({ companyId: f.companyId, title: "Open dependency", status: "backlog", issueNumber: 2 }).returning();
+      await db.insert(issueRelations).values({ companyId: f.companyId, issueId: blocker!.id, relatedIssueId: f.issueId, type: "blocks" });
+    } else if (hold === "on-demand wakes disabled") {
+      await db.update(agents).set({ runtimeConfig: { heartbeat: { wakeOnDemand: false } } }).where(eq(agents.id, f.reviewerId));
+    } else if (hold === "a recovery decision") {
+      await db.insert(issueRecoveryActions).values({ companyId: f.companyId, sourceIssueId: f.issueId, kind: "stranded_assigned_issue", status: "active",
+        ownerType: "board", cause: "configuration_incomplete", fingerprint: randomUUID(), nextAction: "Decide", evidence: {} });
+    } else await db.insert(agentTaskSessions).values({ companyId: f.companyId, agentId: f.reviewerId, adapterType, taskKey: f.issueId, goalStatus: "paused" });
+    const presentation = await readInterruption(f);
+    expect(presentation).toMatchObject({ state: "resolved", canRetry: false });
+    expect(presentation).not.toHaveProperty("retryWait");
+    await sweep(f);
+    expect(startsOf(f.issueId)).toHaveLength(0);
+  }, 180_000);
+
+  it.each(["the reviewer failed", "the reviewer failed before a late run of the worker", "the worker failed"] as const)(
+    "still shows a failure with Retry in a pending review when %s", async reason => {
+    const f = await seed("in_progress", "other");
+    await handOff(f, reason === "the worker failed" ? { status: "failed", errorCode: "adapter_failed", resultJson: {} }
+      : reason === "the reviewer failed" ? {} : { createdAt: ago(20), startedAt: ago(20), finishedAt: ago(15) });
+    if (reason !== "the worker failed") await insertRun(f, { status: "failed", agentId: f.reviewerId, errorCode: "adapter_failed",
+      createdAt: ago(50), startedAt: ago(50), finishedAt: ago(40) });
+    expect(await readInterruption(f)).toMatchObject({ state: "failed", canRetry: true });
+  }, 180_000);
+
+  it.each([true, false])("promises a resume without a reviewer only when the sweep resumes it (chat evidence clear: %s)", async clear => {
+    const f = await seed("in_review");
+    const [wake] = await db.insert(agentWakeupRequests).values({ companyId: f.companyId, agentId: f.agentId, status: "cancelled",
+      source: clear ? "assignment" : "automation", reason: clear ? "issue_assigned" : "issue_continuation_needed",
+      requestedByActorType: "system", payload: { issueId: f.issueId } }).returning();
+    await insertRun(f, { status: "cancelled", errorCode: "agent_paused", createdAt: ago(300), finishedAt: ago(200), wakeupRequestId: wake!.id });
+    expect(await readInterruption(f)).toMatchObject(clear ? { state: "working", canRetry: false, retryWait: { reason: "agent_pause_lifted" } }
+      : { state: "failed", canRetry: true });
+    await sweep(f);
+    expect(startsOf(f.issueId)).toHaveLength(clear ? 1 : 0);
   }, 180_000);
 
   async function sendMessage(f: Fixture) {

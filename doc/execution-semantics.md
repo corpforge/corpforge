@@ -4189,7 +4189,15 @@ next check.
 
 Between the resume and the next sweep, the task shows that it still waits and
 starts automatically. It does not offer Retry. A run without the proof above
-still shows as a failure.
+still shows as a failure. So does a run that the sweep does not resume because
+of its chat stop evidence.
+
+The run that a worker ends when it hands a task to review is not a failure. While
+the review is pending, the task does not show that run as one and does not offer
+Retry. The task says that the review starts automatically only when the sweep
+would start it now. If the review waits for something else, such as a card or a
+dependency, the task makes no promise. A failed run of the reviewer in the
+current round, or a failed run of the worker, still shows with its Retry.
 
 A paused reviewer keeps the review stage. After the resume, the sweep restarts
 the review of that stage, or starts it when the reviewer has no run in this
@@ -4201,9 +4209,11 @@ task: no active run or queued wake, no pending approval or card, no open
 dependency, no budget stop, and a reviewer that accepts on-demand wakes. While
 one of these holds the task, the sweep creates no wake.
 
-A retry looks for its successor only among runs of the same agent. A live
-successor is reused. A finished successor is not live work, and the source run
-does not get a second one.
+An `agent_pause_lifted` retry looks for its successor only among runs of the
+same agent. A live successor is reused. A finished successor is not live work,
+and the source run does not get a second one. The other reasons that share this
+lookup keep it unfiltered: the newest successor of the source run is the answer,
+also when it already finished.
 
 An issue monitor that becomes due while a person has paused its agent stays
 scheduled when `manual` is the only hold. It does not spend an attempt. The

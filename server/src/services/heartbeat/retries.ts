@@ -884,19 +884,21 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
           await tx.execute(
             sql`select id from heartbeat_runs where company_id = ${run.companyId} and id = ${run.id} for update`,
           );
+          const pauseLifted = retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON;
           const [existing] = await tx
             .select()
             .from(heartbeatRuns)
             .where(
               and(
                 eq(heartbeatRuns.companyId, run.companyId),
-                eq(heartbeatRuns.agentId, run.agentId),
+                pauseLifted ? eq(heartbeatRuns.agentId, run.agentId) : undefined,
                 eq(heartbeatRuns.retryOfRunId, run.id),
               ),
             )
-            .orderBy(desc(sql`${inArray(heartbeatRuns.status, [...MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES])}`), desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
+            .orderBy(...(pauseLifted ? [desc(sql`${inArray(heartbeatRuns.status, [...MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES])}`)] : []),
+              desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
             .limit(1);
-          if (existing && !MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES.some(status => status === existing.status))
+          if (pauseLifted && existing && !MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES.some(status => status === existing.status))
             return {
               outcome: "not_scheduled",
               reason: "The retry was not scheduled because its successor already finished",
