@@ -48,6 +48,7 @@ export const ACPX_CLAUDE_MCP_TOOL_TIMEOUT_MS = 15 * 60 * 1000;
 export const ACPX_STALLED_TOOL_TIMEOUT_MS = 30 * 60 * 1000;
 export const ACPX_STALLED_TOOL_MARGIN_MS = 15 * 60 * 1000;
 export const ACPX_STALLED_TOOL_CHECK_INTERVAL_MS = 60_000;
+export const ACPX_STALLED_TOOL_SUSPENSION_GAP_MS = 3 * ACPX_STALLED_TOOL_CHECK_INTERVAL_MS;
 export const ACPX_TOOL_STALLED_ERROR_CODE = "acpx_tool_stalled";
 
 // The closed ACP `ToolKind` enum. Run diagnostics may report these labels for

@@ -981,10 +981,18 @@ describe.skipIf(!support.supported)("heartbeat runtime selection boundary", () =
     expect(await read(f.run.id)).toMatchObject({ runtimeMode: "native", controllerBootId: null, controllerLeaseExpiresAt: null, executionStage: null });
   });
 
-  it.each(["foreign_boot", "expired", "cancelled"] as const)("keeps preparation ownership when native admission is denied: %s", async denied => {
+  it("admits its own preparation whose lease lapsed during a host sleep", async () => {
     const f = await fixture();
     await claimPreparation(f);
-    const patch = denied === "foreign_boot" ? { controllerBootId: randomUUID() } : denied === "expired" ? { controllerLeaseExpiresAt: new Date(0) } : { status: "cancelled" as const };
+    await db.update(heartbeatRuns).set({ controllerLeaseExpiresAt: new Date(0) }).where(eq(heartbeatRuns.id, f.run.id));
+    expect((await selectHeartbeatRuntime(db, f.input)).selected).toBe(true);
+    expect(await coordinators(f.run.id)).toHaveLength(1);
+  });
+
+  it.each(["foreign_boot", "foreign_expired", "cancelled"] as const)("keeps preparation ownership when native admission is denied: %s", async denied => {
+    const f = await fixture();
+    await claimPreparation(f);
+    const patch = denied === "foreign_boot" ? { controllerBootId: randomUUID() } : denied === "foreign_expired" ? { controllerBootId: randomUUID(), controllerLeaseExpiresAt: new Date(0) } : { status: "cancelled" as const };
     await db.update(heartbeatRuns).set(patch).where(eq(heartbeatRuns.id, f.run.id));
     const before = await read(f.run.id);
     expect(await selectHeartbeatRuntime(db, f.input)).toEqual({ selected: false });

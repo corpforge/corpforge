@@ -303,6 +303,7 @@ import {
 
 import {
   legacyControllerBootId,
+  captureClaimedLegacyController,
   watchLegacyControllerLease,
 } from "./legacy-controller-lease.js";
 import { retryChatControlAdmission } from "./chat-control-admission-retry.js";
@@ -1905,7 +1906,13 @@ export function heartbeatService(
       onNativeExecutionLeaseAcquired?: () => Promise<void>;
     } = {},
   ) {
-    return withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions)));
+    let releaseClaim = captureClaimedLegacyController(runId);
+    const onClaimed = () => { releaseClaim = captureClaimedLegacyController(runId); };
+    try {
+      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed)));
+    } finally {
+      releaseClaim();
+    }
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
@@ -1930,6 +1937,7 @@ export function heartbeatService(
   async function executeRunAttempt(
     runId: string,
     runOptions: { nativeLeaseOwner?: string; nativeRestartRecovery?: NativeRestartRecoveryClaim; onNativeExecutionLeaseAcquired?: () => Promise<void> },
+    onClaimed: () => void,
   ) {
     const attemptStartedAtMs = Date.now();
     let attestedQuestionResponseAtMs: number | null = null;
@@ -1960,6 +1968,7 @@ export function heartbeatService(
         // claimQueuedRun can also leave the run queued when dependencies are unresolved.
         return;
       }
+      onClaimed();
       run = claimed;
     }
 
@@ -2274,7 +2283,7 @@ export function heartbeatService(
         }
         try {
           providerTraceCapture = await traceStore.prepare({
-            assertWriterAuthority: createRunLogWriterAuthority(db, run, runOptions.nativeLeaseOwner),
+            assertWriterAuthority: createRunLogWriterAuthority(db, run, executionControl.controller.signal, runOptions.nativeLeaseOwner),
             runId: run.id,
             companyId: run.companyId,
             provider:
@@ -2906,6 +2915,7 @@ export function heartbeatService(
         workspaceRestoreSource,
       } = await timePreparation("workspace", () => prepareHeartbeatWorkspace(db, {
         run, agent, controllerLease, nativeRunnerPreparationSpans,
+        signal: executionControl.controller.signal,
         task: {
           issueRef,
           issueId,
@@ -3316,7 +3326,7 @@ export function heartbeatService(
       const runOutput = createHeartbeatRunOutput(db, {
         run, runId, issueId, runLogStore, identityRedactor, secretKeys,
         appendRunEvent, getCurrentUserRedactionOptions,
-        assertWriterAuthority: createRunLogWriterAuthority(db, run, runOptions.nativeLeaseOwner),
+        assertWriterAuthority: createRunLogWriterAuthority(db, run, executionControl.controller.signal, runOptions.nativeLeaseOwner),
         runtimeLogSecretValues: observabilitySecretValues(observability),
         signal: executionControl.controller.signal,
       });

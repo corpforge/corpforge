@@ -46,6 +46,7 @@ import { projectService } from "../projects.js";
 import { WORKSPACE_BUSY_HOLDER_STALE_AFTER_MS, WorkspaceBusyDeferral } from "./retries.js";
 import { withWorkspaceSourceLocks } from "../workspace-source-lock.js";
 import { resolveManagedProjectWorkspaceDir } from "../../home-paths.js";
+import { openLocksAndTransactions, unplugVolumes } from "../../__tests__/helpers/absent-volume.js";
 
 const execFile = promisify(execFileCallback);
 const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_WORKSPACE_PREPARATION_TEST_DATABASE_URL");
@@ -128,6 +129,32 @@ describe.skipIf(!support.supported && !externalDatabaseUrl)("heartbeat workspace
     };
     return { input, source, issue, run, envOrchestrator };
   }
+  it("waits for an absent disk without a transaction or a lock, then prepares the workspace", async () => {
+    const f = await fixture();
+    const volumes = unplugVolumes();
+    const preparing = prepareHeartbeatWorkspace(db, f.input);
+    try {
+      await volumes.waiting();
+      expect(await openLocksAndTransactions(db)).toEqual({ transactions: 0, locks: 0 });
+    } finally { volumes.mount(); }
+    await expect(preparing).resolves.toMatchObject({ executionWorkspace: { cwd: f.source } });
+  });
+
+  it("ends the wait for an absent disk when the run stops", async () => {
+    const f = await fixture();
+    const volumes = unplugVolumes();
+    const execution = new AbortController();
+    try {
+      const preparing = prepareHeartbeatWorkspace(db, { ...f.input, signal: execution.signal });
+      const failed = expect(preparing).rejects.toThrow("Stopped by the board");
+      await volumes.waiting();
+      const stoppedAt = Date.now();
+      execution.abort(new Error("Stopped by the board"));
+      await failed;
+      expect(Date.now() - stoppedAt).toBeLessThan(400);
+    } finally { volumes.mount(); }
+  });
+
   it("waits for the actual managed project source fence before admitting a new issue", async () => {
     const f = await fixture();
     const companyId = f.input.agent.companyId, projectId = f.issue.projectId!;
