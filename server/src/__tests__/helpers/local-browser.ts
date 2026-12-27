@@ -25,6 +25,9 @@ export function fakeLauncher(options: {
   pid?: number | null; failWith?: Error; delayMs?: number;
   /** Sign-ins found in a Chrome profile folder from an earlier release; enables readProfileFolder. */
   profileFolderState?: LocalBrowserStorageState;
+  beforeLaunch?: (input: LocalBrowserLaunchInput) => Promise<void> | void;
+  beforeNavigate?: (url: string, input: LocalBrowserLaunchInput) => Promise<void> | void;
+  beforeClose?: (input: LocalBrowserLaunchInput) => Promise<void> | void;
 } = {}) {
   const launched: FakeBrowser[] = [];
   const foldersRead: string[] = [];
@@ -32,6 +35,7 @@ export function fakeLauncher(options: {
     async launch(input) {
       if (options.delayMs) await new Promise(resolve => setTimeout(resolve, options.delayMs));
       if (options.failWith) throw options.failWith;
+      await options.beforeLaunch?.(input);
       let currentUrl = "about:blank";
       let consoleListener: ((entry: BrowserConsoleEntry) => void) | null = null;
       let navigationListener: (() => void) | null = null;
@@ -39,7 +43,7 @@ export function fakeLauncher(options: {
       let lastTabListener: (() => Promise<void>) | null = null;
       const actions: string[] = [];
       const page: LocalBrowserPage = {
-        async navigate(url) { actions.push(`navigate ${url}`); currentUrl = url; navigationListener?.(); },
+        async navigate(url) { await options.beforeNavigate?.(url, input); actions.push(`navigate ${url}`); currentUrl = url; navigationListener?.(); },
         url: () => currentUrl,
         title: async () => `Title of ${currentUrl}`,
         accessibilitySnapshot: async () => `- heading "Page at ${currentUrl}"\n- button "Sign in"`,
@@ -66,7 +70,7 @@ export function fakeLauncher(options: {
           if (browser.closed) throw new Error("Target page, context or browser has been closed");
           return clone(browser.state);
         },
-        async close() { browser.closed = true; },
+        async close() { await options.beforeClose?.(input); browser.closed = true; exitListener?.(); },
         emitConsole(entry) { consoleListener?.({ at: new Date().toISOString(), ...entry }); },
         exitUnexpectedly() { browser.closed = true; exitListener?.(); },
         async closeLastTab() { await lastTabListener?.(); browser.closed = true; exitListener?.(); },

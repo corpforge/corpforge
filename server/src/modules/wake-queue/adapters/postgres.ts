@@ -18,6 +18,7 @@ import { nativeManualAdmissionHoldsExecution } from "../../../services/native-ru
 import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { readReleaseRun, type ReleaseRun } from "./release-run-read.js";
 import { isGovernancePauseStop } from "../../../services/governance-pause-stop.js";
+import { isRequestedShutdownInterruption } from "../../../services/server-shutdown-cause.js";
 import type { Db } from "@corpforge/db";
 import { deliveredQueuedCommentIds, EXTERNAL_CHAT_MESSAGE_WAKE_MUTATION, EXTERNAL_CHAT_MESSAGE_WAKE_REASON } from "../../../services/queued-comment-delivery.js";
 import { extractIssueReferenceIdentifiers, isUuidLike } from "@corpforge/shared";
@@ -111,6 +112,7 @@ function toRunSnapshot(row: ReleaseRun): RunSnapshot {
     status: row.status,
     runtimeMode: row.runtimeMode,
     conversationContinuation: row.runtimeMode === "legacy" && hasConversationContinuationPolicy(row.resultJson),
+    requestedShutdown: isRequestedShutdownInterruption(row),
     errorCode: row.errorCode,
     responsibleUserId: row.responsibleUserId,
     contextSnapshot: parseObject(row.contextSnapshot),
@@ -1419,7 +1421,7 @@ export function createPostgresWakeQueueAdapter(db: Db, deps: WakeQueuePostgresAd
         // Explicit retry admission requires the exact source's task claim.
         // Preserve it only when the existing queue-first recovery policy
         // requests that retry. The clear/restore stays inside this task lock.
-        if (run.runtimeMode === "legacy" && ["failed", "timed_out"].includes(run.status) &&
+        if (run.runtimeMode === "legacy" && (["failed", "timed_out"].includes(run.status) || isRequestedShutdownInterruption(run)) &&
             run.contextSnapshot?.explicitUserContinuation && issueRow.executionRunId === run.id &&
             result.postCommitEffects.some(effect => effect.kind === "conversation_retry_requested" && effect.runId === run.id)) {
           await tx.update(issues).set({ executionRunId: run.id,

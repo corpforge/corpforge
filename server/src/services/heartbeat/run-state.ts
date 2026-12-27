@@ -265,6 +265,7 @@ const heartbeatRunSafeResultJsonColumn = sql<Record<string, unknown> | null>`
         'acpPendingToolCount', case when jsonb_typeof(${heartbeatRuns.resultJson} -> 'acpPendingToolCount') = 'number'
           and length(${heartbeatRuns.resultJson} ->> 'acpPendingToolCount') < 16
           then ${heartbeatRuns.resultJson} -> 'acpPendingToolCount' end,
+        'serverShutdownCause', left(${heartbeatRuns.resultJson} ->> 'serverShutdownCause', 32),
         'errorFamily', left(${heartbeatRuns.resultJson} ->> 'errorFamily', 32),
         'finalResponseRecorded', case when jsonb_typeof(${heartbeatRuns.resultJson} -> 'finalResponseRecorded') = 'boolean'
           then ${heartbeatRuns.resultJson} -> 'finalResponseRecorded' end,
@@ -319,6 +320,7 @@ const heartbeatRunExecutionEvidenceColumn = sql<Record<string, unknown> | null>`
     'startupCancellation', ${heartbeatRuns.resultJson} -> 'startupCancellation',
     'startupPreparationSettledAt', ${heartbeatRuns.resultJson} -> 'startupPreparationSettledAt',
     'stopReason', ${heartbeatRuns.resultJson} -> 'stopReason',
+    'serverShutdownCause', ${heartbeatRuns.resultJson} -> 'serverShutdownCause',
     'timeoutSource', ${heartbeatRuns.resultJson} -> 'timeoutSource',
     'workspaceRestoreFailure', ${heartbeatRuns.resultJson} -> 'workspaceRestoreFailure',
     'workspaceRestoreRecovery', ${heartbeatRuns.resultJson} -> 'workspaceRestoreRecovery',
