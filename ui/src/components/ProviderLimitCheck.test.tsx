@@ -257,6 +257,40 @@ describe("other scheduled retries", () => {
   });
 });
 
+describe("scheduled retry after the monitor already fired", () => {
+  const afterMonitor = (overrides: Record<string, unknown>) => ({
+    ...scheduledRetry(overrides),
+    monitorAttemptCount: 3,
+    executionState: { monitor: { status: "triggered", nextCheckAt: null, attemptCount: 3, serviceName: "github" } },
+  }) as unknown as Issue;
+  const surfaces = [["banner", IssueMonitorBanner], ["composer strip", IssueMonitorComposerStrip]] as const;
+
+  it.each(surfaces)("offers no action in the %s while waiting for activity hours", async (_name, Surface) => {
+    await render(<Surface issue={afterMonitor({ waitKind: "activity_hours" })} onCheckNow={vi.fn()} onRetryNow={vi.fn()} />);
+    expect(container.textContent).toContain("Waiting for activity hours");
+    expect(container.textContent).not.toContain("github");
+    expect(container.querySelector("button")).toBeNull();
+  });
+
+  it.each(surfaces)("retries for real from the %s", async (_name, Surface) => {
+    const onCheckNow = vi.fn();
+    const onRetryNow = vi.fn();
+    await render(<Surface issue={afterMonitor({ scheduledRetryReason: "transient_failure", waitKind: null })} onCheckNow={onCheckNow} onRetryNow={onRetryNow} />);
+    expect(container.textContent).not.toContain("github");
+    await click("Retry now");
+    expect(onRetryNow).toHaveBeenCalledOnce();
+    expect(onCheckNow).not.toHaveBeenCalled();
+  });
+
+  it("checks the usage limit from the banner only", async () => {
+    const issue = afterMonitor({ waitKind: "provider_limit" });
+    expect(hasVisibleMonitorSurface(issue)).toBe(false);
+    await render(<><IssueMonitorBanner issue={issue} onCheckNow={vi.fn()} /><IssueMonitorComposerStrip issue={issue} onCheckNow={vi.fn()} /></>);
+    expect(container.textContent).toContain("Waiting for the provider usage limit");
+    expect(Array.from(container.querySelectorAll("button")).map((item) => item.textContent)).toEqual(["Check usage limit"]);
+  });
+});
+
 describe("agent page", () => {
   async function renderAgent() {
     const { AgentProviderLimitBanner } = await import("./ProviderLimitCheck");
