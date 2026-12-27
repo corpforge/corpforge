@@ -6,14 +6,30 @@ export type ServerShutdownCause = "requested" | "signal" | "server_error" | "hos
 
 export const SERVER_SHUTDOWN_CAUSE_KEY = "serverShutdownCause";
 
+export const SERVER_LOST_CAUSE = "server_lost";
+
+export const SERVER_OUTAGE_RETRY_REASON = "server_outage";
+export const SERVER_OUTAGE_RETRY_MAX_ATTEMPTS = 5;
+
 export const REQUESTED_SHUTDOWN_RETRY_REASON = "requested_shutdown";
 export const REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON = "requested_shutdown_preparation";
 
-export function isRequestedShutdownInterruption(
-  run: Pick<typeof heartbeatRuns.$inferSelect, "status"> & { errorCode?: string | null; resultJson?: unknown },
-): boolean {
+type InterruptedRun = Pick<typeof heartbeatRuns.$inferSelect, "status"> & { errorCode?: string | null; resultJson?: unknown };
+
+function savedCause(run: InterruptedRun): unknown {
   const result = run.resultJson;
-  return run.status === "interrupted" && run.errorCode === SERVER_SHUTDOWN_INTERRUPTED_CODE
-    && typeof result === "object" && result !== null
-    && (result as Record<string, unknown>)[SERVER_SHUTDOWN_CAUSE_KEY] === "requested";
+  return typeof result === "object" && result !== null ? (result as Record<string, unknown>)[SERVER_SHUTDOWN_CAUSE_KEY] : undefined;
+}
+
+export function isRequestedShutdownInterruption(run: InterruptedRun): boolean {
+  return run.status === "interrupted" && run.errorCode === SERVER_SHUTDOWN_INTERRUPTED_CODE && savedCause(run) === "requested";
+}
+
+export function isServerOutageInterruption(run: InterruptedRun): boolean {
+  return run.status === "failed" && run.errorCode === "process_lost" && savedCause(run) === SERVER_LOST_CAUSE
+    || run.status === "interrupted" && run.errorCode === SERVER_SHUTDOWN_INTERRUPTED_CODE && savedCause(run) === "host_lost";
+}
+
+export function isUnchargedServerInterruption(run: InterruptedRun): boolean {
+  return isRequestedShutdownInterruption(run) || isServerOutageInterruption(run);
 }

@@ -19,7 +19,8 @@ import { ENVIRONMENT_PROVIDER_UNAVAILABLE_CODE } from "../environment-provider-u
 import { RUNNER_REVISION_MISMATCH_CODE } from "../runner-revision-mismatch.js";
 import { recoveryRunContextColumn, recoveryRunVersionColumn } from "./run-context-read.js";
 import { recoveryRunResultColumn } from "./run-result-read.js";
-import { isRequestedShutdownInterruption } from "../server-shutdown-cause.js";
+import { isUnchargedServerInterruption } from "../server-shutdown-cause.js";
+import { isServerOutageLimitReached } from "../execution-recovery-attempt.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
 import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
 import { onboardingFirstTaskAwaitingUserSql } from "./onboarding-first-task-wait.js";
@@ -176,6 +177,8 @@ import {
   buildExecutionReviewParticipantRecoveryNoticeSeed,
   buildExecutionReviewParticipantUnavailableNoticeSeed,
   buildProviderUnreachableRecoveryNoticeSeed,
+  buildServerOutageLimitNoticeSeed,
+  SERVER_OUTAGE_NEXT_ACTION,
   buildStrandedRecoveryEscalationNotice,
   type StrandedRecoveryNoticeSeed,
 } from "./stranded-notice.js";
@@ -528,7 +531,7 @@ function didAutomaticRecoveryFail(
     | "issue_continuation_needed"
     | typeof EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON,
 ) {
-  if (!latestRun || isRequestedShutdownInterruption(latestRun)) return false;
+  if (!latestRun || isUnchargedServerInterruption(latestRun)) return false;
 
   const latestContext = parseObject(latestRun.contextSnapshot);
   const latestRetryReason = readNonEmptyString(latestContext.retryReason);
@@ -2676,7 +2679,9 @@ export function recoveryService(
         ? {}
         : { routingPolicy: STRANDED_BOARD_ESCALATION_POLICY },
       nextAction:
-        recoveryCause === SUCCESSFUL_RUN_MISSING_STATE_REASON
+        input.latestRun && isServerOutageLimitReached(input.latestRun)
+          ? SERVER_OUTAGE_NEXT_ACTION
+          : recoveryCause === SUCCESSFUL_RUN_MISSING_STATE_REASON
           ? "Board operator: inspect the run evidence, then explicitly choose a valid issue disposition, retry the original owner, reassign, or intentionally resolve the task."
           : recoveryCause === "process_lost"
             ? "Board operator: inspect the retry history, then explicitly retry the original owner, reassign, or intentionally resolve the task."
@@ -4295,7 +4300,8 @@ export function recoveryService(
       });
     }
     const escalationNotice = buildStrandedRecoveryEscalationNotice({
-      seed: input.notice,
+      seed: input.latestRun && isServerOutageLimitReached(input.latestRun)
+        ? buildServerOutageLimitNoticeSeed() : input.notice,
       fallbackBody: input.comment,
       recoveryCause,
       recoveryActionId: recoveryAction.id,
