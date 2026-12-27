@@ -1,4 +1,5 @@
 import type { EmbeddedPostgresFailure } from "@corpforge/db";
+import type { ExitedPostmaster } from "./embedded-postgres-orphans.js";
 
 export type EmbeddedPostgresExitListener = (code: number | null, signal: NodeJS.Signals | null) => void;
 
@@ -6,7 +7,7 @@ export interface SupervisedEmbeddedPostgres {
   start(): Promise<void>;
   stop(): Promise<void>;
   recentLogs?(): string[];
-  process?: { exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
+  process?: { pid?: number; exitCode?: number | null; once(event: "exit", listener: EmbeddedPostgresExitListener): unknown };
 }
 
 export interface EmbeddedPostgresSupervisor {
@@ -20,6 +21,8 @@ export type EmbeddedPostgresMemoryWait = { attempt: number; delayMs: number; nex
 type Options = {
   initialInstance: SupervisedEmbeddedPostgres;
   createInstance: () => SupervisedEmbeddedPostgres;
+  stopOrphans?: (postmasters: ExitedPostmaster[]) => Promise<unknown>;
+  onOrphanCleanupFailed?: (error: unknown, postmasterPids: number[]) => void;
   beforeRestart?: (attempt: number) => Promise<void> | void;
   classifyFailure?: (input: { error: unknown; logs: string[]; exitCode: number | null; wasReady: boolean }) => EmbeddedPostgresFailure;
   restartDelaysMs?: number[];
@@ -45,6 +48,7 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
   let memoryShortage = false;
   let memoryFailures = 0;
   let otherFailures = 0;
+  const exitedPostmasters = new Map<number, number>();
 
   const wait = (milliseconds: number) => new Promise<void>((resolve) => {
     const finish = () => {
@@ -80,6 +84,22 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
     options.onWaitingForMemory?.({ attempt, delayMs, nextAttemptAt: Date.now() + delayMs });
   };
 
+  const rememberExited = (instance: SupervisedEmbeddedPostgres | null) => {
+    const pid = instance?.process?.pid;
+    if (options.stopOrphans && pid !== undefined) exitedPostmasters.set(pid, Date.now());
+  };
+
+  const stopOrphans = async () => {
+    if (exitedPostmasters.size === 0) return;
+    const postmasters = [...exitedPostmasters].map(([pid, exitedAt]) => ({ pid, exitedAt }));
+    try {
+      await options.stopOrphans?.(postmasters);
+      exitedPostmasters.clear();
+    } catch (error) {
+      options.onOrphanCleanupFailed?.(error, postmasters.map(({ pid }) => pid));
+    }
+  };
+
   const recover = async (exited: SupervisedEmbeddedPostgres) => {
     const exitFailure = classify(exited, undefined, true);
     let delayMs: number | null = restartDelaysMs[0] ?? null;
@@ -99,6 +119,8 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
       attempt += 1;
       let replacement: SupervisedEmbeddedPostgres | null = null;
       try {
+        await stopOrphans();
+        if (shuttingDown) return;
         await options.beforeRestart?.(attempt);
         if (shuttingDown) return;
         replacement = options.createInstance();
@@ -110,11 +132,13 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
         activeInstance = replacement;
         activeInstanceExited = false;
         restartedAt = Date.now();
+        exitedPostmasters.clear();
         monitor(replacement);
         options.onRestarted?.(attempt);
         return;
       } catch (error) {
         lastError = error;
+        rememberExited(replacement);
         options.onRestartAttemptFailed?.(error, attempt);
         delayMs = nextDelay(classify(replacement, error));
         if (!shuttingDown) reportMemoryWait(attempt, delayMs);
@@ -132,6 +156,7 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
     child.once("exit", (code, signal) => {
       if (activeInstance !== instance) return;
       activeInstanceExited = true;
+      rememberExited(instance);
       if (shuttingDown) return;
       options.onUnexpectedExit?.(code, signal);
       recoveryPromise = recover(instance).finally(() => { recoveryPromise = null; });
