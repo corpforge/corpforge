@@ -119,6 +119,7 @@ import { serverVersion } from "../../version.js";
 import { adapterExecutionControls, waitForAdapterStop } from "../adapter-execution-control.js";
 import { allowLegacyShutdownWorkspaceCleanup, beginLegacyShutdownWorkspaceSettlement, finishLegacyShutdownWorkspaceSettlement, maintainLegacyShutdownWorkspaceSettlement, sweepLegacyShutdownWorkspaceSettlements } from "../legacy-shutdown-workspace-settlement.js";
 
+import { SERVER_SHUTDOWN_CAUSE_KEY, type ServerShutdownCause } from "../server-shutdown-cause.js";
 import type { environmentService } from "../environments.js";
 import type { environmentRuntimeService, ProviderResourceDisposition } from "../environment-runtime.js";
 import type { agentInstructionWorkingCopyService } from "../agent-instruction-working-copies.js";
@@ -1146,6 +1147,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
     signal: "SIGINT" | "SIGTERM",
     now = new Date(),
     runIds: readonly string[] | null = null,
+    cause: ServerShutdownCause = "signal",
   ) {
     const selectedRunIds = runIds ? [...new Set(runIds)] : null;
     if (selectedRunIds?.length === 0) {
@@ -1308,7 +1310,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
           signal,
           resultJson: mergeRunStopMetadataForAgent(agent, "interrupted", {
             conversationContinuationEligible: await runUsedConversationAdapter(db, run),
-            resultJson: persistedCancellationResult,
+            resultJson: { ...persistedCancellationResult, [SERVER_SHUTDOWN_CAUSE_KEY]: cause },
             errorCode: "server_shutdown_interrupted",
             errorMessage: message,
           }),
@@ -1364,6 +1366,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
           message,
           payload: {
             signal,
+            cause,
             ...(run.processPid ? { processPid: run.processPid } : {}),
             ...(run.processGroupId ? { processGroupId: run.processGroupId } : {}),
             ...(retry ? { retryRunId: retry.id } : {}),
@@ -1403,6 +1406,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
       logger.warn(
         {
           signal,
+          cause,
           interrupted: interruptedRunIds.length,
           interruptedRunIds,
           retryRunIds,

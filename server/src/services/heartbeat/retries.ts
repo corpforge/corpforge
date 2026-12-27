@@ -1,5 +1,6 @@
 import { runOwnerFenceHeldSql } from "../remote-workspace-writer-hold.js";
 import { isInterruptedNativePreparation } from "../cancelled-native-startup.js";
+import { isRequestedShutdownInterruption, REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON, REQUESTED_SHUTDOWN_RETRY_REASON } from "../server-shutdown-cause.js";
 import { isPreDispatchExecutionWaitVerified } from "../pre-dispatch-execution-wait.js";
 import { notifyAttentionRetentionWork } from "../retention-work-notifications.js";
 import { normalizeAgentNameKey } from "../agent-name-key.js";
@@ -163,7 +164,9 @@ export function isTransientWorkspacePreparationCode(code: string | null | undefi
 export const BOUNDED_TRANSIENT_HEARTBEAT_RETRY_MAX_ATTEMPTS =
   BOUNDED_TRANSIENT_HEARTBEAT_RETRY_DELAYS_MS.length;
 
-export function failedRunRetryBudgetSpent(run: Parameters<typeof executionFailureRetryCount>[0] & Parameters<typeof isProviderConnectionWaitRun>[0] & { errorCode?: string | null }): boolean {
+export function failedRunRetryBudgetSpent(run: Parameters<typeof executionFailureRetryCount>[0] & Parameters<typeof isProviderConnectionWaitRun>[0]
+  & Parameters<typeof isRequestedShutdownInterruption>[0]): boolean {
+  if (isRequestedShutdownInterruption(run)) return false;
   if (isProviderConnectionWaitRun(run)) {
     return executionRetryAttemptCount(run, PROVIDER_CONNECTION_WAIT_RETRY_REASON) >= PROVIDER_CONNECTION_RETRY.maxAttempts;
   }
@@ -443,6 +446,18 @@ export function computeInterruptedPreparationRetrySchedule(
   return schedule ? { ...schedule, attempt } : null;
 }
 
+function computeRequestedShutdownRetrySchedule(
+  attempt: number,
+  interruptedPreparation: boolean,
+  now: Date,
+  random?: () => number,
+) {
+  const schedule = interruptedPreparation
+    ? computeInterruptedPreparationRetrySchedule(1, now, random)
+    : computeBoundedTransientHeartbeatRetrySchedule(1, now, random);
+  return schedule ? { ...schedule, attempt } : null;
+}
+
 export { normalizeAgentNameKey };
 
 function readNonEmptyString(value: unknown): string | null {
@@ -525,7 +540,10 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     const interruptedPreparation = ["interrupted", "failed"].includes(run.status) &&
       preparationRecovery.kind === "bootstrap" && preparationRecovery.providerWorkStarted === false
       && (run.status === "interrupted" || await isInterruptedNativePreparation(db, run));
-    const retryReason = opts?.retryReason ??
+    const requestedShutdown = !opts?.retryReason && isRequestedShutdownInterruption(run);
+    const requestedShutdownReason = interruptedPreparation
+      ? REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON : REQUESTED_SHUTDOWN_RETRY_REASON;
+    const retryReason = opts?.retryReason ?? (requestedShutdown ? requestedShutdownReason : null) ??
       (interruptedPreparation ? INTERRUPTED_PREPARATION_RETRY_REASON : BOUNDED_TRANSIENT_HEARTBEAT_RETRY_REASON);
     const wakeReason =
       opts?.wakeReason ?? BOUNDED_TRANSIENT_HEARTBEAT_RETRY_WAKE_REASON;
@@ -552,7 +570,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     const providerQuotaWait = opts?.maxAttempts == null && opts?.delayMs == null
       && retryReason === BOUNDED_TRANSIENT_HEARTBEAT_RETRY_REASON
       && transientRecovery?.errorFamily === "provider_quota" && transientRetryNotBefore !== null;
-    const maxAttempts = providerQuotaWait ? Math.max(configuredMaxAttempts, nextAttempt) : configuredMaxAttempts;
+    const maxAttempts = providerQuotaWait || requestedShutdown ? Math.max(configuredMaxAttempts, nextAttempt) : configuredMaxAttempts;
     // An interrupted preparation never spends failures, but it never revives
     // a chain whose real failures already spent the failure budget either.
     const failureBudgetSpent = interruptedPreparationLane && opts?.maxAttempts == null
@@ -580,6 +598,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
               maxAttempts,
             }
           : null
+        : requestedShutdown
+          ? computeRequestedShutdownRetrySchedule(nextAttempt, interruptedPreparation, now, opts?.random)
         : retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON && nextAttempt <= maxAttempts
           ? computeProviderConnectionRetrySchedule(nextAttempt, now)
         : nextAttempt <= maxAttempts
@@ -1126,7 +1146,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
 
         const scheduledRunId = randomUUID();
         if (contextSnapshot.explicitUserContinuation) {
-          const continuation = issueId && (retryReason === "transient_failure" || retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
+          const continuation = issueId && (retryReason === "transient_failure" || requestedShutdown || retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
             || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON) ? await admitExplicitContinuationRetry({
             db: tx as unknown as Db, companyId: run.companyId, issueId, agentId: run.agentId,
             parentRunId: run.id, successorRunId: scheduledRunId, now,

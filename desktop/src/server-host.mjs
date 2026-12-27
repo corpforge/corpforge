@@ -25,6 +25,7 @@ import { Worker } from "node:worker_threads";
 const entry = process.env.CORPFORGE_DESKTOP_SERVER_ENTRY;
 const heartbeatFd = Number.parseInt(process.env.CORPFORGE_DESKTOP_HEARTBEAT_FD ?? "", 10);
 const HEARTBEAT_MS = 5000;
+const MESSAGE_CAUSES = new Set(["requested", "server_error"]);
 const HEARTBEAT_SOURCE = `
 const { writeSync } = require("node:fs");
 const { workerData } = require("node:worker_threads");
@@ -53,10 +54,10 @@ function startHeartbeat() {
   return worker;
 }
 
-function stop() {
+function stop(cause) {
   stopping ??= (async () => {
     try {
-      if (started) await started.shutdown("SIGTERM");
+      if (started) await started.shutdown("SIGTERM", cause);
       process.exit(0);
     } catch (error) {
       console.error("[desktop-host] orderly shutdown failed", error);
@@ -67,9 +68,9 @@ function stop() {
 }
 
 process.on("message", (message) => {
-  if (message?.type === "shutdown") void stop();
+  if (message?.type === "shutdown") void stop(MESSAGE_CAUSES.has(message.cause) ? message.cause : undefined);
 });
-process.on("disconnect", () => void stop());
+process.on("disconnect", () => void stop("host_lost"));
 
 const heartbeat = startHeartbeat();
 send({ type: "progress", phase: "loading" });

@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
 import { executionStartedEventPredicate } from "./pre-dispatch-execution-evidence.js";
+import { SERVER_SHUTDOWN_INTERRUPTED_CODE } from "./server-shutdown-cause.js";
 
 type Run = typeof heartbeatRuns.$inferSelect;
 
-export const SERVER_SHUTDOWN_INTERRUPTED_CODE = "server_shutdown_interrupted";
+export { SERVER_SHUTDOWN_INTERRUPTED_CODE };
 
 /**
  * A graceful shutdown stopped a legacy run while it was still preparing.
