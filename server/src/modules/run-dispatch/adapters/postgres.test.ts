@@ -35,6 +35,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "../../../__tests__/helpers/embedded-postgres.js";
 import { createPostgresRunDispatchAdapter } from "./postgres.js";
+import { listStartableScheduledRetries } from "./startable-retries.js";
 import { settleUnrecoverableExecutions } from "../../../services/execution-recovery-resolution.js";
 import { getExecutionBlocker } from "../../../services/execution-blocker.js";
 import { projectTaskInterruption } from "../../../services/task-interruption-presentation.js";
@@ -405,6 +406,30 @@ describeEmbeddedPostgres("run-dispatch postgres adapter", () => {
       reservationId: reservation.id, expectedStatus: "running", now: new Date(), dispatch }))
       .toMatchObject({ dispatched: false, cancellation: { outcome: "cancelled" } });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it.each(["interrupted_preparation", "requested_shutdown_preparation"])("lists a %s retry as startable only while the retry gate allows it", async retryReason => {
+    const { companyId, agentId } = await seedCompanyAndAgent();
+    const issueId = randomUUID();
+    await seedIssue({ companyId, issueId, assigneeAgentId: agentId, status: "in_progress" });
+    const now = new Date();
+    const runId = await seedRun({ companyId, agentId, status: "scheduled_retry", contextSnapshot: { issueId, retryReason } });
+    await db.update(heartbeatRuns).set({ scheduledRetryReason: retryReason, scheduledRetryAt: new Date(now.getTime() + 60_000) })
+      .where(eq(heartbeatRuns.id, runId));
+    const adapter = createPostgresRunDispatchAdapter(db);
+    const gate = () => adapter.evaluateScheduledRetryGate({ companyId, runId, retryReasonOverride: retryReason, now });
+    const startable = async () => (await listStartableScheduledRetries(db, { companyId, issueIds: [issueId], now,
+      readDependencyReadiness: async () => new Map() })).map(retry => retry.runId);
+
+    expect(await gate()).toMatchObject({ allowed: true });
+    expect(await startable()).toEqual([runId]);
+
+    const approvalId = randomUUID();
+    await db.insert(approvals).values({ id: approvalId, companyId, type: "hire_agent", status: "pending", payload: {} });
+    await db.insert(issueApprovals).values({ companyId, issueId, approvalId });
+
+    expect(await gate()).toMatchObject({ allowed: false, errorCode: "issue_waiting_for_response" });
+    expect(await startable()).toEqual([]);
   });
 
   it.each(["queued", "final", "resolved"] as const)("rechecks late native replacement dependencies at %s dispatch", async mode => {

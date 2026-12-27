@@ -1574,6 +1574,18 @@ process per layer. Each layer reads the earlier layers as declarations:
 The generated configs and declarations go in
 `server/node_modules/.cache/corpforge-typecheck`. You do not maintain a layer list.
 `server/tsconfig.json` remains the single program for editors and `pnpm build`.
+
+A direct check such as `npx tsc --noEmit` in `server/` also uses these layers. The
+root and server manifests link `scripts/tsc`, so `npx tsc` and `pnpm exec tsc` run
+that command there. It checks the layers on one thread when the project is
+`server/tsconfig.json` with `--noEmit`, or `server/src/__tests__/tsconfig.json`. It
+ignores options that only control how files are emitted, such as `--incremental`,
+because the layers set their own. It rejects the declaration and source map options,
+such as `--declaration false`, so remove them from the command. It passes all other
+commands to TypeScript, including `--watch` and a `tsc` that emits files, so those
+still load the whole server program. Run `pnpm install` once in an older checkout to
+get this command. A globally installed `tsc` does not use it.
+
 The server typecheck builds only the Runner's TypeScript output. Use
 `pnpm --filter @corpforge/corpforge-runner build` when a local check needs the
 Runner binary.
