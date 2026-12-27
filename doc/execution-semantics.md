@@ -3212,12 +3212,19 @@ The check selects the environment with the same rules as a run, which include th
 local environment, the managed sandbox and a forced Kubernetes environment. When
 that environment is not available, CorpForge cannot identify the account.
 
-The account of a test comes from what the test used: the grant that the managed
+Before the request, CorpForge compares the account and the model that the test
+will use with those of the waiting work. The account is the grant that the managed
 connection selected, or the environment and the secret versions that CorpForge
-resolved for it. The model comes from the same environment values. A
-default account that changed or a secret that rotated during the check thus never
-confirms the earlier account. The account that a run records comes in the same way
-from the secret versions that the run resolved.
+resolved for the test. The model comes from the same environment values. If they are
+different, CorpForge sends no request and confirms nothing. A default account that
+changed or a secret that rotated during the check thus never uses or confirms
+another account. CorpForge compares them again before it resumes each wait. The
+account that a run records comes in the same way from the secret versions that the
+run resolved.
+
+A person's check also resumes a blocked native task whose three automatic Retries
+did not restore usage. It covers only a limit that is older than the check. A new
+failure after it needs a new check, so the check cannot repeat Retries by itself.
 
 When the models have different results, the message says what resumed, what keeps
 waiting, and why.
@@ -3271,7 +3278,7 @@ failure. A Retry that was only busy is not a refusal: CorpForge tries it again. 
 task page and a conversation show one notice with one button during the wait, also
 when the task has an ordinary monitor. A person who cannot change the task, or
 whose access is not known yet, sees the notice without the button. The page and the conversation keep the result after the wait ends. When the person must retry a blocked
-native task, the notice with its Retry also stays. Clicks for the
+native task, or the preparation of a Retry failed, the notice with its Retry also stays. Clicks for the
 same account share one check in a server process. Only a person who can change
 the task, or wake the agent, can start a check. Agents cannot start one.
 

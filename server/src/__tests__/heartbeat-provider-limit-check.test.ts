@@ -519,17 +519,46 @@ describePostgres("provider usage limit check", () => {
     probe.before = async () => { if (probe.calls === 2) await refuse("refuse_confirmation", "agent_runtime_state", `new.agent_id = '${second.agentId}'`); };
     await refuse("refuse_resume", "heartbeat_runs", `new.id = '${first.waiting.id}'`);
     try {
-      await whileListening(heartbeatService(db), async () => {
-        await expect(check(first)).rejects.toThrow();
+      await whileListening(heartbeatService(db), async errors => {
+        const result = await check(first);
+        expect(result).toMatchObject({ outcome: "usage_available", resumed: 0, keptWaiting: 2 });
+        expect(result.message).toContain("could not save the result of the check for model-two");
         expect(probe.calls).toBe(2);
+        await expect.poll(() => errors.length, { timeout: 15_000 }).toBeGreaterThan(0);
         await expectUntouched(first.waiting);
-        await allow("refuse_resume");
+      });
+      await allow("refuse_resume");
+      await whileListening(heartbeatService(db), async () => {
         await expect.poll(async () => (await read(first.waiting.id)).status, { timeout: 15_000 }).not.toBe("scheduled_retry");
       });
     } finally {
       await allow("refuse_resume");
       await allow("refuse_confirmation");
     }
+  }, 60_000);
+
+  it("keeps the count of the resumed work when a later model cannot be confirmed", async () => {
+    const company = await seedCompany();
+    const [first, second] = [await waitingAgent(company, { model: "model-one" }), await waitingAgent(company, { model: "model-two" })];
+    probe.before = async () => {
+      if (probe.calls === 2) await db.execute(sql.raw(`create function refuse_second() returns trigger language plpgsql as $$
+        begin if new.agent_id = '${second.agentId}' then raise exception 'database unavailable'; end if; return new; end $$;
+        create trigger refuse_second before update on agent_runtime_state for each row execute function refuse_second();`));
+    };
+    try {
+      expect(await check(first)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
+    } finally { await db.execute(sql.raw("drop function if exists refuse_second() cascade")); }
+    await settle();
+    expect(dispatched.has(first.waiting.id)).toBe(true);
+    await expectUntouched(second.waiting);
+  }, 60_000);
+
+  it("does not start work whose model changes after the confirmation", async () => {
+    const f = await waitingAgent(await seedCompany(), { model: "model-one" });
+    await duringDatabaseWork("agent_runtime_state", "update", `update agents set adapter_config = '{"model":"model-two"}' where id = '${f.agentId}';`, async () => {
+      expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 0, keptWaiting: 1 });
+    });
+    await expectUntouched(f.waiting);
   }, 60_000);
 
   it("completes only the confirmed resumes that a worktree may run", async () => {
@@ -650,7 +679,7 @@ describePostgres("provider usage limit check", () => {
       const pinned = await limitedAgent(company, { model: "model-two", ...secretRef(secret.id, 1) });
       probe.before = async () => { if (probe.calls === 1) await secretService(db).rotate(secret.id, { value: "version-two" }); };
       const result = await check(first);
-      expect(probe.keys).toEqual(["version-one", "version-two"]);
+      expect(probe.keys).toEqual(["version-one"]);
       expect(result.message).toContain("the agent's account or model changed during the check");
       await settle();
       await expectUntouched(pinned.waiting);
@@ -689,7 +718,7 @@ describePostgres("provider usage limit check", () => {
         const fixed = await managed("model-two", { mode: "delegated", connectionId: account.connectionId, grantId: account.grantId });
         probe.before = async () => { if (probe.calls === 1) await connections.setDefault(company.companyId, company.userId, other.grantId); };
         const result = await check(first);
-        expect(probe.keys).toEqual([account, other].map((_grant, index) => `fixture-${["one", "two"][index]}-${company.companyId}`));
+        expect(probe.keys).toEqual([`fixture-one-${company.companyId}`]);
         expect(result.message).toContain("the agent's account or model changed during the check");
         await settle();
         await expectUntouched(fixed.waiting);

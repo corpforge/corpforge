@@ -168,6 +168,8 @@ describe("task waiting for the provider usage limit", () => {
     expect(replaces(resumedIssue)).toBe(false);
     expect(replaces(limit, { responsibility: "user", state: "waiting_for_user", userAction: "budget" })).toBe(false);
     expect(replaces(limit, { recoveryStep: "saving_previous_files" })).toBe(false);
+    expect(replaces(limit, { state: "failed", retryPreparationFailed: true })).toBe(false);
+    expect(replaces(limitWaits["blocked native task"], { state: "failed" })).toBe(true);
     expect(replaces(limitWaits["quota monitor"], {}, true)).toBe(false);
   });
 

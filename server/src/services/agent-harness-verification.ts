@@ -141,7 +141,10 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
   async function run<T>(agent: HarnessAgent, prepared: Awaited<ReturnType<typeof prepare>>, consume: (
     result: AdapterEnvironmentTestResult,
     probe: { input: HarnessTestInput; account: { connectionId: string; grantId: string } | null },
-  ) => Promise<T>, afterTest?: (result: AdapterEnvironmentTestResult, input: HarnessTestInput) => Promise<AdapterEnvironmentTestResult>): Promise<T> {
+  ) => Promise<T>, hooks: {
+    beforeTest?: (account: { connectionId: string; grantId: string } | null) => Promise<void>;
+    afterTest?: (result: AdapterEnvironmentTestResult, input: HarnessTestInput) => Promise<AdapterEnvironmentTestResult>;
+  } = {}): Promise<T> {
     const { binding, config, environmentId, responsibleUserId } = prepared;
     const target = prepared.providerApi
       ? { executionTarget: null, environmentName: null, fallbackChecks: [], release: async (_status?: "released" | "failed") => {} }
@@ -153,9 +156,10 @@ export function agentHarnessTestService(db: Db, manager?: PluginWorkerManager) {
       const input: HarnessTestInput = { companyId: agent.companyId, adapterType: agent.adapterType, config,
         executionTarget: target.executionTarget, environmentName: target.environmentName };
       const test = async (testInput: HarnessTestInput, managed?: ManagedHarnessTest) => {
+        await hooks.beforeTest?.(probed.account);
         const result = managed ? await tests.testManagedEnvironment(agent.adapterType, testInput, binding!, managed, agent.id)
           : await requireServerAdapter(agent.adapterType).testEnvironment(testInput);
-        return afterTest ? afterTest(result, testInput) : result;
+        return hooks.afterTest ? hooks.afterTest(result, testInput) : result;
       };
       const result = binding ? await withManagedAiProbe(db, { ...input, agentId: agent.id, responsibleUserId, binding },
         managed => {

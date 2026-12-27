@@ -216,16 +216,15 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const prepared = await harness.prepare(agent, { responsibleUserId: target.responsibleUserId, actorId: "provider-limit-check",
         environmentId: target.provider.environmentId, scopedEnv: target.provider.scopedEnv });
       const { environmentId, environment } = prepared;
-      return await harness.run(agent, prepared, async (result, probed) => {
-        const probe = classifyUsageProbe(result);
-        if (probe.outcome === "failed") return probe;
-        const account = probed.account ? managedProviderAccount(agent.companyId, probed.account.grantId)
+      const beforeTest = async (selected: { grantId: string } | null) => {
+        const account = selected ? managedProviderAccount(agent.companyId, selected.grantId)
           : prepared.binding ? null
           : await resolveProviderAccount(db, { agent, environmentId, environment, scopedEnv, responsibleUserId: target.responsibleUserId,
             usedSecrets: prepared.secretManifest });
         const used = providerLimitIdentityKey(providerLimitIdentity(account?.key, await resolveProviderModel(db, { agent, environmentId, environment, scopedEnv })));
-        return used && used === target.key ? probe : { outcome: "failed", reason: PROBE_FAILURES.provider_account_changed! };
-      }, async (result, input) => {
+        if (!used || used !== target.key) throw Object.assign(new Error("The provider account or model changed"), { code: "provider_account_changed" });
+      };
+      return await harness.run(agent, prepared, async result => classifyUsageProbe(result), { beforeTest, afterTest: async (result, input) => {
         const remote = input.executionTarget?.kind === "remote" ? input.executionTarget : null;
         if (result.status === "fail" || result.checks.some(isModelRequest) || input.config.managedAiRouting
           || input.config.homeMode === "preconfigured" || (remote?.transport === "sandbox" && remote.runnerTask)) return result;
@@ -233,7 +232,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         if (cliType === agent.adapterType && !result.checks.some(check => check.code.endsWith("_engine_selected"))) return result;
         const cli = findActiveServerAdapter(cliType);
         return cli ? cli.testEnvironment({ ...input, adapterType: cliType, config: { ...input.config, engine: "cli" } }) : result;
-      });
+      } });
     } catch (error) {
       logger.warn({ err: error, agentId: agent.id }, "provider usage check did not finish");
       return { outcome: "failed", reason: describeProbeError(error) };
@@ -297,7 +296,11 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const counts = { started: 0, pending: 0, stopped: 0, failed: 0 };
     const order = { monitor: 0, scheduled_retry: 1, hold: 2, evidence: 3 };
     for (const wait of [...waits].sort((a, b) => order[a.kind] - order[b.kind])) {
-      const result = await (async () => await stillLimited(companyId, wait) ? "stopped" : resumeWait(companyId, wait, actor, since, prepareChatRetry))()
+      const result = await (async () => {
+        const [current] = await resolveWaits(companyId, [wait]);
+        if (!current || current.key !== wait.key || await stillLimited(companyId, current)) return "stopped";
+        return resumeWait(companyId, current, actor, since, prepareChatRetry);
+      })()
         .catch((error: unknown) => {
           logger.warn({ err: error, waitKind: wait.kind, waitId: wait.id }, "provider limit wait could not resume");
           return error instanceof HttpError && error.status < 500 && !isRetryableHttpError(error) ? "stopped" as const : "failed" as const;
@@ -330,7 +333,16 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const probe = await probeUsage(first);
       outcomes.add(probe.outcome);
       if (probe.outcome === "available") {
-        const result = await resumeWaits(companyId, await confirmUsage(companyId, first.key, startedAt), input.actor, startedAt, input.prepareChatRetry);
+        const confirmed = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
+          logger.warn({ err: error, companyId }, "provider usage confirmation was not saved");
+          return null;
+        });
+        if (!confirmed) {
+          limited += waits.length;
+          notes.push(`${keeps(waits.length)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
+          continue;
+        }
+        const result = await resumeWaits(companyId, confirmed, input.actor, startedAt, input.prepareChatRetry);
         resumed += result.started;
         pending += result.pending;
         controlled += result.stopped;

@@ -62,7 +62,7 @@ function showsProviderLimitBanner(issue: Issue, hasActiveRun: boolean): boolean 
 export function providerLimitBannerReplacesInterruption(issue: Issue, hasActiveRun: boolean): boolean {
   const { interruption } = issue;
   if (!interruption || interruption.responsibility !== "system" || interruption.projectAccess
-    || interruption.retryWait || interruption.recoveryStep || !showsProviderLimitBanner(issue, hasActiveRun)) return false;
+    || interruption.retryWait || interruption.recoveryStep || interruption.retryPreparationFailed || !showsProviderLimitBanner(issue, hasActiveRun)) return false;
   return issueProviderLimitWait(issue) !== "hold" || readLimitHold(issue).automatic;
 }
 

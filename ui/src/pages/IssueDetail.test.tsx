@@ -2466,9 +2466,10 @@ describe("IssueDetail", () => {
   });
 
   it.each([
-    ["is loading", () => new Promise<never>(() => {})],
-    ["could not be read", () => Promise.reject(new Error("Access unavailable"))],
-  ])("shows the usage limit without the check while the person's access %s", async (_name, access) => {
+    ["is loading", "pending", () => new Promise<never>(() => {})],
+    ["could not be read", "error", () => Promise.reject(new Error("Access unavailable"))],
+  ])("shows the usage limit without the check while the person's access %s", async (_name, status, access) => {
+    mockAccessApi.getCurrentBoardAccess.mockClear();
     mockAuthApi.getSession.mockResolvedValue({ user: { id: "user-1" } });
     mockAccessApi.getCurrentBoardAccess.mockImplementation(access);
     const waiting = createIssue({ status: "in_progress", assigneeAgentId: "agent-1",
@@ -2479,7 +2480,10 @@ describe("IssueDetail", () => {
     mockIssuesApi.getCore.mockResolvedValue(waiting);
     await act(async () => renderIssueView());
     await waitForAssertion(() => expect(container.textContent).toContain("Waiting for the provider usage limit"));
-    await waitForAssertion(() => expect(mockAccessApi.getCurrentBoardAccess).toHaveBeenCalled());
+    await waitForAssertion(() => {
+      expect(mockAccessApi.getCurrentBoardAccess).toHaveBeenCalled();
+      expect(queryClient.getQueryState(queryKeys.access.currentBoardAccess)?.status).toBe(status);
+    });
     expect(container.textContent).not.toContain("Check usage limit");
   });
 
