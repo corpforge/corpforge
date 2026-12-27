@@ -106,6 +106,10 @@ it("restores a killed PostgreSQL and its data after several simulated 1455 failu
 it.runIf(process.platform === "win32")("restarts PostgreSQL when a child of the killed server never exits", async () => {
   const { postmasterPid, query, onRestarted, onRecoveryExhausted } = await startSupervisedPostgres(0);
   const [checkpointer] = await query("select pid from pg_stat_activity where backend_type = 'checkpointer'") as [{ pid: number }];
+  expect(await stopOrphanedPostgresChildren([
+    { pid: 2_147_483_647, exitedAt: Date.now() },
+    { pid: postmasterPid, exitedAt: 1 },
+  ])).toEqual([]);
   await suspendProcess(checkpointer.pid);
 
   process.kill(postmasterPid, "SIGKILL");

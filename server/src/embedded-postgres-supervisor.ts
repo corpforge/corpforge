@@ -21,8 +21,8 @@ export type EmbeddedPostgresMemoryWait = { attempt: number; delayMs: number; nex
 type Options = {
   initialInstance: SupervisedEmbeddedPostgres;
   createInstance: () => SupervisedEmbeddedPostgres;
-  stopOrphans?: (postmaster: ExitedPostmaster) => Promise<unknown>;
-  onOrphanCleanupFailed?: (error: unknown, postmasterPid: number) => void;
+  stopOrphans?: (postmasters: ExitedPostmaster[]) => Promise<unknown>;
+  onOrphanCleanupFailed?: (error: unknown, postmasterPids: number[]) => void;
   beforeRestart?: (attempt: number) => Promise<void> | void;
   classifyFailure?: (input: { error: unknown; logs: string[]; exitCode: number | null; wasReady: boolean }) => EmbeddedPostgresFailure;
   restartDelaysMs?: number[];
@@ -90,13 +90,13 @@ export function createEmbeddedPostgresSupervisor(options: Options): EmbeddedPost
   };
 
   const stopOrphans = async () => {
-    for (const [pid, exitedAt] of [...exitedPostmasters]) {
-      try {
-        await options.stopOrphans?.({ pid, exitedAt });
-        exitedPostmasters.delete(pid);
-      } catch (error) {
-        options.onOrphanCleanupFailed?.(error, pid);
-      }
+    if (exitedPostmasters.size === 0) return;
+    const postmasters = [...exitedPostmasters].map(([pid, exitedAt]) => ({ pid, exitedAt }));
+    try {
+      await options.stopOrphans?.(postmasters);
+      exitedPostmasters.clear();
+    } catch (error) {
+      options.onOrphanCleanupFailed?.(error, postmasters.map(({ pid }) => pid));
     }
   };
 

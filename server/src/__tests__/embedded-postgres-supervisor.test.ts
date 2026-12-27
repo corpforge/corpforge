@@ -36,8 +36,8 @@ describe("embedded PostgreSQL supervisor", () => {
     const initial = createInstance();
     Object.assign(initial.process, { pid: 4321 });
     const order: string[] = [];
-    const stopOrphans = vi.fn(async ({ pid }: { pid: number; exitedAt: number }) => {
-      order.push(`stop ${pid}`);
+    const stopOrphans = vi.fn(async (postmasters: { pid: number; exitedAt: number }[]) => {
+      order.push(`stop ${postmasters.map(({ pid }) => pid)}`);
       if (order.length === 1) throw new Error("not enough memory");
     });
     const onOrphanCleanupFailed = vi.fn();
@@ -55,7 +55,78 @@ describe("embedded PostgreSQL supervisor", () => {
     initial.process.emit("exit", 1, null);
     await supervisor.waitForRecovery();
     expect(order).toEqual(["stop 4321", "start", "stop 4321", "start", "start"]);
-    expect(onOrphanCleanupFailed).toHaveBeenCalledExactlyOnceWith(expect.any(Error), 4321);
+    expect(onOrphanCleanupFailed).toHaveBeenCalledExactlyOnceWith(expect.any(Error), [4321]);
+  });
+
+  it("cleans up after every exited server with one call per attempt while the cleanup keeps failing", async () => {
+    let now = 1_000;
+    const dateNow = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const initial = createInstance();
+      Object.assign(initial.process, { pid: 100 });
+      const onOrphanCleanupFailed = vi.fn();
+      const stopOrphans = vi.fn(async (_postmasters: unknown) => { throw new Error("not enough memory"); });
+      let created = 0;
+      const supervisor = createEmbeddedPostgresSupervisor({
+        initialInstance: initial.instance,
+        createInstance: () => {
+          created += 1;
+          now += 1_000;
+          const replacement = createInstance(created < 4 ? new Error("not enough memory") : undefined);
+          Object.assign(replacement.process, { pid: 100 + created });
+          return replacement.instance;
+        },
+        classifyFailure: () => "out_of_memory",
+        restartDelaysMs: [0],
+        memoryRetryDelaysMs: [0],
+        stopOrphans,
+        onOrphanCleanupFailed,
+      });
+      initial.process.emit("exit", 1, null);
+      await supervisor.waitForRecovery();
+      const exited = [
+        { pid: 100, exitedAt: 1_000 },
+        { pid: 101, exitedAt: 2_000 },
+        { pid: 102, exitedAt: 3_000 },
+        { pid: 103, exitedAt: 4_000 },
+      ];
+      expect(stopOrphans.mock.calls).toEqual([1, 2, 3, 4].map((count) => [exited.slice(0, count)]));
+      expect(onOrphanCleanupFailed).toHaveBeenCalledTimes(4);
+      expect(onOrphanCleanupFailed).toHaveBeenLastCalledWith(expect.any(Error), [100, 101, 102, 103]);
+    } finally {
+      dateNow.mockRestore();
+    }
+  });
+
+  it("waits only for the running cleanup when the shutdown starts with several exited servers", async () => {
+    const initial = createInstance();
+    Object.assign(initial.process, { pid: 100 });
+    let created = 0;
+    let failRunningCleanup: ((error: Error) => void) | undefined;
+    const stopOrphans = vi.fn((_postmasters: unknown) => created < 3
+      ? Promise.reject(new Error("not enough memory"))
+      : new Promise<void>((_resolve, reject) => { failRunningCleanup = reject; }));
+    const supervisor = createEmbeddedPostgresSupervisor({
+      initialInstance: initial.instance,
+      createInstance: () => {
+        created += 1;
+        const replacement = createInstance(new Error("not enough memory"));
+        Object.assign(replacement.process, { pid: 100 + created });
+        return replacement.instance;
+      },
+      classifyFailure: () => "out_of_memory",
+      restartDelaysMs: [0],
+      memoryRetryDelaysMs: [0],
+      stopOrphans,
+    });
+    initial.process.emit("exit", 1, null);
+    await vi.waitFor(() => expect(failRunningCleanup).toBeDefined());
+    const callsBeforeShutdown = stopOrphans.mock.calls.length;
+    const shutdown = supervisor.shutdown();
+    failRunningCleanup?.(new Error("not enough memory"));
+    await Promise.race([shutdown, new Promise((_resolve, reject) => setTimeout(() => reject(new Error("The shutdown did not finish")), 1_000))]);
+    expect(stopOrphans).toHaveBeenCalledTimes(callsBeforeShutdown);
+    expect(created).toBe(3);
   });
 
   it("does not restart PostgreSQL during orderly shutdown", async () => {

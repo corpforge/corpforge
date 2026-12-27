@@ -710,14 +710,14 @@ async function startServerWithDatabaseTeardown(
           initialInstance: embeddedPostgres,
           createInstance: createEmbeddedPostgres,
           classifyFailure: classifyEmbeddedPostgresFailure,
-          stopOrphans: async (postmaster) => {
-            const stopped = await stopOrphanedPostgresChildren(postmaster);
+          stopOrphans: async (postmasters) => {
+            const stopped = await stopOrphanedPostgresChildren(postmasters);
             if (stopped.length > 0) {
-              logger.warn({ postmasterPid: postmaster.pid, stopped }, "Stopped processes left behind by embedded PostgreSQL");
+              logger.warn({ postmasterPids: postmasters.map(({ pid }) => pid), stopped }, "Stopped processes left behind by embedded PostgreSQL");
             }
           },
-          onOrphanCleanupFailed: (err, postmasterPid) => logger.warn(
-            { err, postmasterPid },
+          onOrphanCleanupFailed: (err, postmasterPids) => logger.warn(
+            { err, postmasterPids },
             "Could not check for processes left behind by embedded PostgreSQL",
           ),
           beforeRestart: () => {
