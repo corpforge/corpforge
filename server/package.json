@@ -152,6 +152,7 @@
     "cross-env": "^10.1.0",
     "protobufjs": "7.6.6",
     "supertest": "^7.0.0",
+    "tsc": "link:../scripts/tsc",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
