@@ -49,7 +49,7 @@ type WaitGroup = { model: string; waits: CheckableWait[] };
 type UsageProbe =
   | { outcome: "available" }
   | { outcome: "limited" }
-  | { outcome: "failed"; reason: string; accountChanged?: boolean };
+  | { outcome: "failed"; reason: string; notSent?: "account_changed" | "wait_ended" };
 type ResumeResult = "started" | "pending" | "stopped";
 
 export interface ProviderLimitCheckDependencies {
@@ -209,6 +209,8 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
   const stillLimited = async (companyId: string, wait: ResolvedWait) => Boolean(await agentProviderLimitCooldown(db, {
     companyId, agentId: wait.agentId, identity: wait.provider.identity, now: new Date() }));
 
+  const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
+
   async function probeUsage(target: ResolvedWait): Promise<UsageProbe> {
     const { agent } = target.provider;
     const scopedEnv = target.provider.scopedEnv.map(scope => scope.env);
@@ -223,6 +225,9 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
             usedSecrets: prepared.secretManifest });
         const used = providerLimitIdentityKey(providerLimitIdentity(account?.key, await resolveProviderModel(db, { agent, environmentId, environment, scopedEnv })));
         if (!used || used !== target.key) throw Object.assign(new Error("The provider account or model changed"), { code: "provider_account_changed" });
+        if (!(await findWaits(agent.companyId)).some(wait => sameWait(wait, target))) {
+          throw Object.assign(new Error("The task does not wait any more"), { code: "provider_wait_ended" });
+        }
       };
       return await harness.run(agent, prepared, async result => classifyUsageProbe(result), { beforeTest, afterTest: async (result, input) => {
         const remote = input.executionTarget?.kind === "remote" ? input.executionTarget : null;
@@ -235,12 +240,11 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       } });
     } catch (error) {
       logger.warn({ err: error, agentId: agent.id }, "provider usage check did not finish");
+      const code = (error as { code?: unknown } | null)?.code;
       return { outcome: "failed", reason: describeProbeError(error),
-        accountChanged: (error as { code?: unknown } | null)?.code === "provider_account_changed" };
+        ...(code === "provider_account_changed" ? { notSent: "account_changed" } : code === "provider_wait_ended" ? { notSent: "wait_ended" } : {}) };
     }
   }
-
-  const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
 
   async function probeGroup(companyId: string, key: string, waits: CheckableWait[]): Promise<{ probe: UsageProbe | null; changed: ResolvedWait[]; waiting: number }> {
     const changed: ResolvedWait[] = [];
@@ -252,18 +256,15 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         current = await resolveWaits(companyId, remaining.flatMap(wait => active.find(item => sameWait(item, wait)) ?? []));
       } catch (error) {
         logger.warn({ err: error, companyId }, "provider limit waits could not be read again");
-        return { probe: { outcome: "failed", reason: describeProbeError(error) }, changed, waiting: changed.length + remaining.length };
+        return { probe: { outcome: "failed", reason: describeProbeError(error) }, changed, waiting: remaining.length };
       }
       const same = current.filter(isCheckable).filter(wait => wait.key === key);
       changed.push(...current.filter(wait => !same.some(item => sameWait(item, wait))));
       const [next, ...rest] = same;
-      if (!next) {
-        return { changed, waiting: changed.length,
-          probe: changed.length ? { outcome: "failed", reason: PROBE_FAILURES.provider_account_changed! } : null };
-      }
+      if (!next) return { probe: null, changed, waiting: 0 };
       const probe = await probeUsage(next);
-      if (probe.outcome !== "failed" || !probe.accountChanged) return { probe, changed, waiting: changed.length + same.length };
-      changed.push(next);
+      if (probe.outcome !== "failed" || !probe.notSent) return { probe, changed, waiting: same.length };
+      if (probe.notSent === "account_changed") changed.push(next);
       remaining = rest;
     }
   }
@@ -346,7 +347,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     await recordProviderUsageConfirmed(db, { companyId, confirmedAt, identityKey: key, agentIds: covered.map(wait => wait.agentId) });
     const waiting = covered.filter(isCheckable).filter(wait => wait.kind !== "evidence" && wait.key === key);
     const isLater = (wait: CheckableWait) => wait.limitedAt !== null && wait.limitedAt > confirmedAt;
-    return { confirmed: waiting.filter(wait => !isLater(wait)), later: waiting.filter(isLater).length };
+    return { confirmed: waiting.filter(wait => !isLater(wait)), later: waiting.filter(isLater) };
   }
 
   const nothingWaiting: ProviderLimitCheckResult = { outcome: "nothing_waiting", resumed: 0, keptWaiting: 0,
@@ -358,6 +359,8 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const keeps = (count: number) => `${tasks(count)} ${count === 1 ? "keeps" : "keep"} waiting because`;
     const notes: string[] = [];
     const outcomes = new Set<UsageProbe["outcome"]>();
+    const moved: Array<{ model: string; changed: ResolvedWait[] }> = [];
+    const handled: ResolvedWait[] = [];
     let resumed = 0, pending = 0, controlled = 0, failed = 0, limited = 0, reason = "";
     let keptWaiting = unverified;
     for (const { model, waits } of groups) {
@@ -365,7 +368,14 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       if (!first) continue;
       const startedAt = new Date();
       const { probe, changed, waiting } = await probeGroup(companyId, first.key, waits);
-      if (!probe) continue;
+      moved.push({ model, changed });
+      if (!probe) {
+        if (changed.length) {
+          outcomes.add("failed");
+          reason ||= PROBE_FAILURES.provider_account_changed!;
+        }
+        continue;
+      }
       outcomes.add(probe.outcome);
       if (probe.outcome === "available") {
         const saved = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
@@ -377,10 +387,9 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
           notes.push(`${keeps(waiting)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
           continue;
         }
-        const kept = changed.filter(wait => !saved.confirmed.some(item => sameWait(item, wait))).length;
-        limited += kept + saved.later;
-        if (kept) notes.push(`${keeps(kept)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${PROBE_FAILURES.provider_account_changed}.`);
-        if (saved.later) notes.push(`${keeps(saved.later)} the provider reported a usage limit after the check started.`);
+        handled.push(...saved.confirmed, ...saved.later);
+        limited += saved.later.length;
+        if (saved.later.length) notes.push(`${keeps(saved.later.length)} the provider reported a usage limit after the check started.`);
         const result = await resumeWaits(companyId, saved.confirmed, input.actor, startedAt, input.prepareChatRetry);
         resumed += result.started;
         pending += result.pending;
@@ -395,6 +404,12 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         reason ||= probe.reason;
         notes.push(`${keeps(waiting)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${probe.reason}.`);
       } else notes.push(`${keeps(waiting)} the provider still reports a usage limit for ${describeProviderModel(model)}.`);
+    }
+    for (const { model, changed } of moved) {
+      const kept = changed.filter(wait => !handled.some(item => sameWait(item, wait))).length;
+      if (!kept) continue;
+      limited += kept;
+      notes.push(`${keeps(kept)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${PROBE_FAILURES.provider_account_changed}.`);
     }
     keptWaiting += pending + controlled + failed + limited;
     if (!outcomes.size && !keptWaiting) return nothingWaiting;

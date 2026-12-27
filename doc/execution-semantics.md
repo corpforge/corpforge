@@ -3228,8 +3228,9 @@ failure after it needs a new check, also when its reset has already passed, so t
 check cannot repeat Retries by itself.
 
 The check sends one request for each model, with the settings of one waiting task.
-Before each request, CorpForge reads again which tasks still wait. A task that was
-done or cancelled during the check does not cause a request.
+CorpForge reads again which tasks still wait when it selects that task, and again
+after it prepares the test. A task that was done or cancelled before that last read
+does not cause a request.
 When the account or the model of that task changed before the request, CorpForge
 sends no request for it. It uses another waiting task that still has the original
 account and model. The task that changed keeps waiting.

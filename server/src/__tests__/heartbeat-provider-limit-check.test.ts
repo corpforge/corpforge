@@ -406,6 +406,21 @@ describePostgres("provider usage limit check", () => {
     expect(dispatched.has(closed.waiting.id) || dispatched.has(alsoClosed.waiting.id)).toBe(false);
   }, 90_000);
 
+  it("does not count as waiting a task that changed its model and resumed with the later model", async () => {
+    const company = await seedCompany();
+    const first = await waitingAgent(company, { model: "model-zero" });
+    await waitingAgent(company, { model: "model-one" });
+    const moved = await waitingAgent(company, { model: "model-one" });
+    await waitingAgent(company, { model: "model-two" });
+    probe.before = async () => { if (probe.calls === 1) await configure(moved, { model: "model-two" }); };
+    const result = await check(first);
+    expect(probe.models).toEqual(["model-zero", "model-one", "model-two"]);
+    expect(result).toMatchObject({ outcome: "usage_available", resumed: 4, keptWaiting: 0 });
+    expect(result.message).not.toContain("waiting because");
+    await settle();
+    expect(dispatched.has(moved.waiting.id)).toBe(true);
+  }, 90_000);
+
   it("sends one request for two agents that use the same account and model", async () => {
     const company = await seedCompany();
     const first = await waitingAgent(company, { model: "model-one" });
@@ -721,6 +736,16 @@ describePostgres("provider usage limit check", () => {
       } finally {
         await db.update(environments).set({ envVars: {} }).where(eq(environments.id, local.id));
       }
+    }, 90_000);
+
+    it("sends no request when the task closes while the test is prepared", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const f = await limitedAgent(company, secretRef(secret.id));
+      await duringDatabaseWork("secret_access_events", "insert", `update issues set status = 'cancelled' where id = '${f.issueId}';`, async () => {
+        expect(await check(f)).toMatchObject({ outcome: "nothing_waiting", resumed: 0, keptWaiting: 0 });
+      });
+      expect(probe.calls).toBe(0);
     }, 90_000);
 
     it("sends no request when every task of a model changed its account", async () => {
