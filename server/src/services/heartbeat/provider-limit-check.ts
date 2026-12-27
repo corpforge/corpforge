@@ -49,7 +49,7 @@ type WaitGroup = { model: string; waits: CheckableWait[] };
 type UsageProbe =
   | { outcome: "available" }
   | { outcome: "limited" }
-  | { outcome: "failed"; reason: string };
+  | { outcome: "failed"; reason: string; accountChanged?: boolean };
 type ResumeResult = "started" | "pending" | "stopped";
 
 export interface ProviderLimitCheckDependencies {
@@ -235,7 +235,29 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       } });
     } catch (error) {
       logger.warn({ err: error, agentId: agent.id }, "provider usage check did not finish");
-      return { outcome: "failed", reason: describeProbeError(error) };
+      return { outcome: "failed", reason: describeProbeError(error),
+        accountChanged: (error as { code?: unknown } | null)?.code === "provider_account_changed" };
+    }
+  }
+
+  async function probeGroup(companyId: string, first: CheckableWait, others: CheckableWait[]) {
+    const changed: CheckableWait[] = [];
+    let current = first;
+    let remaining = others;
+    for (;;) {
+      const probe = await probeUsage(current);
+      if (probe.outcome !== "failed" || !probe.accountChanged) return { probe, changed };
+      changed.push(current);
+      const resolved = await resolveWaits(companyId, remaining).catch((error: unknown) => {
+        logger.warn({ err: error, companyId }, "provider limit waits could not be read again");
+        return [] as ResolvedWait[];
+      });
+      const same = resolved.filter(isCheckable).filter(wait => wait.key === first.key);
+      changed.push(...remaining.filter(wait => !same.some(item => item.kind === wait.kind && item.id === wait.id)));
+      const [next, ...rest] = same;
+      if (!next) return { probe, changed };
+      current = next;
+      remaining = rest;
     }
   }
 
@@ -315,7 +337,9 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const idle = await findIdleEvidence(companyId, new Set(waits.map(wait => wait.agentId)), confirmedAt);
     const covered = (await resolveWaits(companyId, [...waits, ...idle])).filter(wait => wait.key === key || wait.limitedKey === key);
     await recordProviderUsageConfirmed(db, { companyId, confirmedAt, identityKey: key, agentIds: covered.map(wait => wait.agentId) });
-    return covered.filter(wait => wait.kind !== "evidence" && wait.key === key && isCheckable(wait));
+    const waiting = covered.filter(isCheckable).filter(wait => wait.kind !== "evidence" && wait.key === key);
+    const isLater = (wait: CheckableWait) => wait.limitedAt !== null && wait.limitedAt > confirmedAt;
+    return { confirmed: waiting.filter(wait => !isLater(wait)), later: waiting.filter(isLater).length };
   }
 
   async function runCheck(companyId: string, target: ResolvedWait, groups: WaitGroup[], unverified: number,
@@ -327,22 +351,26 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     let resumed = 0, pending = 0, controlled = 0, failed = 0, limited = 0, reason = "";
     let keptWaiting = unverified;
     for (const { model, waits } of groups) {
-      const [first] = waits;
+      const [first, ...others] = waits;
       if (!first) continue;
       const startedAt = new Date();
-      const probe = await probeUsage(first);
+      const { probe, changed } = await probeGroup(companyId, first, others);
       outcomes.add(probe.outcome);
       if (probe.outcome === "available") {
-        const confirmed = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
+        const saved = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
           logger.warn({ err: error, companyId }, "provider usage confirmation was not saved");
           return null;
         });
-        if (!confirmed) {
+        if (!saved) {
           limited += waits.length;
           notes.push(`${keeps(waits.length)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
           continue;
         }
-        const result = await resumeWaits(companyId, confirmed, input.actor, startedAt, input.prepareChatRetry);
+        const kept = changed.filter(wait => !saved.confirmed.some(item => item.kind === wait.kind && item.id === wait.id)).length;
+        limited += kept + saved.later;
+        if (kept) notes.push(`${keeps(kept)} CorpForge could not check the usage limit for ${describeProviderModel(model)}: ${PROBE_FAILURES.provider_account_changed}.`);
+        if (saved.later) notes.push(`${keeps(saved.later)} the provider reported a usage limit after the check started.`);
+        const result = await resumeWaits(companyId, saved.confirmed, input.actor, startedAt, input.prepareChatRetry);
         resumed += result.started;
         pending += result.pending;
         controlled += result.stopped;

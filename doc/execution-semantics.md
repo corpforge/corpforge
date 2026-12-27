@@ -3224,7 +3224,13 @@ run resolved.
 
 A person's check also resumes a blocked native task whose three automatic Retries
 did not restore usage. It covers only a limit that is older than the check. A new
-failure after it needs a new check, so the check cannot repeat Retries by itself.
+failure after it needs a new check, also when its reset has already passed, so the
+check cannot repeat Retries by itself.
+
+The check sends one request for each model, with the settings of one waiting task.
+When the account or the model of that task changed before the request, CorpForge
+sends no request for it. It uses another waiting task that still has the original
+account and model. The task that changed keeps waiting.
 
 When the models have different results, the message says what resumed, what keeps
 waiting, and why.

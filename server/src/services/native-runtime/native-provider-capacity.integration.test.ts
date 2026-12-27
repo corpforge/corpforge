@@ -464,6 +464,33 @@ describe("native provider capacity failure persistence", () => {
     }
   }, 60_000);
 
+  it("keeps a hold whose limit was reported during the check, also when its reset has passed", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    let laterIssueId = "";
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => {
+        const resetAt = new Date(Date.now() + 3000);
+        const payload = weeklyLimit(resetAt);
+        (payload.error.providerFailure as Record<string, unknown>).retryAt = resetAt.toISOString();
+        laterIssueId = (await failTurn({ payload, responsibleUserId: userId })).issueId;
+        await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(resetAt.getTime()), { timeout: 10_000, interval: 100 });
+        return { adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+          checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] };
+      } });
+    try {
+      const result = await heartbeatService(db).checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect(result).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect((await holdFor(laterIssueId)).evidence.providerLimitResume).toBeUndefined();
+      expect(result.message).toContain("1 task keeps waiting because the provider reported a usage limit after the check started.");
+    } finally {
+      unregisterServerAdapter("corpforge_runner");
+      if (laterIssueId) await db.delete(issueRecoveryActions).where(eq(issueRecoveryActions.sourceIssueId, laterIssueId));
+    }
+  }, 60_000);
+
   it("tries a confirmed resume again when the Retry was only busy", async () => {
     const userId = `user-${randomUUID()}`;
     const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });

@@ -671,7 +671,7 @@ describePostgres("provider usage limit check", () => {
       return { ...f, waiting: waiting! };
     }
 
-    it("does not confirm the old version of a secret that rotated before the request", async () => {
+    it("checks another task that keeps the old version of a secret that rotated before the request", async () => {
       const company = await seedCompany();
       const secret = await createSecret(company, "version-one");
       const first = await limitedAgent(company, { model: "model-one", ...secretRef(secret.id) });
@@ -679,11 +679,27 @@ describePostgres("provider usage limit check", () => {
       const pinned = await limitedAgent(company, { model: "model-two", ...secretRef(secret.id, 1) });
       probe.before = async () => { if (probe.calls === 1) await secretService(db).rotate(secret.id, { value: "version-two" }); };
       const result = await check(first);
-      expect(probe.keys).toEqual(["version-one"]);
-      expect(result.message).toContain("the agent's account or model changed during the check");
+      expect(probe.keys).toEqual(["version-one", "version-one"]);
+      expect(probe.models).toEqual(["model-one", "model-two"]);
+      expect(result).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
+      expect(result.message).toContain("1 task keeps waiting because CorpForge could not check the usage limit for model-two: the agent's account or model changed during the check.");
       await settle();
-      await expectUntouched(pinned.waiting);
+      expect(dispatched.has(pinned.waiting.id)).toBe(true);
       await expectUntouched(second.waiting);
+    }, 90_000);
+
+    it("sends no request when every task of a model changed its account", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const first = await limitedAgent(company, { model: "model-one", ...secretRef(secret.id) });
+      const others = [await limitedAgent(company, { model: "model-two", ...secretRef(secret.id) }),
+        await limitedAgent(company, { model: "model-two", ...secretRef(secret.id) })];
+      probe.before = async () => { await secretService(db).rotate(secret.id, { value: "version-two" }); };
+      const result = await check(first);
+      expect(probe.keys).toEqual(["version-one"]);
+      expect(result).toMatchObject({ outcome: "usage_available", resumed: 0, keptWaiting: 2 });
+      await settle();
+      for (const other of others) await expectUntouched(other.waiting);
     }, 90_000);
 
     it("confirms a secret that did not change and a secret with a fixed version", async () => {
@@ -697,7 +713,7 @@ describePostgres("provider usage limit check", () => {
       expect(dispatched.has(latest.waiting.id) && dispatched.has(pinned.waiting.id)).toBe(true);
     }, 90_000);
 
-    it("does not confirm the old default account after the person changes it", async () => {
+    it("checks another task that keeps the old default account after the person changes it", async () => {
       const company = await seedCompany();
       const connections = aiConnectionService(db);
       const connect = (name: string) => connections.save(company.companyId, company.userId, { provider: "openai", method: "api_key",
@@ -718,10 +734,11 @@ describePostgres("provider usage limit check", () => {
         const fixed = await managed("model-two", { mode: "delegated", connectionId: account.connectionId, grantId: account.grantId });
         probe.before = async () => { if (probe.calls === 1) await connections.setDefault(company.companyId, company.userId, other.grantId); };
         const result = await check(first);
-        expect(probe.keys).toEqual([`fixture-one-${company.companyId}`]);
+        expect(probe.keys).toEqual([`fixture-one-${company.companyId}`, `fixture-one-${company.companyId}`]);
+        expect(result).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 1 });
         expect(result.message).toContain("the agent's account or model changed during the check");
         await settle();
-        await expectUntouched(fixed.waiting);
+        expect(dispatched.has(fixed.waiting.id)).toBe(true);
         await expectUntouched(second.waiting);
       } finally { verified.mockRestore(); }
     }, 90_000);
