@@ -3761,7 +3761,6 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
     selectedCompanyId,
     boardAccess,
   );
-  const canCheckProviderLimit = !boardAccess || canResolveBoardRecoveryAction;
   const canConfirmOwnerStop = canBoardConfirmOwnerStop(selectedCompanyId, boardAccess);
   // Retained-file recovery reports whether it offers its own control. The task's
   // Retry stays visible whenever it does not, so a retryable hold never dead-ends.
@@ -8084,7 +8083,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
         key={issue.id}
         hasActiveRun={hasLiveRuns}
         onCancelMonitor={() => cancelIssueMonitor.mutateAsync()}
-        canCheckProviderLimit={canCheckProviderLimit}
+        canCheckProviderLimit={canResolveBoardRecoveryAction}
         issue={issue}
         workProducts={workProducts}
         checkError={checkIssueMonitorNow.error ? describeError(checkIssueMonitorNow.error, { action: "check the monitor" }).body : null}
@@ -8224,7 +8223,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
               action={issue.activeRecoveryAction ?? null} />
           )}
           {resolvedDetailTab === "chat" && issue.conversationAgentId && (
-            <IssueProviderLimitBanner className={shellSectionClass} issue={issue} hasActiveRun={hasLiveRuns} canCheckProviderLimit={canCheckProviderLimit} />
+            <IssueProviderLimitBanner className={shellSectionClass} issue={issue} hasActiveRun={hasLiveRuns} canCheckProviderLimit={canResolveBoardRecoveryAction} />
           )}
           {resolvedDetailTab === "chat" && (taskRetry.error || taskRetry.takingLonger || !providerLimitBannerReplacesInterruption(issue, hasLiveRuns)) && (
             <ExecutionBlockerNotice className={shellSectionClass} presentation={issue.interruption} blockers={issue.blockedBy}

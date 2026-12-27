@@ -2441,6 +2441,7 @@ describe("IssueDetail", () => {
     ["task", {}],
     ["conversation", { conversationAgentId: "agent-1", conversationUserId: "user-1" }],
   ])("shows one notice and one button while a %s waits for the provider usage limit, then keeps the result", async (_kind, conversation) => {
+    mockAuthApi.getSession.mockResolvedValue({ user: { id: "user-1" } });
     const resetAt = new Date(Date.now() + 5 * 60 * 60_000).toISOString();
     const waiting = createIssue({ ...conversation, status: "in_progress", assigneeAgentId: "agent-1",
       interruption: { intentId: null, responsibility: "system", state: "retry_scheduled", nextRetryAt: resetAt, canRetry: true,
@@ -2462,6 +2463,24 @@ describe("IssueDetail", () => {
     await act(async () => buttons()[0]!.click());
     await waitForAssertion(() => expect(container.textContent).not.toContain("Waiting for the provider usage limit"));
     expect(container.textContent).toContain("CorpForge resumed 1 task that waited for this account.");
+  });
+
+  it.each([
+    ["is loading", () => new Promise<never>(() => {})],
+    ["could not be read", () => Promise.reject(new Error("Access unavailable"))],
+  ])("shows the usage limit without the check while the person's access %s", async (_name, access) => {
+    mockAuthApi.getSession.mockResolvedValue({ user: { id: "user-1" } });
+    mockAccessApi.getCurrentBoardAccess.mockImplementation(access);
+    const waiting = createIssue({ status: "in_progress", assigneeAgentId: "agent-1",
+      scheduledRetry: { runId: "retry-run", status: "scheduled_retry", agentId: "agent-1", agentName: "Agent", retryOfRunId: "failed-run",
+        scheduledRetryAt: new Date(Date.now() + 5 * 60 * 60_000).toISOString(), scheduledRetryAttempt: 1, scheduledRetryReason: "transient_failure",
+        waitKind: "provider_limit" } as unknown as Issue["scheduledRetry"] });
+    mockIssuesApi.get.mockResolvedValue(waiting);
+    mockIssuesApi.getCore.mockResolvedValue(waiting);
+    await act(async () => renderIssueView());
+    await waitForAssertion(() => expect(container.textContent).toContain("Waiting for the provider usage limit"));
+    await waitForAssertion(() => expect(mockAccessApi.getCurrentBoardAccess).toHaveBeenCalled());
+    expect(container.textContent).not.toContain("Check usage limit");
   });
 
   it("opens chats compactly and pages backward without expanding all history", async () => {

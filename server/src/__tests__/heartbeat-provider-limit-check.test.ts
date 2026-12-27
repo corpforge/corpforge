@@ -443,6 +443,8 @@ describePostgres("provider usage limit check", () => {
     expect(await check(plain)).toMatchObject({ resumed: 1 });
     await settle();
     await expectUntouched(scoped.waiting);
+    expect(await check(scoped)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+    expect(probe.keys.at(-1)).toBe("project-account");
   }, 60_000);
 
   it("completes a confirmed resume after a restart without another click, once for each task", async () => {
@@ -507,6 +509,29 @@ describePostgres("provider usage limit check", () => {
     expect(probe.calls).toBe(1);
   }, 60_000);
 
+  it("tries a failed resume again when the check of a later model stops", async () => {
+    const company = await seedCompany();
+    const [first, second] = [await waitingAgent(company, { model: "model-one" }), await waitingAgent(company, { model: "model-two" })];
+    const refuse = (name: string, table: string, condition: string) => db.execute(sql.raw(`create function ${name}() returns trigger language plpgsql as $$
+      begin if ${condition} then raise exception 'database unavailable'; end if; return new; end $$;
+      create trigger ${name} before update on ${table} for each row execute function ${name}();`));
+    const allow = (name: string) => db.execute(sql.raw(`drop function if exists ${name}() cascade`));
+    probe.before = async () => { if (probe.calls === 2) await refuse("refuse_confirmation", "agent_runtime_state", `new.agent_id = '${second.agentId}'`); };
+    await refuse("refuse_resume", "heartbeat_runs", `new.id = '${first.waiting.id}'`);
+    try {
+      await whileListening(heartbeatService(db), async () => {
+        await expect(check(first)).rejects.toThrow();
+        expect(probe.calls).toBe(2);
+        await expectUntouched(first.waiting);
+        await allow("refuse_resume");
+        await expect.poll(async () => (await read(first.waiting.id)).status, { timeout: 15_000 }).not.toBe("scheduled_retry");
+      });
+    } finally {
+      await allow("refuse_resume");
+      await allow("refuse_confirmation");
+    }
+  }, 60_000);
+
   it("completes only the confirmed resumes that a worktree may run", async () => {
     const runtimeEnv = { ...process.env, CORPFORGE_IN_WORKTREE: "true", CORPFORGE_INSTANCE_ID: "limit-check" };
     const allowRunsSince = async (now: Date) => {
@@ -539,7 +564,11 @@ describePostgres("provider usage limit check", () => {
     }
   }
 
-  it("counts a quota monitor that the scheduler started before the check did", async () => {
+  it.each([
+    ["is running", { status: "running" }, 0, 1],
+    ["has finished", { status: "succeeded" }, 0, 1],
+    ["finished before the check", { status: "failed" }, HOUR, 0],
+  ])("counts a claimed quota monitor only for the run that the claim started: its run %s", async (_name, run, age, resumed) => {
     const company = await seedCompany();
     const f = await seedAgent(company);
     const resetAt = new Date(Date.now() + 4 * HOUR);
@@ -552,11 +581,12 @@ describePostgres("provider usage limit check", () => {
         serviceName: PROVIDER_QUOTA_MONITOR_SERVICE_NAME, externalRef: sourceRunId, recoveryPolicy: "wake_owner" } } }).where(eq(issues.id, f.issueId));
     probe.before = async () => {
       await db.update(issues).set({ monitorWakeRequestedAt: new Date() }).where(eq(issues.id, f.issueId));
-      await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, status: "running", startedAt: new Date(),
+      await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, ...run,
+        createdAt: new Date(Date.now() - age), startedAt: new Date(Date.now() - age),
         invocationSource: "automation", triggerDetail: "system", retryOfRunId: sourceRunId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId } });
     };
     try {
-      expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+      expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed, keptWaiting: 1 - resumed });
     } finally {
       await db.update(heartbeatRuns).set({ status: "cancelled", finishedAt: new Date() }).where(eq(heartbeatRuns.retryOfRunId, sourceRunId));
     }
@@ -745,6 +775,9 @@ describePostgres("provider usage limit check", () => {
       expect([...probe.models].sort()).toEqual(["model-one", "model-two"]);
       await settle();
       await expectUntouched(scoped.waiting);
+      probe.limited = () => false;
+      expect(await check(scoped)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+      expect(probe.models.at(-1)).toBe("model-two");
     }, 90_000);
   });
 
