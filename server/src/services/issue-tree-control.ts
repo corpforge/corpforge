@@ -672,6 +672,38 @@ export function issueTreeControlService(db: Db) {
     return null;
   }
 
+  async function listActivePauseHolds(companyId: string, issueIds: string[]) {
+    const result = new Map<string, { holdId: string; rootIssueId: string }>();
+    const holds = await db
+      .select({ id: issueTreeHolds.id, rootIssueId: issueTreeHolds.rootIssueId })
+      .from(issueTreeHolds)
+      .where(and(eq(issueTreeHolds.companyId, companyId), eq(issueTreeHolds.status, "active"), eq(issueTreeHolds.mode, "pause")))
+      .orderBy(asc(issueTreeHolds.createdAt), asc(issueTreeHolds.id));
+    if (holds.length === 0) return result;
+
+    const holdByRootIssueId = new Map(holds.map((hold) => [hold.rootIssueId, hold]));
+    let ancestors = new Map([...new Set(issueIds)].map((issueId) => [issueId, issueId]));
+    for (let depth = 0; depth < MAX_PAUSE_HOLD_ANCESTOR_DEPTH && ancestors.size > 0; depth += 1) {
+      for (const [issueId, ancestorId] of ancestors) {
+        const hold = holdByRootIssueId.get(ancestorId);
+        if (!hold) continue;
+        result.set(issueId, { holdId: hold.id, rootIssueId: hold.rootIssueId });
+        ancestors.delete(issueId);
+      }
+      if (ancestors.size === 0) break;
+      const rows = await db
+        .select({ id: issues.id, parentId: issues.parentId })
+        .from(issues)
+        .where(and(eq(issues.companyId, companyId), inArray(issues.id, [...new Set(ancestors.values())])));
+      const parentById = new Map(rows.map((row) => [row.id, row.parentId]));
+      ancestors = new Map([...ancestors].flatMap(([issueId, ancestorId]) => {
+        const parentId = parentById.get(ancestorId);
+        return parentId ? [[issueId, parentId] as const] : [];
+      }));
+    }
+    return result;
+  }
+
   async function preview(
     companyId: string,
     rootIssueId: string,
@@ -1348,6 +1380,7 @@ export function issueTreeControlService(db: Db) {
     getHold,
     listHolds,
     getActivePauseHoldGate,
+    listActivePauseHolds,
     releaseHold,
     findOwedPauseResume,
     cancelUnclaimedWakeupsForTree,

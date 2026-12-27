@@ -57,6 +57,7 @@ export type {
 export { RunDispatchApplicationError } from "./application/types.js";
 
 export type { WorkspaceBusyWait } from "./domain/wake-context.js";
+export { listStartableScheduledRetries, type StartableScheduledRetry } from "./adapters/startable-retries.js";
 export { wakeWorkspaceBusyWaitersInTx } from "./adapters/workspace-busy-wait.js";
 
 export type RunDispatchDeps = {
