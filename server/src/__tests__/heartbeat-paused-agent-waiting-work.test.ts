@@ -11,6 +11,7 @@ import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent
 import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
 import { settleUnrecoverableExecutions } from "../services/execution-recovery-resolution.js";
 import { heartbeatService } from "../services/heartbeat.js";
+import { legacyControllerBootId } from "../services/legacy-controller-lease.js";
 import { applyIssueExecutionPolicyTransition, normalizeIssueExecutionPolicy, parseIssueExecutionState } from "../services/issue-execution-policy.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
@@ -244,6 +245,46 @@ describePostgres("work that waits while a person pauses its agent", () => {
     expect(waiting[0]!.contextSnapshot).toMatchObject({ executionRetryAccounting: { failureRetries: 2 } });
     await sweep(f);
     await expectStartedOnce(f);
+  }, 180_000);
+
+  it.each([
+    { name: "a working run", review: false, preparing: false, pauses: 1, retryReason: "requested_shutdown" },
+    { name: "a working run, paused three times", review: false, preparing: false, pauses: 3, retryReason: "requested_shutdown" },
+    { name: "a preparation", review: false, preparing: true, pauses: 1, retryReason: "requested_shutdown_preparation" },
+    { name: "a review", review: true, preparing: false, pauses: 1, retryReason: "requested_shutdown" },
+  ])("starts the retry of a requested shutdown once after a pause and a resume ($name)", async ({ review, preparing, pauses, retryReason }) => {
+    const status = review ? "in_review" : "in_progress";
+    const f = await seed(status, review ? "other" : "none");
+    const agentId = review ? f.reviewerId : f.agentId;
+    const accounting = { version: 1, failureRetries: 2, maxTurnContinuations: 0 };
+    const run = await insertRun(f, { status: "running", agentId, startedAt: new Date(), nextEventSeq: 2,
+      scheduledRetryReason: "transient_failure", scheduledRetryAttempt: 2, runnerProfileJson: { adapterDispatch: { adapterType } },
+      ...(preparing ? { controllerBootId: legacyControllerBootId, executionStage: "preparing",
+        controllerLeaseExpiresAt: new Date(Date.now() + 60_000) } : {}) },
+      { wakeReason: "issue_assigned", monitorNotes: "Keep this context", executionRetryAccounting: accounting });
+    await db.update(issues).set({ executionRunId: run.id, ...(review ? {} : { checkoutRunId: run.id }) }).where(eq(issues.id, f.issueId));
+    if (!preparing) await db.insert(heartbeatRunEvents).values({ companyId: f.companyId, agentId, runId: run.id, seq: 1,
+      eventType: "adapter.invoke", payload: { adapterType } });
+    await heartbeat.drainRunningRunsForShutdown("SIGTERM", new Date(), [run.id], "requested");
+    if (preparing) await db.update(heartbeatRuns).set({ controllerLeaseExpiresAt: new Date(0) }).where(eq(heartbeatRuns.id, run.id));
+    const [retry] = (await readRuns(f)).filter(candidate => candidate.retryOfRunId === run.id);
+    expect(retry).toMatchObject({ status: "scheduled_retry", scheduledRetryReason: retryReason, agentId });
+
+    for (let round = 0; round < pauses; round += 1) {
+      await pause(agentId);
+      await sweep(f);
+      await expectWaiting(f, status, round + 2);
+      await resume(agentId);
+      if (round + 1 < pauses) await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
+    }
+    await sweep(f);
+
+    await expectStartedOnce(f);
+    expect(startsOf(f.issueId)[0]).toMatchObject({ agentId, status, context: { monitorNotes: "Keep this context",
+      wakeReason: retry!.contextSnapshot!.wakeReason, executionRetryAccounting: { failureRetries: 2 } } });
+    const runs = await readRuns(f);
+    expect(runs).toHaveLength(pauses + 2);
+    expect(runs.filter(candidate => candidate.scheduledRetryReason === "agent_pause_lifted")).toHaveLength(pauses);
   }, 180_000);
 
   it.each(["none", "assignee", "other"] as const)("still holds a run that started before the pause (reviewer: %s)", async reviewer => {

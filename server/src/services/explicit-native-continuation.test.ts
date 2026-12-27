@@ -28,6 +28,7 @@ import { resolveExternalTestDatabaseUrl } from "../__tests__/helpers/external-te
 import { admitExplicitNativeContinuation } from "./explicit-native-continuation.js";
 import { adapterExecutionControls, createAdapterExecutionControl } from "./adapter-execution-control.js";
 import { CONVERSATION_CONTINUATION_POLICY } from "./conversation-continuation.js";
+import type { ServerShutdownCause } from "./server-shutdown-cause.js";
 import { buildExecutionContinuation } from "./execution-continuation.js";
 import { verifiedWorkspaceRepairReceipt } from "./workspace-recovery-receipt.js";
 import { heartbeatService, persistHeartbeatRunProcessMetadata, type HeartbeatEnvironmentRuntime } from "./heartbeat.js";
@@ -1084,6 +1085,27 @@ const support = externalUrl ? { supported: true } : await getEmbeddedPostgresTes
     expect(successor).toMatchObject({ scheduledRetryReason: "storage_unavailable_wait",
       contextSnapshot: { explicitUserContinuation: { previousRunId: f.parent.id } } });
     await expect(dispatchExplicitRetry(f, successor!)).resolves.toBeTruthy();
+  });
+
+  async function shutDownExplicitTurn(cause: ServerShutdownCause) {
+    const f = await seedTimedOutExplicitTurn();
+    await db.update(heartbeatRuns).set({ status: "running", errorCode: null, finishedAt: null }).where(eq(heartbeatRuns.id, f.parent.id));
+    const drained = await heartbeatService(db).drainRunningRunsForShutdown("SIGTERM", f.now, [f.parent.id], cause);
+    expect(drained.interruptedRunIds).toEqual([f.parent.id]);
+    return { ...f, successors: await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.retryOfRunId, f.parent.id)) };
+  }
+
+  it("keeps the user's continuation through a requested shutdown with its own authorization", async () => {
+    const f = await shutDownExplicitTurn("requested");
+    expect(f.successors).toEqual([expect.objectContaining({ status: "scheduled_retry", scheduledRetryReason: "requested_shutdown" })]);
+    await expect(dispatchExplicitRetry(f, f.successors[0]!)).resolves.toMatchObject({ interruptedRunId: f.parent.id });
+    await db.update(issueComments).set({ body: "Different instructions", updatedAt: new Date(f.now.getTime() + 1000) })
+      .where(eq(issueComments.id, f.commentId));
+    await expect(dispatchExplicitRetry(f, f.successors[0]!)).rejects.toThrow("continuation_user_authorization_missing");
+  });
+
+  it("does not extend the user's authorization across a shutdown nobody requested", async () => {
+    expect((await shutDownExplicitTurn("signal")).successors).toEqual([]);
   });
 
   it("binds the initial user-message admission before any automatic retry", async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatElapsed, formatExitCode, startingPage, statusPageUrl, stripAnsi } from "./status-page.mjs";
+import { formatElapsed, formatExitCode, recoveryPage, startingPage, statusPageUrl, stripAnsi } from "./status-page.mjs";
 
 const ESC = "\u001b";
 
@@ -71,4 +71,22 @@ test("startingPage says what the server is doing and for how long", () => {
   assert.equal(retry.title, "Reintentando el arranque de CorpForge…");
   assert.match(retry.detail, /^El primer intento no avanzaba.*base de datos\. Lleva 3 s\.$/);
   assert.equal(retry.log, "line");
+});
+
+test("recoveryPage says what happened and when the next attempt is", () => {
+  const nextAttemptAt = new Date(2026, 11, 24, 2, 31, 7).getTime();
+  const memory = recoveryPage({ subject: "server", cause: "memory", detail: "", nextAttemptAt, log: "line" });
+  assert.equal(memory.title, "CorpForge espera a que haya memoria");
+  assert.match(memory.detail, /ordenador se ha quedado sin memoria/);
+  assert.match(memory.detail, /Próximo intento: 2:31:07\./);
+  assert.match(memory.detail, /"Reiniciar servidor"/);
+  assert.equal(memory.log, "line");
+  assert.equal(memory.busy, true);
+
+  const database = recoveryPage({ subject: "database", cause: "memory", nextAttemptAt });
+  assert.match(database.detail, /base de datos/);
+
+  const other = recoveryPage({ subject: "server", cause: "other", detail: "Código 3.", attempt: 2, nextAttemptAt });
+  assert.equal(other.title, "El servidor de CorpForge se ha detenido");
+  assert.match(other.detail, /^Código 3\. .*intento 2 de 5.* 2:31:07/);
 });

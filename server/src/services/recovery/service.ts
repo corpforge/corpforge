@@ -19,6 +19,7 @@ import { ENVIRONMENT_PROVIDER_UNAVAILABLE_CODE } from "../environment-provider-u
 import { RUNNER_REVISION_MISMATCH_CODE } from "../runner-revision-mismatch.js";
 import { recoveryRunContextColumn, recoveryRunVersionColumn } from "./run-context-read.js";
 import { recoveryRunResultColumn } from "./run-result-read.js";
+import { isRequestedShutdownInterruption } from "../server-shutdown-cause.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
 import { isAgentAwaitingSetup, isAgentPausedByPerson, isAgentPausedOnlyByPerson } from "../../modules/agent-lifecycle/index.js";
 import { AGENT_PAUSE_LIFTED_RETRY_REASON, resumesMaxTurnContinuation } from "../../modules/run-dispatch/index.js";
@@ -530,7 +531,7 @@ function didAutomaticRecoveryFail(
     | "issue_continuation_needed"
     | typeof EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON,
 ) {
-  if (!latestRun) return false;
+  if (!latestRun || isRequestedShutdownInterruption(latestRun)) return false;
 
   const latestContext = parseObject(latestRun.contextSnapshot);
   const latestRetryReason = readNonEmptyString(latestContext.retryReason);

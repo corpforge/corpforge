@@ -5,7 +5,9 @@ import type { LiveEvent } from "@corpforge/shared";
 import { resolveCorpforgeInstanceRoot } from "../../../home-paths.js";
 import { subscribeAllCompanyLiveEvents } from "../../live-events.js";
 import { createWorkScheduler } from "../../work-scheduler.js";
-import type { BrowserConsoleEntry, LaunchedLocalBrowser, LocalBrowserLauncher, LocalBrowserStorageState } from "./launcher.js";
+import {
+  LocalBrowserLaunchError, type BrowserConsoleEntry, type LaunchedLocalBrowser, type LocalBrowserLauncher, type LocalBrowserStorageState,
+} from "./launcher.js";
 import { localBrowserProcessRecord, type LocalBrowserProcessRecord } from "./orphans.js";
 import {
   EMPTY_STORAGE_STATE, applyStateChanges, createSavedSessionStore, hasStateChanges, rotatingSitesIn, siteForHost, stateChanges,
@@ -19,6 +21,8 @@ const MAX_CONSOLE_ENTRIES = 200;
 export const PERSON_WINDOW_LIFETIME_MS = 30 * 60_000;
 /** Longest wait for a browser to report its sign-ins before it closes. */
 const CAPTURE_TIMEOUT_MS = 5_000;
+const HANDOVER_TIMEOUT_MS = 28_000;
+const HANDOVER_AFTER_LAUNCH_MS = 5_000;
 /** Lock name for the whole saved profile, used when runs share it one at a time. */
 const WHOLE_PROFILE = "*";
 
@@ -49,7 +53,7 @@ export type LocalBrowserHolder =
   | { kind: "run"; owner: LocalBrowserOwner }
   | { kind: "person"; companyId: string; userId: string; closesAt: number }
   /** A run's window the agent handed to a person; it outlives the run. */
-  | { kind: "handover"; owner: LocalBrowserOwner; message: string; closesAt: number };
+  | { kind: "handover"; owner: LocalBrowserOwner; message: string; url: string; closesAt: number };
 
 /** Why a handed-over window closed, reported once to wake the agent. */
 export interface LocalBrowserHandoverClosed {
@@ -85,6 +89,14 @@ export interface LocalBrowserSession {
   baseState: LocalBrowserStorageState | null;
   /** Saves of this browser's sign-ins, one after another. */
   saving: Promise<void>;
+  exited: boolean;
+  registryKey: string | null;
+}
+
+export interface LocalBrowserHandedOver {
+  closesAt: number;
+  reopened: boolean;
+  pageLoaded: boolean;
 }
 
 export class LocalBrowserSessionError extends Error {
@@ -96,7 +108,7 @@ export class LocalBrowserSessionError extends Error {
 
 export interface LocalBrowserSessionsDeps {
   launcher: LocalBrowserLauncher;
-  headless?: () => boolean;
+  headless?: () => boolean | undefined;
   processRecord?: LocalBrowserProcessRecord;
   subscribe?: (listener: (event: LiveEvent) => void) => () => void;
   screenshotRoot?: () => string;
@@ -119,6 +131,13 @@ type ReleaseReason = "closed" | "timed_out" | "shutdown" | "removed";
 
 const WAIT_OPTIONS = "Continue other work and try again later, or end your turn: CorpForge comments on the task and wakes you "
   + "when it is free. If you do not need to be signed in, use your web fetch tools instead.";
+
+export const isWebUrl = (url: string) => /^https?:/i.test(url);
+
+function configuredHeadless(): boolean | undefined {
+  const value = process.env.CORPFORGE_LOCAL_BROWSER_HEADLESS;
+  return value === "true" ? true : value === "false" ? false : undefined;
+}
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -159,11 +178,12 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   const processRecord = deps.processRecord ?? localBrowserProcessRecord;
   const subscribe = deps.subscribe ?? subscribeAllCompanyLiveEvents;
   const screenshotRoot = deps.screenshotRoot ?? (() => path.join(resolveCorpforgeInstanceRoot(), "local-browser", "screenshots"));
-  const headless = deps.headless ?? (() => process.env.CORPFORGE_LOCAL_BROWSER_HEADLESS === "true");
+  const headless = deps.headless ?? configuredHeadless;
   const scheduler = deps.scheduler ?? createWorkScheduler();
   const now = deps.now ?? Date.now;
   const store = deps.store ?? createSavedSessionStore();
-  const registryKeys = new Map<string, string>();
+  const handingOver = new Map<string, Promise<void>>();
+  const closing = new Set<Promise<void>>();
   let unsubscribe: (() => void) | null = null;
 
   function onLiveEvent(event: LiveEvent) {
@@ -178,6 +198,12 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     const active = [...sessions.keys(), ...launching.keys()].some(key => !isPersonHeld(key));
     if (active && !unsubscribe) unsubscribe = subscribe(onLiveEvent);
     if (!active && unsubscribe) { unsubscribe(); unsubscribe = null; }
+  }
+
+  function assertNotHandingOver(runId: string) {
+    if (!handingOver.has(runId)) return;
+    throw new LocalBrowserSessionError(
+      "This browser is being handed to a person. Wait for the result of browser_hand_over.", 409, "local_browser_handing_over");
   }
 
   function assertSameOwner(session: LocalBrowserSession, owner: LocalBrowserOwner) {
@@ -270,13 +296,13 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
    * saved. A run's browser also reports sites whose sign-in rotated, which
    * become exclusive; a person signing in again is not a rotation.
    */
-  function saveChanges(session: LocalBrowserSession): Promise<void> {
+  function saveChanges(session: LocalBrowserSession, captured?: LocalBrowserStorageState): Promise<void> {
     const profile = session.profile;
     if (!profile || !session.baseState) return session.saving;
     session.saving = session.saving.then(async () => {
       const base = session.baseState;
       if (!base) return;
-      const current = await withTimeout(session.browser.storageState(), CAPTURE_TIMEOUT_MS);
+      const current = captured ?? await withTimeout(session.browser.storageState(), CAPTURE_TIMEOUT_MS);
       const changes = stateChanges(base, current);
       const rotated = session.holder.kind === "run" ? rotatingSitesIn(base, current) : [];
       session.baseState = current;
@@ -297,13 +323,17 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
 
   async function launch(key: string, holder: LocalBrowserHolder, profile: LocalBrowserProfile | null,
     timeoutMs: number, forceHeaded: boolean): Promise<LocalBrowserSession> {
-    const baseState = profile ? await loadSaved(profile, timeoutMs) : null;
-    const hidden = forceHeaded ? false : headless();
-    const browser = await deps.launcher.launch({ headless: hidden, timeoutMs, ...(baseState ? { storageState: baseState } : {}) });
+    const saved = profile ? await loadSaved(profile, timeoutMs) : null;
+    return openBrowser(key, holder, profile, saved, forceHeaded ? false : headless() !== false, timeoutMs);
+  }
+
+  async function openBrowser(key: string, holder: LocalBrowserHolder, profile: LocalBrowserProfile | null,
+    storageState: LocalBrowserStorageState | null, hidden: boolean, timeoutMs: number): Promise<LocalBrowserSession> {
+    const browser = await deps.launcher.launch({ headless: hidden, timeoutMs, ...(storageState ? { storageState } : {}) });
     const session: LocalBrowserSession = {
       key, holder, profileKey: profile?.key ?? null, profile, visible: !hidden, browser, console: [], screenshotCount: 0,
       screenshotDirectory: path.join(screenshotRoot(), holder.kind === "run" ? holder.owner.runId : key.replace(":", "-")),
-      baseState, saving: Promise.resolve(),
+      baseState: profile ? storageState : null, saving: Promise.resolve(), exited: false, registryKey: null,
     };
     browser.onConsole((entry) => {
       session.console.push(entry);
@@ -311,9 +341,10 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     });
     // Every page load is saved, for runs too: a server that dies before the
     // browser closes must not lose a sign-in the site has already rotated.
-    browser.onNavigated(() => { if (sessions.get(session.key) === session) void saveChanges(session); });
+    browser.onNavigated(() => { if (sessions.get(session.key) === session && !handingOver.has(session.key)) void saveChanges(session); });
     browser.onLastTabClosing(async () => { if (sessions.get(session.key) === session) await saveChanges(session); });
     browser.onExit(() => {
+      session.exited = true;
       // The key changes when a run hands its window to a person.
       const current = session.key;
       if (sessions.get(current) !== session) return;
@@ -321,14 +352,14 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
       sessionProfiles.delete(current);
       releaseLocks(current);
       scheduler.cancel(current);
-      void forgetProcess(current);
+      void forgetProcess(session);
       updateSubscription();
       reportHandoverClosed(session, "closed");
     });
     if (browser.pid) {
       const companyId = holder.kind === "person" ? holder.companyId : holder.owner.companyId;
       const runId = holder.kind === "person" ? key : holder.owner.runId;
-      try { registryKeys.set(key, await processRecord.record({ runId, companyId, pid: browser.pid })); }
+      try { session.registryKey = await processRecord.record({ runId, companyId, pid: browser.pid }); }
       catch { /* The browser still works; only crash recovery loses this record. */ }
     }
     return session;
@@ -345,8 +376,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
       const session = await started;
       if (launching.get(key) !== started) {
         // The run ended, or the window was closed, while the browser was starting.
-        await session.browser.close().catch(() => undefined);
-        await forgetProcess(key);
+        await discard(session);
         throw new LocalBrowserSessionError("The run ended before its browser started.", 409, "local_browser_run_ended");
       }
       sessions.set(key, session);
@@ -360,11 +390,22 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     }
   }
 
-  async function forgetProcess(key: string) {
-    const registryKey = registryKeys.get(key);
+  async function forgetProcess(session: LocalBrowserSession) {
+    const registryKey = session.registryKey;
     if (!registryKey) return;
-    registryKeys.delete(key);
+    session.registryKey = null;
     await processRecord.forget(registryKey).catch(() => undefined);
+  }
+
+  async function discard(session: LocalBrowserSession) {
+    await session.browser.close().catch(() => undefined);
+    await forgetProcess(session);
+  }
+
+  function trackClosing(work: Promise<void>): Promise<void> {
+    const tracked = work.catch(() => undefined).finally(() => { closing.delete(tracked); });
+    closing.add(tracked);
+    return tracked;
   }
 
   /**
@@ -373,6 +414,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
    */
   async function acquire(owner: LocalBrowserOwner, timeoutMs: number,
     options: { profile?: LocalBrowserProfile | null } = {}): Promise<LocalBrowserSession> {
+    assertNotHandingOver(owner.runId);
     const existing = sessions.get(owner.runId);
     if (existing) { assertSameOwner(existing, owner); return existing; }
     const pending = launching.get(owner.runId);
@@ -384,6 +426,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   function current(owner: LocalBrowserOwner): LocalBrowserSession | null {
     const session = sessions.get(owner.runId) ?? null;
     if (session) assertSameOwner(session, owner);
+    assertNotHandingOver(owner.runId);
     return session;
   }
 
@@ -402,7 +445,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     if (site) claimLock(profile, site, session.key, owner);
   }
 
-  function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = safeUrl(session)) {
+  function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = reportedUrl(session)) {
     if (session.holder.kind !== "handover" || (reason !== "closed" && reason !== "timed_out") || !deps.onHandoverClosed) return;
     try {
       deps.onHandoverClosed({ owner: session.holder.owner, message: session.holder.message, url, reason });
@@ -413,6 +456,11 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     try { return session.browser.page.url(); } catch { return ""; }
   }
 
+  function reportedUrl(session: LocalBrowserSession): string {
+    const url = safeUrl(session);
+    return session.holder.kind === "handover" && !isWebUrl(url) ? session.holder.url : url;
+  }
+
   /**
    * Closes a browser by its session key, after saving what it changed in a
    * saved profile's sign-ins. Closing an absent browser is not an error. A
@@ -421,55 +469,113 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   async function release(key: string, reason: ReleaseReason = "closed"): Promise<boolean> {
     launching.delete(key);
     const session = sessions.get(key);
+    const handover = handingOver.get(key);
     sessions.delete(key);
     scheduler.cancel(key);
     updateSubscription();
     if (!session) { sessionProfiles.delete(key); releaseLocks(key); return false; }
-    const url = safeUrl(session);
+    const url = reportedUrl(session);
     // A removed connection's sign-ins are being deleted, so nothing is saved.
     if (reason !== "removed") await saveChanges(session);
     try { await session.browser.close(); }
     finally {
       sessionProfiles.delete(key);
       releaseLocks(key);
-      await forgetProcess(key);
+      await forgetProcess(session);
       reportHandoverClosed(session, reason, url);
+      await handover;
     }
     return true;
   }
 
-  /**
-   * Hands the run's open, visible window to a person. It stays open after the
-   * run ends, keeps the run's locks, saves the person's sign-ins like a
-   * sign-in window, and closes when the person closes it or at its deadline;
-   * either reports once so the agent can be woken. The run can start a new
-   * browser afterwards.
-   */
-  async function handOver(owner: LocalBrowserOwner, message: string): Promise<{ closesAt: number }> {
-    const session = sessions.get(owner.runId);
-    if (!session) throw new LocalBrowserSessionError("No browser is open for this run. Call browser_navigate first.", 409, "local_browser_not_open");
-    assertSameOwner(session, owner);
-    if (!session.visible) {
-      throw new LocalBrowserSessionError(
-        "This browser runs hidden on the computer that runs CorpForge, so a person cannot use it. Tell the person what you need in the task instead.",
-        409, "local_browser_handover_hidden");
-    }
-    const key = handoverKey(owner.runId);
+  function runEndedDuringHandOver() {
+    return new LocalBrowserSessionError("The run's browser closed before its window was handed over.", 409, "local_browser_run_ended");
+  }
+
+  function deliver(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string, url: string): number {
     const closesAt = now() + PERSON_WINDOW_LIFETIME_MS;
-    // Changes the run made so far count as the run's, so a rotation is still detected.
-    await saveChanges(session);
+    let key = handoverKey(owner.runId);
+    for (let count = 2; sessions.has(key); count += 1) key = `${handoverKey(owner.runId)}:${count}`;
     sessions.delete(owner.runId);
     session.key = key;
-    session.holder = { kind: "handover", owner, message, closesAt };
+    session.holder = { kind: "handover", owner, message, url, closesAt };
     sessions.set(key, session);
     const profileKey = sessionProfiles.get(owner.runId);
     if (profileKey) { sessionProfiles.delete(owner.runId); sessionProfiles.set(key, profileKey); }
     moveLocks(owner.runId, key);
-    const registryKey = registryKeys.get(owner.runId);
-    if (registryKey) { registryKeys.delete(owner.runId); registryKeys.set(key, registryKey); }
     scheduler.schedule(key, closesAt, () => { void release(key, "timed_out").catch(() => undefined); });
     updateSubscription();
-    return { closesAt };
+    return closesAt;
+  }
+
+  async function openHandoverWindow(session: LocalBrowserSession, owner: LocalBrowserOwner, message: string, url: string,
+    left: () => number): Promise<LocalBrowserSession> {
+    const assertHeld = () => { if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver(); };
+    const state = await withTimeout(
+      session.saving.then(() => session.browser.storageState()), Math.min(CAPTURE_TIMEOUT_MS, left()));
+    assertHeld();
+    await saveChanges(session, state);
+    assertHeld();
+    const launchMs = Math.max(left() / 2, left() - HANDOVER_AFTER_LAUNCH_MS);
+    const holder: LocalBrowserHolder = { kind: "handover", owner, message, url, closesAt: now() + PERSON_WINDOW_LIFETIME_MS };
+    const opening = openBrowser(handoverKey(owner.runId), holder, session.profile, state, false, launchMs);
+    try {
+      return await withTimeout(opening, launchMs);
+    } catch (error) {
+      void trackClosing(opening.then(discard));
+      throw error;
+    }
+  }
+
+  async function handOver(owner: LocalBrowserOwner, message: string, timeoutMs = HANDOVER_TIMEOUT_MS): Promise<LocalBrowserHandedOver> {
+    const deadline = Date.now() + timeoutMs;
+    const left = () => Math.max(1, deadline - Date.now());
+    const session = current(owner);
+    if (!session) throw new LocalBrowserSessionError("No browser is open for this run. Call browser_navigate first.", 409, "local_browser_not_open");
+    if (!session.visible && headless() === true) {
+      throw new LocalBrowserSessionError(
+        "This browser runs hidden on the computer that runs CorpForge, so a person cannot use it. Tell the person what you need in the task instead.",
+        409, "local_browser_handover_hidden");
+    }
+    const url = safeUrl(session);
+    if (session.visible) {
+      await saveChanges(session);
+      if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver();
+      return { closesAt: deliver(session, owner, message, url), reopened: false, pageLoaded: true };
+    }
+
+    let settle!: () => void;
+    handingOver.set(owner.runId, new Promise<void>(resolve => { settle = resolve; }));
+    let window: LocalBrowserSession;
+    let closesAt: number;
+    try {
+      window = await openHandoverWindow(session, owner, message, url, left);
+      if (window.exited || sessions.get(owner.runId) !== session) {
+        await discard(window);
+        throw new Error("The window closed before it was handed over.");
+      }
+      closesAt = deliver(window, owner, message, url);
+    } catch (error) {
+      if (sessions.get(owner.runId) !== session) throw runEndedDuringHandOver();
+      const cause = error instanceof LocalBrowserLaunchError ? ` ${error.message}` : "";
+      throw new LocalBrowserSessionError(
+        `The window for the person could not be opened.${cause} Your hidden browser is still open on the same page with its `
+          + "sign-ins. Continue with it, try browser_hand_over again, or tell the person in the task what you need.",
+        503, "local_browser_handover_failed");
+    } finally {
+      handingOver.delete(owner.runId);
+      settle();
+      if (sessions.get(owner.runId) === session) void saveChanges(session);
+    }
+
+    const hiddenClosed = trackClosing(session.browser.close().then(() => forgetProcess(session)));
+    await withTimeout(hiddenClosed, left() / 2).catch(() => undefined);
+    let pageLoaded = false;
+    if (isWebUrl(url)) {
+      const loadMs = left();
+      pageLoaded = await withTimeout(window.browser.page.navigate(url, loadMs), loadMs).then(() => true, () => false);
+    }
+    return { closesAt, reopened: true, pageLoaded };
   }
 
   /**
@@ -544,6 +650,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
 
   async function closeAll(): Promise<void> {
     await Promise.allSettled([...new Set([...sessions.keys(), ...launching.keys()])].map(key => release(key, "shutdown")));
+    await Promise.all(closing);
   }
 
   return {

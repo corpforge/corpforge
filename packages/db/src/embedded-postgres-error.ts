@@ -1,6 +1,65 @@
 const DEFAULT_RECENT_LOG_LIMIT = 40;
 const RECENT_LOG_SUMMARY_LINES = 8;
 
+export const EMBEDDED_POSTGRES_OUT_OF_MEMORY = "EMBEDDED_POSTGRES_OUT_OF_MEMORY";
+
+export const EMBEDDED_POSTGRES_UNCLEAR_FAILURE = "EMBEDDED_POSTGRES_UNCLEAR_FAILURE";
+export const EMBEDDED_POSTGRES_SERVER_FLAGS = ["-c", "lc_messages=C"];
+
+export type EmbeddedPostgresFailure = "out_of_memory" | "unclear" | "other";
+
+const WINDOWS_MEMORY_ERROR_CODES = new Set([8, 14, 1450, 1455]);
+const MEMORY_EXIT_CODES = new Set([0xc0000017, 0xc000012d]);
+const SERVER_LINE = /^(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)? \S+ \[\d+\] )?(LOG|FATAL|PANIC):\s+(.*)$/;
+const READY = /^database system is ready to accept connections/;
+const CLIENT_FATAL =
+  /^(?:the database system is |terminating |connection to client lost|canceling authentication |(?:database|role) ".*" does not exist|role ".*" is not permitted to log in|permission denied for database |sorry, too many clients already|remaining connection slots are reserved|too many connections for |no pg_hba\.conf entry |pg_hba\.conf rejects |\S+ authentication failed for user |no PostgreSQL user name |unsupported frontend protocol )/;
+const MEMORY_TEXT =
+  /^out of memory\b|: out of memory\b|(?:could not|failed)\b.*: (?:Cannot allocate memory|Not enough space|out of memory)\s*$/;
+const PROCESS_LAUNCH = /^(?:CreateProcess\(\) call failed|could not fork |could not reserve shared memory region )/;
+const LOST_REASON = /: (?:No error|Resource temporarily unavailable)\s*$/;
+
+function explainLine(severity: string, text: string, wasReady: boolean): EmbeddedPostgresFailure {
+  if (severity === "FATAL" && CLIENT_FATAL.test(text)) return "unclear";
+  const code = /\berror code (\d+)\b/.exec(text)?.[1];
+  if (code ? WINDOWS_MEMORY_ERROR_CODES.has(Number(code)) : MEMORY_TEXT.test(text)) return "out_of_memory";
+  if (severity === "LOG") return PROCESS_LAUNCH.test(text) && !LOST_REASON.test(text) ? "other" : "unclear";
+  return severity === "FATAL" && wasReady ? "unclear" : "other";
+}
+
+function explainLogs(logs: string[], wasReady: boolean): EmbeddedPostgresFailure {
+  let cause: EmbeddedPostgresFailure = "unclear";
+  let ready = wasReady;
+  for (const line of logs) {
+    const [, severity, text] = SERVER_LINE.exec(line) ?? [];
+    if (!severity || text === undefined) continue;
+    ready ||= READY.test(text);
+    const explained = explainLine(severity, text, ready);
+    if (explained !== "unclear") cause = explained;
+  }
+  return cause;
+}
+
+export function classifyEmbeddedPostgresFailure(input: {
+  error: unknown;
+  logs: string[];
+  exitCode?: number | null;
+  wasReady?: boolean;
+}): EmbeddedPostgresFailure {
+  const exitCode = input.exitCode ?? initScriptExitCode(input.error);
+  if (exitCode !== null && MEMORY_EXIT_CODES.has(exitCode)) return "out_of_memory";
+  const cause = explainLogs(input.logs, input.wasReady ?? false);
+  if (cause !== "unclear" || !(input.error instanceof Error)) return cause;
+  const { code } = input.error as NodeJS.ErrnoException;
+  if (code === "ENOMEM") return "out_of_memory";
+  return code === "UNKNOWN" ? "unclear" : "other";
+}
+
+function initScriptExitCode(error: unknown): number | null {
+  const code = typeof error === "string" ? /^Postgres init script exited with code (\d+)/.exec(error)?.[1] : null;
+  return code ? Number(code) : null;
+}
+
 function toError(error: unknown, fallbackMessage: string): Error {
   if (error instanceof Error) return error;
   if (error === undefined) return new Error(fallbackMessage);
@@ -56,7 +115,7 @@ export function createEmbeddedPostgresLogBuffer(limit = DEFAULT_RECENT_LOG_LIMIT
             : String(message ?? "");
 
       for (const rawLine of text.split(/\r?\n/)) {
-        const line = rawLine.trim();
+        const line = rawLine.trimEnd();
         if (!line) continue;
         recentLogs.push(line);
         if (recentLogs.length > limit) {
@@ -75,6 +134,7 @@ export function formatEmbeddedPostgresError(
   input: {
     fallbackMessage: string;
     recentLogs?: string[];
+    exitCode?: number | null;
   },
 ): Error {
   const baseError = toError(error, input.fallbackMessage);
@@ -90,5 +150,10 @@ export function formatEmbeddedPostgresError(
     parts.push(`Recent embedded Postgres logs: ${recentSummary}`);
   }
 
-  return new Error(parts.join(" "));
+  const formatted = new Error(parts.join(" "));
+  const failure = classifyEmbeddedPostgresFailure({ error, logs: recentLogs, exitCode: input.exitCode });
+  if (failure === "other") return formatted;
+  return Object.assign(formatted, {
+    code: failure === "out_of_memory" ? EMBEDDED_POSTGRES_OUT_OF_MEMORY : EMBEDDED_POSTGRES_UNCLEAR_FAILURE,
+  });
 }

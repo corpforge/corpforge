@@ -39,8 +39,13 @@ export {
   type RunDatabaseRestoreOptions,
 } from "./backup-lib.js";
 export {
+  classifyEmbeddedPostgresFailure,
   createEmbeddedPostgresLogBuffer,
+  EMBEDDED_POSTGRES_OUT_OF_MEMORY,
+  EMBEDDED_POSTGRES_SERVER_FLAGS,
+  EMBEDDED_POSTGRES_UNCLEAR_FAILURE,
   formatEmbeddedPostgresError,
+  type EmbeddedPostgresFailure,
 } from "./embedded-postgres-error.js";
 export {
   ensureLinuxSharedLibraryAliases,

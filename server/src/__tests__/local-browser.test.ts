@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveEvent } from "@corpforge/shared";
 import { nativeProviderCatalogFor } from "../services/native-provider-catalogs.js";
 import {
@@ -174,7 +174,7 @@ describe("Local Browser hand-over to a person", () => {
     const session = await h.sessions.acquire(owner, 5_000);
     await session.browser.page.navigate("http://127.0.0.1:3998/login", 5_000);
     const handed = await h.sessions.handOver(owner, "Sign in, then close the window.");
-    expect(handed).toEqual({ closesAt: 1_000_000 + PERSON_WINDOW_LIFETIME_MS });
+    expect(handed).toEqual({ closesAt: 1_000_000 + PERSON_WINDOW_LIFETIME_MS, reopened: false, pageLoaded: true });
     expect(h.sessions.current(owner)).toBeNull();
 
     h.runStatus("run-1", "succeeded");
@@ -248,6 +248,339 @@ describe("Local Browser hand-over to a person", () => {
     expect(onHandoverClosed).not.toHaveBeenCalled();
     expect(h.scheduled.size).toBe(0);
     expect(await h.sessions.closeProfile(profile.key)).toBe(false);
+  });
+});
+
+describe("Local Browser hidden work and its hand-over window", () => {
+  const owner = { companyId, agentId, runId: "run-1", issueId: "issue-1" };
+  const connectionId = "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10";
+  const pageUrl = "https://bank.test/login?next=%2Faccounts#form";
+  const savedConnection = { id: connectionId, companyId, config: { methodConfig: { profile: "saved", exclusiveSites: "bank.test" } } };
+  const oneAtATime = { id: connectionId, companyId, config: { methodConfig: { profile: "saved", sharing: "one" } } };
+  const session = { name: "sid", value: "s1", domain: "bank.test" };
+
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  function gate() {
+    let open!: () => void;
+    const opened = new Promise<void>(resolve => { open = resolve; });
+    return { open, opened };
+  }
+
+  function hidden(options: Parameters<typeof fakeLauncher>[0] = {}) {
+    const onHandoverClosed = vi.fn();
+    const onProfileFree = vi.fn();
+    const h = harness(options, { headless: () => undefined, onHandoverClosed, onProfileFree });
+    return { ...h, onHandoverClosed, onProfileFree };
+  }
+
+  const pids = (h: ReturnType<typeof hidden>) => [...h.processRecord.records.values()].map(record => record.pid);
+  const handOver = (h: ReturnType<typeof hidden>, extra: Record<string, unknown> = {}) =>
+    h.call("browser_hand_over", { message: "Inicia sesión y cierra la ventana." }, {}, extra) as Promise<Record<string, unknown>>;
+
+  it.each([
+    { value: undefined, startsHidden: true, windows: [true, false] },
+    { value: "false", startsHidden: false, windows: [false] },
+    { value: "true", startsHidden: true, windows: [true] },
+  ])("follows CORPFORGE_LOCAL_BROWSER_HEADLESS=$value", async ({ value, startsHidden, windows }) => {
+    vi.stubEnv("CORPFORGE_LOCAL_BROWSER_HEADLESS", value);
+    const h = harness({}, { headless: undefined });
+    await h.call("browser_navigate", { url: pageUrl });
+    expect(h.launched[0].input.headless).toBe(startsHidden);
+    const handed = h.call("browser_hand_over", { message: "Sign in." });
+    if (value === "true") await expect(handed).rejects.toMatchObject({ status: 409, details: { code: "local_browser_handover_hidden" } });
+    else await expect(handed).resolves.toMatchObject({ handedOver: true });
+    expect(h.launched.map(browser => browser.input.headless)).toEqual(windows);
+  });
+
+  it.each([
+    { profile: "fresh", connection: { companyId } },
+    { profile: "saved", connection: savedConnection },
+  ])("opens a window on the same page and session with a $profile profile and closes the hidden browser first", async ({ profile, connection }) => {
+    const hiddenClosedBeforeLoading: boolean[] = [];
+    const h = hidden({ beforeNavigate: (_url, input) => { if (!input.headless) hiddenClosedBeforeLoading.push(h.launched[0].closed); } });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection });
+    h.launched[0].setCookie(session);
+    h.launched[0].state.origins = [{ origin: "https://bank.test", localStorage: [{ name: "token", value: "t1" }] }];
+    const expected = JSON.parse(JSON.stringify(h.launched[0].state));
+
+    const result = await handOver(h, { connection });
+    expect(result).toMatchObject({ url: pageUrl, handedOver: true, pageLoaded: true });
+    expect(result.next).toContain("IndexedDB");
+    expect(h.launched).toHaveLength(2);
+    expect(h.launched[1].input).toMatchObject({ headless: false, storageState: expected });
+    expect(h.launched[1].actions).toEqual([`navigate ${pageUrl}`]);
+    expect(hiddenClosedBeforeLoading).toEqual([true]);
+    expect(pids(h)).toEqual([h.launched[1].pid]);
+    expect(h.onHandoverClosed).not.toHaveBeenCalled();
+    expect(h.onProfileFree).not.toHaveBeenCalled();
+
+    if (profile === "saved") {
+      expect(h.saved.get(connectionId)?.state).toEqual(expected);
+      await expect(h.call("browser_navigate", { url: pageUrl }, { runId: "run-2", issueId: "issue-2" }, { connection }))
+        .rejects.toMatchObject({ details: { code: "local_browser_site_busy" } });
+      await h.call("browser_close", {}, { runId: "run-2" });
+    }
+    h.runStatus("run-1", "succeeded");
+    expect(h.launched[1].closed).toBe(false);
+    expect(h.scheduled.get("handover:run-1")?.at).toBe(1_000_000 + PERSON_WINDOW_LIFETIME_MS);
+
+    h.launched[1].setCookie({ ...session, value: "signed-in" });
+    await h.launched[1].closeLastTab();
+    expect(h.onHandoverClosed).toHaveBeenCalledTimes(1);
+    expect(h.onHandoverClosed).toHaveBeenCalledWith(expect.objectContaining({ owner, url: pageUrl, reason: "closed" }));
+    expect(h.sessions.size()).toBe(0);
+    await vi.waitFor(() => expect(pids(h)).toEqual([]));
+    if (profile === "saved") {
+      expect(h.saved.get(connectionId)?.state.cookies.map(cookie => cookie.value)).toEqual(["signed-in"]);
+      expect(h.onProfileFree).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("keeps the whole profile held from the hidden browser to the window", async () => {
+    const h = hidden();
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: oneAtATime });
+    await handOver(h, { connection: oneAtATime });
+    expect(h.sessions.profileState(connectionId)).toMatchObject({ state: "person" });
+    await expect(h.call("browser_navigate", { url: pageUrl }, { runId: "run-2" }, { connection: oneAtATime }))
+      .rejects.toMatchObject({ details: { code: "local_browser_profile_busy" } });
+  });
+
+  it("saves nothing from the hidden browser once its session was read for the window", async () => {
+    const launch = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    h.launched[0].setCookie(session);
+    const hiddenPage = h.sessions.current(owner)!.browser.page;
+    const handed = handOver(h, { connection: savedConnection });
+    await vi.waitFor(() => expect(h.saved.get(connectionId)?.state.cookies).toHaveLength(1));
+    h.launched[0].setCookie({ ...session, value: "too-late" });
+    await hiddenPage.navigate("https://bank.test/refresh", 1_000);
+    launch.open();
+    await handed;
+    expect(h.saved.get(connectionId)?.state.cookies.map(cookie => cookie.value)).toEqual(["s1"]);
+  });
+
+  it("keeps the hidden browser, its locks and its saves when the window cannot open", async () => {
+    const h = hidden({ beforeLaunch: input => {
+      if (!input.headless) throw new LocalBrowserLaunchError("CorpForge could not start Google Chrome on this computer.", "local_browser_launch_failed");
+    } });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    await expect(handOver(h, { connection: savedConnection })).rejects.toMatchObject({
+      status: 503, message: expect.stringContaining("still open"), details: { code: "local_browser_handover_failed" },
+    });
+    expect(h.launched[0].closed).toBe(false);
+    expect(pids(h)).toEqual([h.launched[0].pid]);
+    expect(h.scheduled.size).toBe(0);
+    expect(await h.call("browser_snapshot")).toMatchObject({ url: pageUrl });
+    await expect(h.call("browser_navigate", { url: pageUrl }, { runId: "run-2" }, { connection: savedConnection }))
+      .rejects.toMatchObject({ details: { code: "local_browser_site_busy" } });
+    await h.call("browser_close", {}, { runId: "run-2" });
+    h.launched[0].setCookie(session);
+    await h.call("browser_navigate", { url: "https://bank.test/next" }, {}, { connection: savedConnection });
+    await vi.waitFor(() => expect(h.saved.get(connectionId)?.state.cookies).toHaveLength(1));
+    h.runStatus("run-1", "succeeded");
+    await vi.waitFor(() => expect(h.sessions.size()).toBe(0));
+    expect(h.onHandoverClosed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the hidden browser when its session cannot be read", async () => {
+    const h = hidden();
+    await h.call("browser_navigate", { url: pageUrl });
+    h.launched[0].storageState = async () => { throw new Error("no answer"); };
+    await expect(handOver(h)).rejects.toMatchObject({ details: { code: "local_browser_handover_failed" } });
+    expect(h.launched).toHaveLength(1);
+    expect(await h.call("browser_snapshot")).toMatchObject({ url: pageUrl });
+  });
+
+  it("closes a window that opens after the action's deadline and keeps the hidden browser", async () => {
+    const launch = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl });
+    const startedAt = Date.now();
+    await expect(handOver(h, { deadlineAt: startedAt + 2_600 })).rejects.toMatchObject({ details: { code: "local_browser_handover_failed" } });
+    expect(Date.now() - startedAt).toBeLessThan(2_600);
+    launch.open();
+    await vi.waitFor(() => expect(h.launched[1]?.closed).toBe(true));
+    await vi.waitFor(() => expect(pids(h)).toEqual([h.launched[0].pid]));
+    expect(await h.call("browser_snapshot")).toMatchObject({ url: pageUrl });
+  });
+
+  it.each([
+    { name: "fails to load", load: () => { throw new Error("net::ERR_CONNECTION_REFUSED"); } },
+    { name: "never finishes loading", load: () => new Promise<void>(() => undefined) },
+  ])("hands the window over within the deadline when the page $name", async ({ load }) => {
+    const h = hidden({ beforeNavigate: (_url, input) => (input.headless ? undefined : load()) });
+    await h.call("browser_navigate", { url: pageUrl });
+    const startedAt = Date.now();
+    const result = await handOver(h, { deadlineAt: startedAt + 2_600 });
+    expect(Date.now() - startedAt).toBeLessThan(2_600);
+    expect(result).toMatchObject({ handedOver: true, pageLoaded: false, next: expect.stringContaining(pageUrl) });
+    expect(h.launched.map(browser => browser.closed)).toEqual([true, false]);
+    expect(pids(h)).toEqual([h.launched[1].pid]);
+  });
+
+  it("does not wait past the deadline for a hidden browser that is slow to close, and shutdown waits for it", async () => {
+    const close = gate();
+    const h = hidden({ beforeClose: input => (input.headless ? close.opened : undefined) });
+    await h.call("browser_navigate", { url: pageUrl });
+    const startedAt = Date.now();
+    expect(await handOver(h, { deadlineAt: startedAt + 2_600 })).toMatchObject({ handedOver: true });
+    expect(Date.now() - startedAt).toBeLessThan(2_600);
+    let stopped = false;
+    const stopping = h.sessions.closeAll().then(() => { stopped = true; });
+    await vi.waitFor(() => expect(h.launched[1].closed).toBe(true));
+    expect(stopped).toBe(false);
+    close.open();
+    await stopping;
+    expect(h.launched[0].closed).toBe(true);
+    expect(pids(h)).toEqual([]);
+  });
+
+  it("refuses the run's other actions while its window opens", async () => {
+    const launch = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl });
+    const handed = handOver(h);
+    await vi.waitFor(() => expect(() => h.sessions.current(owner)).toThrow());
+    for (const [tool, parameters] of [["browser_navigate", { url: "https://bank.test/other" }], ["browser_click", { selector: "a" }],
+      ["browser_close", {}], ["browser_hand_over", { message: "Again." }]] as const) {
+      await expect(h.call(tool, parameters)).rejects.toMatchObject({ status: 409, details: { code: "local_browser_handing_over" } });
+    }
+    expect(LOCAL_BROWSER_REFUSAL_CODES).toContain("local_browser_handing_over");
+    launch.open();
+    await handed;
+    expect(h.launched[0].actions).toEqual([`navigate ${pageUrl}`]);
+    expect(h.launched).toHaveLength(2);
+  });
+
+  it("does not report a click that was already running when the hand-over started as a refusal", async () => {
+    const launch = gate();
+    const click = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl });
+    h.launched[0].page.click = () => click.opened;
+    const clicked = expect(h.call("browser_click", { selector: "a" })).rejects.toMatchObject({
+      status: 409, details: { code: "local_browser_handing_over_after_action" },
+    });
+    const handed = handOver(h);
+    await vi.waitFor(() => expect(() => h.sessions.current(owner)).toThrow());
+    click.open();
+    await clicked;
+    expect(LOCAL_BROWSER_REFUSAL_CODES).not.toContain("local_browser_handing_over_after_action");
+    launch.open();
+    await handed;
+  });
+
+  it.each([
+    { how: "Chrome exits", reason: "closed", close: async (h: ReturnType<typeof hidden>) => { h.launched[1].exitUnexpectedly(); } },
+    { how: "the Apps panel closes it", reason: "closed", close: (h: ReturnType<typeof hidden>) => h.sessions.closeForPerson(connectionId) },
+  ])("reports the handed-over page once when $how before the page loads", async ({ close, reason }) => {
+    const load = gate();
+    const h = hidden({ beforeNavigate: (_url, input) => (input.headless ? undefined : load.opened) });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    const handed = handOver(h, { connection: savedConnection });
+    await vi.waitFor(() => expect(h.scheduled.size).toBe(1));
+    expect(h.launched[1].page.url()).toBe("about:blank");
+    await close(h);
+    load.open();
+    await handed;
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ owner, url: pageUrl, reason })]]);
+  });
+
+  it.each([
+    { name: "failed to load and the person closes it", shown: "chrome-error://chromewebdata/", reason: "closed" },
+    { name: "never loaded and its deadline passes", shown: "about:blank", reason: "timed_out" },
+  ])("reports the handed-over page once when the window $name", async ({ shown, reason }) => {
+    const h = hidden({ beforeNavigate: (_url, input) => { if (!input.headless) throw new Error("net::ERR_CONNECTION_REFUSED"); } });
+    await h.call("browser_navigate", { url: pageUrl });
+    expect(await handOver(h)).toMatchObject({ pageLoaded: false });
+    h.launched[1].page.url = () => shown;
+    if (reason === "timed_out") h.scheduled.get("handover:run-1")!.run();
+    else await h.launched[1].closeLastTab();
+    await vi.waitFor(() => expect(h.sessions.size()).toBe(0));
+    await vi.waitFor(() => expect(h.onHandoverClosed).toHaveBeenCalled());
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ owner, url: pageUrl, reason })]]);
+  });
+
+  it.each(["closed", "timed_out"])("reports the page the person moved to when the window is %s", async (reason) => {
+    const h = hidden();
+    await h.call("browser_navigate", { url: pageUrl });
+    await handOver(h);
+    await h.launched[1].page.navigate("http://other.test/accounts", 1_000);
+    if (reason === "timed_out") h.scheduled.get("handover:run-1")!.run();
+    else await h.launched[1].closeLastTab();
+    await vi.waitFor(() => expect(h.onHandoverClosed).toHaveBeenCalled());
+    expect(h.onHandoverClosed.mock.calls).toEqual([[expect.objectContaining({ url: "http://other.test/accounts", reason })]]);
+  });
+
+  it.each([
+    { name: "the run ends", waits: false, stop: async (h: ReturnType<typeof hidden>) => { h.runStatus("run-1", "cancelled"); } },
+    { name: "the server shuts down", waits: true, stop: (h: ReturnType<typeof hidden>) => h.sessions.closeAll() },
+    { name: "the connection is removed", waits: true, stop: (h: ReturnType<typeof hidden>) => h.sessions.closeProfile(connectionId) },
+  ])("leaves no browser, record or lock when $name while the window opens", async ({ stop, waits }) => {
+    const launch = gate();
+    const h = hidden({ beforeLaunch: input => (input.headless ? undefined : launch.opened) });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    const handed = handOver(h, { connection: savedConnection });
+    const refused = expect(handed).rejects.toMatchObject({ status: 409, details: { code: "local_browser_run_ended" } });
+    await vi.waitFor(() => expect(() => h.sessions.current(owner)).toThrow());
+    const stopping = stop(h);
+    await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
+    expect(h.hasListener()).toBe(false);
+    launch.open();
+    await stopping;
+    if (waits) expect(h.launched[1].closed).toBe(true);
+    await refused;
+    expect(h.launched.map(browser => browser.closed)).toEqual([true, true]);
+    expect(pids(h)).toEqual([]);
+    expect(h.sessions.size()).toBe(0);
+    expect(h.scheduled.size).toBe(0);
+    expect(h.onHandoverClosed).not.toHaveBeenCalled();
+    await h.call("browser_navigate", { url: pageUrl }, { runId: "run-2" }, { connection: savedConnection });
+  });
+
+  it.each([
+    { name: "the server shuts down", stop: (h: ReturnType<typeof hidden>) => h.sessions.closeAll() },
+    { name: "the connection is removed", stop: (h: ReturnType<typeof hidden>) => h.sessions.closeProfile(connectionId) },
+  ])("closes the window without waking the agent when $name while its page loads", async ({ stop }) => {
+    const load = gate();
+    const h = hidden({ beforeNavigate: (_url, input) => (input.headless ? undefined : load.opened) });
+    await h.call("browser_navigate", { url: pageUrl }, {}, { connection: savedConnection });
+    const handed = handOver(h, { connection: savedConnection });
+    await vi.waitFor(() => expect(h.scheduled.size).toBe(1));
+    await stop(h);
+    load.open();
+    await handed;
+    expect(h.launched.map(browser => browser.closed)).toEqual([true, true]);
+    expect(pids(h)).toEqual([]);
+    expect(h.sessions.size()).toBe(0);
+    expect(h.scheduled.size).toBe(0);
+    expect(h.onHandoverClosed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the hidden browser when the new window closes before it is handed over", async () => {
+    const h = hidden();
+    await h.call("browser_navigate", { url: pageUrl });
+    const record = h.processRecord.record;
+    h.processRecord.record = async (input) => { h.launched[1].exitUnexpectedly(); return record(input); };
+    await expect(handOver(h)).rejects.toMatchObject({ details: { code: "local_browser_handover_failed" } });
+    expect(await h.call("browser_snapshot")).toMatchObject({ url: pageUrl });
+    expect(pids(h)).toEqual([h.launched[0].pid]);
+  });
+
+  it("tracks every window that one run hands over", async () => {
+    const h = hidden();
+    for (const url of ["https://one.test/", "https://two.test/"]) {
+      await h.call("browser_navigate", { url });
+      await handOver(h);
+    }
+    expect(h.scheduled.size).toBe(2);
+    h.launched[1].exitUnexpectedly();
+    h.launched[3].exitUnexpectedly();
+    expect(h.onHandoverClosed.mock.calls.map(([closed]) => closed.url)).toEqual(["https://one.test/", "https://two.test/"]);
+    expect(h.sessions.size()).toBe(0);
+    expect(h.scheduled.size).toBe(0);
   });
 });
 
