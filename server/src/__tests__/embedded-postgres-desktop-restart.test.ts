@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it, vi } from "vitest";
 import { createServerSupervisor } from "../../../desktop/src/server-supervisor.mjs";
+import { isAlive, postgresChildPid, suspendProcess } from "./helpers/windows-postgres.js";
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const cleanups: Array<() => unknown> = [];
@@ -13,15 +14,6 @@ const cleanups: Array<() => unknown> = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 }, 120_000);
-
-function isAlive(pid: number) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 async function freePort() {
   const probe = createServer();
@@ -31,7 +23,7 @@ async function freePort() {
   return port;
 }
 
-it.runIf(process.platform === "win32")("supervises PostgreSQL again after only the server dies, and closes it", async () => {
+it.runIf(process.platform === "win32")("supervises PostgreSQL again after the server dies and leaves a PostgreSQL child behind, and closes it", async () => {
   const home = mkdtempSync(path.join(tmpdir(), "pg-desk-"));
   cleanups.push(() => rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
   const dataDir = path.join(home, "instances", "restart", "db");
@@ -82,12 +74,17 @@ it.runIf(process.platform === "win32")("supervises PostgreSQL again after only t
 
   const first = await startDesktopServer();
   const firstDatabasePid = readyDatabasePid();
+  const orphanPid = await postgresChildPid(firstDatabasePid, "checkpointer");
+  await suspendProcess(orphanPid);
+  cleanups.push(() => { if (isAlive(orphanPid)) process.kill(orphanPid, "SIGKILL"); });
   process.kill(first.serverPid, "SIGKILL");
   await first.exited;
   await vi.waitFor(() => expect(isAlive(firstDatabasePid)).toBe(false), { timeout: 20_000 });
+  expect(isAlive(orphanPid)).toBe(true);
   appendFileSync(path.join(dataDir, "postgresql.conf"), "\nlc_messages = 'Spanish_Spain.1252'\n");
 
   const second = await startDesktopServer();
+  expect(isAlive(orphanPid)).toBe(false);
   const supervised = readyDatabasePid();
   expect(isAlive(supervised)).toBe(true);
 

@@ -227,7 +227,7 @@ import { migrateCloudConfiguration } from "./services/cloud-configuration-migrat
 import { qualifyCloudConfigurationForCurrentImage } from "./services/cloud-configuration-qualification.js";
 import { systemdNotify } from "./services/systemd-notify.js";
 import { flushInFlightRunLogMirrors } from "./services/run-log-store.js";
-import { stopOrphanedPostgresChildren } from "./embedded-postgres-orphans.js";
+import { stopOrphanedPostgresChildren, stopOrphanedPostgresChildrenInDirectory } from "./embedded-postgres-orphans.js";
 import {
   createEmbeddedPostgresSupervisor,
   type EmbeddedPostgresSupervisor,
@@ -642,6 +642,16 @@ async function startServerWithDatabaseTeardown(
       }
       logger.warn(`Embedded PostgreSQL already running; reusing existing process (pid=${runningPid}, port=${port})`);
     } else {
+      if (clusterAlreadyInitialized) {
+        try {
+          const stopped = await stopOrphanedPostgresChildrenInDirectory(dataDir);
+          if (stopped.length > 0) {
+            logger.warn({ dataDir, stopped }, "Stopped processes left behind by an earlier embedded PostgreSQL");
+          }
+        } catch (err) {
+          logger.warn({ err, dataDir }, "Could not check for processes left behind by an earlier embedded PostgreSQL");
+        }
+      }
       const configuredAdminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${configuredPort}/postgres`;
       try {
         const actualDataDir = await getPostgresDataDirectory(configuredAdminConnectionString);
