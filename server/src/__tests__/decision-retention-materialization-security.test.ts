@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, decisionRetention, issueRecoveryActions, issueRelations, issues } from "@corpforge/db";
+import { agents, authUsers, companies, companyMemberships, createDb, decisionRetention, heartbeatRuns, issueRecoveryActions, issueRelations, issues } from "@corpforge/db";
 import type { AttentionSourceKind } from "@corpforge/shared";
 import { attentionService } from "../services/attention.js";
 import { decisionRetentionService } from "../services/decision-retention.js";
@@ -137,6 +137,27 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     await db.update(agents).set({ status: "idle" }).where(eq(agents.id, agentId));
     expect((await service.archive(input)).archivedAt).toBeInstanceOf(Date);
     expect((await service.revive(input)).archivedAt).toBeNull();
+  });
+
+  it.each([["done", false], ["todo", true]] as const)("accepts a new agent error alert only for an open task: %s", async (status, eligible) => {
+    const task = await issue({ status });
+    await db.update(agents).set({ status: "error" }).where(eq(agents.id, agentId));
+    await db.insert(heartbeatRuns).values({ companyId, agentId, status: "failed", contextSnapshot: { issueId: task.id }, finishedAt: new Date() });
+    expect(await visible("agent_error_alert", agentId)).toBe(eligible);
+    const archive = decisionRetentionService(db).archive(mutation("agent_error_alert", agentId));
+    if (eligible) expect((await archive).archivedAt).toBeInstanceOf(Date);
+    else await expect(archive).rejects.toMatchObject({ status: 404 });
+  });
+
+  it.each([["nothing", true], ["a run", false]] as const)("accepts a review whose agent recovery has %s only when it is stopped", async (work, eligible) => {
+    const review = await issue({ status: "in_review", assigneeAgentId: agentId });
+    const [action] = await db.insert(issueRecoveryActions).values({ companyId, sourceIssueId: review.id, kind: "missing_disposition",
+      status: "active", ownerType: "agent", ownerAgentId: agentId, cause: "missing_disposition", fingerprint: randomUUID(), evidence: {}, nextAction: "Restore" }).returning();
+    if (work === "a run") await db.insert(heartbeatRuns).values({ companyId, agentId, status: "running", contextSnapshot: { recoveryActionId: action.id } });
+    expect(await visible("review", review.id)).toBe(eligible);
+    const archive = decisionRetentionService(db).archive(mutation("review", review.id));
+    if (eligible) expect((await archive).archivedAt).toBeInstanceOf(Date);
+    else await expect(archive).rejects.toMatchObject({ status: 404 });
   });
 
   it("preserves historical productivity and terminal-leaf rows without inventing a new source", async () => {
