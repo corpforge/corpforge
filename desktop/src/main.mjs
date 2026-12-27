@@ -235,7 +235,7 @@ async function startUpdater() {
       prepareToInstall: async () => {
         installing = true;
         cancelRestart();
-        await supervisor?.stop();
+        await supervisor?.stop({ cause: "requested" });
       },
       onChange: (state) => {
         if (state.status === "error") installing = false;
@@ -393,7 +393,7 @@ async function restartServer() {
   cancelRestart();
   const id = startId;
   showStatus({ title: "Reiniciando el servidor…", busy: true });
-  await supervisor?.stop();
+  await supervisor?.stop({ cause: "requested" });
   if (id !== startId) return;
   await startServer();
 }
@@ -411,7 +411,7 @@ function startApp({ hidden }) {
     quitting = true;
     cancelRestart();
     if (!supervisor?.isOwned()) {
-      void supervisor?.stop();
+      void supervisor?.stop({ cause: "requested" });
       return;
     }
     // Hold the quit until the server has finished its orderly shutdown, so
@@ -422,7 +422,7 @@ function startApp({ hidden }) {
       detail: "Deteniendo el servidor de forma ordenada.",
       busy: true,
     });
-    void supervisor.stop().finally(() => {
+    void supervisor.stop({ cause: "requested" }).finally(() => {
       const stream = logStream;
       logStream = null;
       stream?.end();

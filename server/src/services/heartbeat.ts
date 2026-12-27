@@ -2,6 +2,7 @@ import { registerHeldPreparationResumer } from "./interrupted-preparation-hold-s
 import { registerCompletedTurnCleanupResumer } from "./native-runtime/completed-turn-cleanup-hold-settlement.js";
 import { endStorageOutageWaitOn, reportStorageOutageWaitsTo, runInOwnStorageScope } from "../storage/storage-unavailable.js";
 import { isProviderConnectionFailure } from "./provider-connection-wait.js";
+import { isRequestedShutdownInterruption } from "./server-shutdown-cause.js";
 import { createStorageWaitNotice } from "./heartbeat/storage-wait-notice.js";
 import { resolveProviderApiPlacement } from "./native-runtime/provider-api-placement.js";
 import { isProcessRunAdmissionClosed } from "./heartbeat/run-admission.js";
@@ -1588,7 +1589,8 @@ export function heartbeatService(
         ));
         const agent = source ? await getAgent(source.agentId) : null;
         if (source && agent && agent.companyId === source.companyId) {
-          const retry = await scheduleBoundedRetryForRun(source, agent, effect.reviewParticipant && !isProviderConnectionFailure(source) ? {
+          const retry = await scheduleBoundedRetryForRun(source, agent, effect.reviewParticipant && !isProviderConnectionFailure(source) &&
+              !isRequestedShutdownInterruption(source) ? {
             retryReason: EXECUTION_REVIEW_PARTICIPANT_RECOVERY_RETRY_REASON,
             wakeReason: EXECUTION_REVIEW_PARTICIPANT_RECOVERY_WAKE_REASON,
           } : undefined);

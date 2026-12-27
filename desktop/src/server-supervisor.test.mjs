@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fork } from "node:child_process";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -223,6 +224,42 @@ test("gives up at the overall limit even while the host keeps logging", async ()
     assert.match(error.message, /did not become ready within 1s/);
     return true;
   });
+});
+
+function recordingFork(sent) {
+  return (...args) => {
+    const child = fork(...args);
+    const send = child.send.bind(child);
+    child.send = (message) => {
+      sent.push(message);
+      return send(message);
+    };
+    return child;
+  };
+}
+
+test("tells the host why it must stop", async () => {
+  const sent = [];
+  const supervisor = createServerSupervisor({
+    config: configFor("ready"),
+    hostScript: fakeHost,
+    forkImpl: recordingFork(sent),
+  });
+  await supervisor.start();
+  await supervisor.stop({ cause: "requested" });
+  assert.deepEqual(sent, [{ type: "shutdown", cause: "requested" }]);
+});
+
+test("a failed start stops the host as a server error", async () => {
+  const sent = [];
+  const supervisor = createServerSupervisor({
+    config: configFor("chatty-forever"),
+    hostScript: fakeHost,
+    startTimeoutMs: 1200,
+    forkImpl: recordingFork(sent),
+  });
+  await assert.rejects(supervisor.start(), /did not become ready/);
+  assert.deepEqual(sent, [{ type: "shutdown", cause: "server_error" }]);
 });
 
 test("reports the cause of an exit from the last database status", async () => {
