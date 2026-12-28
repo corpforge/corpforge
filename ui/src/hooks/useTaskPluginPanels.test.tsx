@@ -39,13 +39,14 @@ function Harness() {
 async function render(next: Issue | null = issue, active = true) {
   task = next; enabled = active;
   await act(async () => root.render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>));
-  await act(async () => { if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(30); else await new Promise(resolve => setTimeout(resolve, 30)); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(30); });
 }
 async function refresh() {
-  await act(async () => { await client.refetchQueries(); });
-  await act(async () => { if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(30); else await new Promise(resolve => setTimeout(resolve, 30)); });
+  await act(async () => { await Promise.all([client.refetchQueries(), vi.advanceTimersByTimeAsync(3_000)]); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(30); });
 }
 beforeEach(() => {
+  vi.useFakeTimers();
   plugin.slots = [slot]; plugin.isLoading = false; plugin.errorMessage = null; plugin.connected = true; plugin.healthy = false; plugin.epoch = 0; plugin.handler = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
@@ -164,7 +165,7 @@ it("does not carry an old task's ready panel to a new task or disabled plugin", 
 });
 
 it("stops idle polling with live updates and resumes fallback polling on disconnect", async () => {
-  vi.useFakeTimers(); list.mockResolvedValue([]);
+  list.mockResolvedValue([]);
   await render(); expect(list).toHaveBeenCalledTimes(1);
   await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
   expect(list).toHaveBeenCalledTimes(1);
@@ -195,7 +196,7 @@ async function emit(value: LiveEvent) {
   await act(async () => { await vi.advanceTimersByTimeAsync(30); });
 }
 it("does no availability polling or Launcher discovery until this run activates the panel", async () => {
-  vi.useFakeTimers(); history.mockResolvedValue([]);
+  history.mockResolvedValue([]);
   await render(); expect(get).not.toHaveBeenCalled(); expect(history).toHaveBeenCalledTimes(1);
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
   expect(get).not.toHaveBeenCalled(); expect(history).toHaveBeenCalledTimes(1);
@@ -219,14 +220,14 @@ it("restores an activation from durable run history after reload", async () => {
   expect(history).toHaveBeenCalledWith("run", { signal: expect.any(AbortSignal), cache: "no-store" });
 });
 it("reconciles activation history and availability after reconnect", async () => {
-  vi.useFakeTimers(); history.mockResolvedValue([]); await render(); expect(current).toEqual([]);
+  history.mockResolvedValue([]); await render(); expect(current).toEqual([]);
   plugin.healthy = false; await render();
   history.mockResolvedValue([{ pluginKey: slot.pluginKey, slotId: slot.id }]);
   plugin.healthy = true; plugin.epoch++;
   await render(); expect(current).toHaveLength(1);
 });
 it("does not lose an activation to an older in-flight history read", async () => {
-  vi.useFakeTimers(); let resolve!: (value: []) => void;
+  let resolve!: (value: []) => void;
   history.mockReturnValueOnce(new Promise<[]>(done => { resolve = done; }));
   await render(); expect(get).not.toHaveBeenCalled();
   await emit(event()); expect(current).toHaveLength(1);
@@ -234,7 +235,6 @@ it("does not lose an activation to an older in-flight history read", async () =>
   expect(current).toHaveLength(1);
 });
 it("merges earlier panel history with a different panel activated during the read", async () => {
-  vi.useFakeTimers();
   const second = { ...slot, id: "second-screen", taskSidePanel: { ...slot.taskSidePanel!, activation: { namespace: "example.runtime", activityKey: "other.used" } } };
   plugin.slots = [slot, second];
   let resolve!: (value: Array<{ pluginKey: string; slotId: string }>) => void;
@@ -259,7 +259,7 @@ it("fails closed when activation history cannot be read", async () => {
 });
 
 it("bounds readiness retries to three attempts after an activation", async () => {
-  vi.useFakeTimers(); get.mockResolvedValue({ available: false });
+  get.mockResolvedValue({ available: false });
   await render(); expect(get).toHaveBeenCalledTimes(1);
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
   expect(get).toHaveBeenCalledTimes(3); expect(current).toEqual([]);
@@ -268,7 +268,6 @@ it("bounds readiness retries to three attempts after an activation", async () =>
 });
 
 it.each(["not-ready", "server-error"])("restarts bounded readiness on fresh activity after %s", async failure => {
-  vi.useFakeTimers();
   if (failure === "not-ready") get.mockResolvedValue({ available: false });
   else get.mockRejectedValue(new ApiError("Unavailable", 500, {}));
   await render();
@@ -285,7 +284,7 @@ it.each(["not-ready", "server-error"])("restarts bounded readiness on fresh acti
   expect(get).toHaveBeenCalledTimes(7); expect(current).toHaveLength(1);
 });
 it("does not retry denied readiness on fresh activity", async () => {
-  vi.useFakeTimers(); get.mockRejectedValue(new ApiError("Denied", 403, {}));
+  get.mockRejectedValue(new ApiError("Denied", 403, {}));
   await render();
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
   expect(get).toHaveBeenCalledTimes(1);
@@ -296,7 +295,6 @@ it("does not retry denied readiness on fresh activity", async () => {
 });
 
 it.each(["runs", "history"])("recovers from a transient %s read without recurring polling", async source => {
-  vi.useFakeTimers();
   const error = new ApiError("Unavailable", 500, {});
   if (source === "runs") list.mockRejectedValueOnce(error);
   else history.mockRejectedValueOnce(error);
@@ -308,7 +306,6 @@ it.each(["runs", "history"])("recovers from a transient %s read without recurrin
   expect(source === "runs" ? list : history).toHaveBeenCalledTimes(2);
 });
 it.each([500, 403])("bounds failed discovery reads for HTTP %s", async status => {
-  vi.useFakeTimers();
   list.mockRejectedValue(new ApiError("Unavailable", status, {}));
   await render();
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
@@ -331,7 +328,6 @@ it("observes run lifecycle updates using the same UUID key as panel discovery", 
 });
 
 it.each(["initial", "reconnect"])("reads again after pending history settles across %s subscription", async phase => {
-  vi.useFakeTimers();
   let resolve!: (value: []) => void;
   history.mockReturnValueOnce(new Promise<[]>(done => { resolve = done; }));
   if (phase === "initial") plugin.healthy = true;
@@ -346,7 +342,7 @@ it.each(["initial", "reconnect"])("reads again after pending history settles acr
 });
 
 it("discards pending subscription recovery after the task changes", async () => {
-  vi.useFakeTimers(); plugin.healthy = true;
+  plugin.healthy = true;
   let resolve!: (value: []) => void;
   history.mockReturnValueOnce(new Promise<[]>(done => { resolve = done; }));
   await render();
@@ -357,7 +353,6 @@ it("discards pending subscription recovery after the task changes", async () => 
 });
 
 it.each(["not-ready", "server-error"])("reports unexpected failures only after bounded %s readiness checks", async failure => {
-  vi.useFakeTimers();
   const reportError = vi.fn();
   client = createAppQueryClient({ connectivity: { reportError: vi.fn(), getSnapshot: () => ({ status: "online" } as never) }, reportError });
   if (failure === "not-ready") get.mockResolvedValue({ available: false });
@@ -371,7 +366,6 @@ it.each(["not-ready", "server-error"])("reports unexpected failures only after b
 
 
 it.each(["1.0.0", "2.0.0"])("requires current activity after a mapping change at version %s", async pluginVersion => {
-  vi.useFakeTimers();
   await render(); expect(current).toHaveLength(1);
   const changed = { ...slot, pluginVersion, taskSidePanel: { ...slot.taskSidePanel!,
     activation: { namespace: "example.runtime", activityKey: "new-view.used" } } };
@@ -387,7 +381,6 @@ it.each(["1.0.0", "2.0.0"])("requires current activity after a mapping change at
 });
 
 it("does not carry an old in-flight activation read into a changed declaration", async () => {
-  vi.useFakeTimers();
   let resolve!: (value: Array<{ pluginKey: string; slotId: string }>) => void;
   history.mockReturnValueOnce(new Promise(done => { resolve = done; }));
   await render(); await emit(event()); expect(current).toHaveLength(1);
@@ -401,7 +394,7 @@ it("does not carry an old in-flight activation read into a changed declaration",
 
 
 it("keeps an unchanged panel active while another declaration changes and history is pending", async () => {
-  vi.useFakeTimers(); client.setDefaultOptions({ queries: { retry: false, staleTime: 60_000 } });
+  client.setDefaultOptions({ queries: { retry: false, staleTime: 60_000 } });
   const second = { ...slot, id: "other-screen", pluginKey: "example.other", pluginId: "other-plugin" };
   plugin.slots = [slot, second];
   await render(); expect(current).toHaveLength(2);
@@ -429,7 +422,6 @@ it("does not seed another task's activation from cached declarations", async () 
 
 
 it("does not seed activations from a history read that lost access", async () => {
-  vi.useFakeTimers();
   await render(); expect(current).toHaveLength(1);
   history.mockRejectedValue(new ApiError("Denied", 403, {}));
   await refresh(); expect(current).toEqual([]);
@@ -443,7 +435,6 @@ it("does not seed activations from a history read that lost access", async () =>
 
 
 it("preserves activity when returning to an earlier cached declaration set", async () => {
-  vi.useFakeTimers();
   const second = { ...slot, id: "other-screen", pluginKey: "example.other" };
   plugin.slots = [slot, second]; history.mockResolvedValue([]);
   await render(); expect(current).toEqual([]);
@@ -461,7 +452,7 @@ it("preserves activity when returning to an earlier cached declaration set", asy
 
 
 it.each(["route", "installation"])("rechecks readiness after a same-version %s change", async change => {
-  vi.useFakeTimers(); await render(); expect(current).toHaveLength(1);
+  await render(); expect(current).toHaveLength(1);
   get.mockResolvedValue({ available: false });
   const changed = change === "route"
     ? { ...slot, taskSidePanel: { ...slot.taskSidePanel!, availabilityPath: "/views/:entityId/ready" } }
