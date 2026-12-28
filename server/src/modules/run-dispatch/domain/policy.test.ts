@@ -81,6 +81,18 @@ describe("decideScheduledRetryGate", () => {
       .toMatchObject({ allowed: false, errorCode: "issue_reassigned" });
   });
 
+  it("runs a resumed max-turn continuation only while the task is in progress", () => {
+    const gate = { ...baseGateFacts(), resumesMaxTurnContinuation: true, issueExecutionRunId: "another-run" };
+    const queued = { ...baseStalenessFacts(), resumesMaxTurnContinuation: true, issueExecutionRunId: "another-run" };
+    expect(decideScheduledRetryGate(gate, NOW)).toEqual({ allowed: true });
+    expect(decideQueuedRunStaleness(queued, NOW)).toEqual({ stale: false });
+    for (const issueStatus of ["todo", "in_review"]) {
+      expect(decideScheduledRetryGate({ ...gate, issueStatus }, NOW)).toMatchObject({ allowed: false, errorCode: "issue_not_in_progress" });
+      expect(decideQueuedRunStaleness({ ...queued, issueStatus }, NOW)).toMatchObject({ stale: true, errorCode: "issue_not_in_progress" });
+      expect(decideScheduledRetryGate({ ...gate, resumesMaxTurnContinuation: false, issueStatus }, NOW)).toEqual({ allowed: true });
+    }
+  });
+
   it("allows a run with no issueId before any issue check runs", () => {
     const facts = { ...baseGateFacts(), issueId: null, issueFound: false };
     expect(decideScheduledRetryGate(facts, NOW)).toEqual({ allowed: true });

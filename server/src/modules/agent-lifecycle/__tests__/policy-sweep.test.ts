@@ -1,11 +1,11 @@
 import { agents, companies, createDb, type Db } from "@corpforge/db";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { startAgentLifecycle } from "../index.js";
+import { agentPausedOnlyByPersonSql, isAgentPausedOnlyByPerson, startAgentLifecycle } from "../index.js";
 import { applyAgentPolicyHoldsInTransaction } from "../adapters/postgres.js";
 import { createAgentLifecycleEffects } from "../../../services/agent-lifecycle.js";
 import { createDeliveryWorkCoordinator } from "../../../services/delivery-work-coordinator.js";
-import { DELIVERY_QUEUES } from "../../../services/delivery-work-notifications.js";
+import { DELIVERY_QUEUES, subscribeDeliveryWork } from "../../../services/delivery-work-notifications.js";
 import { withAccountingTransaction } from "../../../services/accounting-transaction.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
 
@@ -53,6 +53,57 @@ const support = await getEmbeddedPostgresTestSupport();
       expect(await work.hasPending()).toBe(false);
       expect(work.nextRunAt()).toBeGreaterThan(Date.now());
     } finally { await work.stop(); transaction.mockRestore(); policy.mockRestore(); }
+  });
+
+  it("reads the same pause cause in TypeScript and in SQL", async () => {
+    const [company] = await db.insert(companies).values({ name: "Pause causes", issuePrefix: "PCA" }).returning();
+    const operation = (holds: string[]) => ({ id: "saved", hostComplete: false, completedPluginIds: [], attempts: 0,
+      retryAt: new Date(Date.now() + 3_600_000).toISOString(), pauseCause: { holds, companyPauseReason: null } });
+    const cases = [
+      ["paused", "paused", ["manual"], null, true],
+      ["paused", "pausing", ["manual"], operation(["manual"]), true],
+      ["paused", "pausing", [], operation(["manual"]), true],
+      ["paused", "pausing", [], operation(["manual", "budget"]), false],
+      ["paused", "pausing", [], operation(["budget"]), false],
+      ["paused", "pausing", [], null, false],
+      ["paused", "resuming", [], operation(["manual"]), false],
+      ["paused", "paused", ["manual", "budget"], null, false],
+      ["paused", "paused", ["budget", "manual"], null, false],
+      ["paused", "paused", ["manual", "company_paused"], null, false],
+      ["paused", "paused", ["manual", "company_archived"], null, false],
+      ["paused", "paused", ["budget"], null, false],
+      ["paused", "paused", [], null, false],
+      ["terminated", "terminated", ["manual"], null, false],
+      ["terminated", "terminating", ["manual"], null, false],
+      ["idle", "ready", [], null, false],
+      ["idle", "ready", ["manual"], null, false],
+    ] as const;
+    const rows = await db.insert(agents).values(cases.map(([status, lifecycleState, lifecycleHolds, lifecycleOperation], index) => ({
+      companyId: company!.id, name: `Cause ${index}`, status, lifecycleState, lifecycleHolds: [...lifecycleHolds], lifecycleOperation }))).returning();
+    const matched = new Set((await db.select({ id: agents.id }).from(agents).where(sql`${eq(agents.companyId, company!.id)}
+      and ${agentPausedOnlyByPersonSql(sql`${agents}`)}`)).map(row => row.id));
+    for (const [index, entry] of cases.entries()) {
+      const row = rows.find(candidate => candidate.name === `Cause ${index}`)!;
+      expect([JSON.stringify(entry), isAgentPausedOnlyByPerson(row), matched.has(row.id)]).toEqual([JSON.stringify(entry), entry[4], entry[4]]);
+    }
+    await db.delete(agents).where(eq(agents.companyId, company!.id));
+  });
+
+  it("wakes the monitor scheduler when the holds of a paused agent change", async () => {
+    const [company] = await db.insert(companies).values({ name: "Hold changes", issuePrefix: "HCH" }).returning();
+    const [agent] = await db.insert(agents).values({ companyId: company!.id, name: "Held agent", status: "paused", lifecycleState: "paused",
+      lifecycleHolds: ["manual"], pauseReason: "manual" }).returning();
+    let woken = 0;
+    const stop = subscribeDeliveryWork(db, DELIVERY_QUEUES.issueMonitors, () => { woken += 1; });
+    try {
+      for (const budget of [true, false]) {
+        woken = 0;
+        await db.transaction(tx => applyAgentPolicyHoldsInTransaction(tx as unknown as Db, createAgentLifecycleEffects(), company!.id, agent!.id, { budget }));
+        expect((await db.select().from(agents).where(eq(agents.id, agent!.id)))[0]!.lifecycleHolds).toEqual(budget ? ["manual", "budget"] : ["manual"]);
+        await vi.waitFor(() => expect(woken).toBeGreaterThan(0));
+      }
+    } finally { stop(); }
+    await db.delete(agents).where(eq(agents.id, agent!.id));
   });
 
   it("repairs an inherited hold whose lifecycle phase was not projected before restart", async () => {

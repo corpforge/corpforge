@@ -9,7 +9,8 @@ import { issueTreeControlService } from "../../../services/issue-tree-control.js
 import { connectionContinuationPendingResponse } from "../../../services/satisfied-connection-intents.js";
 import { REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON } from "../../../services/server-shutdown-cause.js";
 import { decideScheduledRetryGate } from "../domain/policy.js";
-import { isNonAssigneeWorkspaceBusyRetry, PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "../domain/wake-context.js";
+import { AGENT_PAUSE_LIFTED_RETRY_REASON, isNonAssigneeWorkspaceBusyRetry, PROVIDER_CONNECTION_WAIT_RETRY_REASON,
+  resumesMaxTurnContinuation } from "../domain/wake-context.js";
 import { buildReviewParticipantFacts, classifyRetryReasonKind } from "./retry-facts.js";
 
 const RETRY_START_GRACE_MS = 5 * 60_000;
@@ -97,7 +98,7 @@ export async function listStartableScheduledRetries(db: Db, input: {
 
     const waitsForResponse = (run.runtimeMode === "legacy" && hasConversationContinuationPolicy(run.resultJson))
       || retryReason === "interrupted_preparation" || retryReason === REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON
-      || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON;
+      || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON;
     const dependencies = readiness.get(issue.id);
     const pausedScope = issue.companyPaused ? { scopeType: "company", scopeId: companyId }
       : issue.projectPaused ? { scopeType: "project", scopeId: issue.projectId! } : null;
@@ -106,6 +107,8 @@ export async function listStartableScheduledRetries(db: Db, input: {
       runAgentId: run.agentId,
       issueId: issue.id,
       retryReasonKind,
+      resumesMaxTurnContinuation: resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: run.scheduledRetryReason,
+        contextSnapshot: context }),
       enforceIssueExecutionLock: retryReasonKind === "max_turn_continuation" || retryReasonKind === "ai_connection_wait",
       isNonAssigneeWorkspaceBusyRetry: fromAnotherAgent,
       budgetBlock: pausedScope && { ...pausedScope, reason: "Paused scopes do not start work." },
