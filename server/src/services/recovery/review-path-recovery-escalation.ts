@@ -19,6 +19,7 @@ import {
 } from "./review-path-recovery.js";
 import { buildStrandedRecoveryEscalationNotice } from "./stranded-notice.js";
 import { hasUnconsumedIssueMonitorPath } from "./issue-graph-liveness.js";
+import { isUnstartedPauseStopVerified } from "../pre-dispatch-pause-wait.js";
 
 /** A spent repair wake must leave an operator action, never another automatic wake. */
 export async function escalateExhaustedIssueReviewPathRecovery(
@@ -26,6 +27,7 @@ export async function escalateExhaustedIssueReviewPathRecovery(
   input: { run: typeof heartbeatRuns.$inferSelect; issueId: string },
 ) {
   const { run, issueId } = input;
+  if (await isUnstartedPauseStopVerified(db, run)) return null;
   const publications: ActivityPublication[] = [];
   const postCommitActions: IssuePostCommitAction[] = [];
   const action = await db.transaction(async (tx) => {

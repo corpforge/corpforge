@@ -9,6 +9,7 @@ import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } fro
 import { createRunDispatch, isResolvedInteractionContinuationWakeContext, type PostCommitEffect } from "../../modules/run-dispatch/index.js";
 import { evaluateAgentInvokabilityFromDb } from "../agent-invokability.js";
 import * as legacy from "../heartbeat.js";
+import { AGENT_PAUSE_LIFTED_RETRY_REASON } from "../../modules/run-dispatch/index.js";
 import { createHeartbeatRunState } from "./run-state.js";
 import { pendingCaseHandoffForRun } from "./case-handoff-lifecycle.js";
 import * as extracted from "./retries.js";
@@ -482,6 +483,42 @@ describePostgres("heartbeat retry module database wiring", () => {
     expect(await boundRetries().retries.scheduleBoundedRetry(run.id, { now })).toMatchObject({ outcome: "scheduled", run: { id: successor.id }, reusedExisting: true });
     expect(first.deps.appendRunEvent).toHaveBeenCalledTimes(1);
     expect(second.deps.appendRunEvent).toHaveBeenCalledTimes(1);
+  });
+
+  const pauseLifted = { now, retryReason: AGENT_PAUSE_LIFTED_RETRY_REASON, maxAttempts: 1, delayMs: 0 };
+
+  it.each(["failed", "cancelled"] as const)("does not count a %s successor or a successor of another agent as live work after a pause", async (status) => {
+    const { run, agent, companyId } = await fixture();
+    const [other] = await db.insert(agents).values({ companyId, name: "Other agent", adapterType: "codex_local" }).returning();
+    await db.insert(heartbeatRuns).values({ companyId, agentId: other!.id, status: "cancelled", finishedAt: now, retryOfRunId: run.id });
+    const { retries } = boundRetries();
+    const first = await retries.scheduleBoundedRetryForRun(run, agent, pauseLifted);
+    expect(first).toMatchObject({ outcome: "scheduled", run: { agentId: agent.id, status: "scheduled_retry" } });
+    if (first.outcome !== "scheduled") throw new Error("Expected retry");
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, pauseLifted)).toMatchObject({ run: { id: first.run.id }, reusedExisting: true });
+    await db.update(heartbeatRuns).set({ status, finishedAt: now }).where(eq(heartbeatRuns.id, first.run.id));
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, pauseLifted)).toMatchObject({ outcome: "not_scheduled", errorCode: "retry_successor_finished" });
+    expect(await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.retryOfRunId, run.id), eq(heartbeatRuns.agentId, agent.id)))).toHaveLength(1);
+  });
+
+  it.each([
+    ["failed", undefined], ["cancelled", undefined],
+    ["failed", "execution_review_participant_recovery"], ["cancelled", "execution_review_participant_recovery"],
+  ] as const)("still answers with the newest successor when it is %s and the retry is not from a pause (reason: %s)", async (status, retryReason) => {
+    const { run, agent, companyId } = await fixture();
+    const [other] = await db.insert(agents).values({ companyId, name: "Other agent", adapterType: "codex_local" }).returning();
+    const at = (seconds: number) => new Date(now.getTime() + seconds * 1_000);
+    const [older, finished] = await db.insert(heartbeatRuns).values([
+      { companyId, agentId: agent.id, status: "scheduled_retry", createdAt: at(1), retryOfRunId: run.id },
+      { companyId, agentId: agent.id, status, finishedAt: at(3), createdAt: at(2), retryOfRunId: run.id },
+    ]).returning();
+    const { retries } = boundRetries();
+    const options = { now, ...(retryReason ? { retryReason } : {}) };
+    expect(older!.id).not.toBe(finished!.id);
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, options)).toMatchObject({ outcome: "scheduled", run: { id: finished!.id, status }, reusedExisting: true });
+    const [foreign] = await db.insert(heartbeatRuns).values({ companyId, agentId: other!.id, status, finishedAt: at(5), createdAt: at(4), retryOfRunId: run.id }).returning();
+    expect(await retries.scheduleBoundedRetryForRun(run, agent, options)).toMatchObject({ outcome: "scheduled", run: { id: foreign!.id }, reusedExisting: true });
+    expect(await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.retryOfRunId, run.id))).toHaveLength(3);
   });
 
   it("promotes only due retries and publishes after commit", async () => {

@@ -3,6 +3,7 @@ import { runOwnerFenceHeldSql } from "../remote-workspace-writer-hold.js";
 import { isInterruptedNativePreparation } from "../cancelled-native-startup.js";
 import { isRequestedShutdownInterruption, REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON, REQUESTED_SHUTDOWN_RETRY_REASON } from "../server-shutdown-cause.js";
 import { isPreDispatchExecutionWaitVerified } from "../pre-dispatch-execution-wait.js";
+import { UNCONFIRMED_STOP_PROVIDERS } from "../pre-dispatch-pause-wait.js";
 import { notifyAttentionRetentionWork } from "../retention-work-notifications.js";
 import { normalizeAgentNameKey } from "../agent-name-key.js";
 import { notifyStatusCardIssueChange } from "../status-card-notifications.js";
@@ -61,6 +62,7 @@ import {
   agents,
   agentWakeupRequests,
   executionWorkspaces,
+  heartbeatRunEvents,
   heartbeatRuns,
   issues,
 } from "@corpforge/db";
@@ -75,6 +77,9 @@ import { readContinuationAttempt } from "../recovery/index.js";
 import { withRecoveryContext } from "../recovery/status-only-context.js";
 import {
   MAX_TURN_CONTINUATION_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
+  PAUSED_RETRY_REASON_KEY,
+  resumesMaxTurnContinuation,
   WORKSPACE_BUSY_RETRY_REASON,
   AI_CONNECTION_BUSY_RETRY_REASON,
   AI_CONNECTION_POOL_WAIT_RETRY_REASON,
@@ -486,6 +491,13 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     applyRunDispatchPostCommitEffects,
   } = dependencies;
 
+  async function hasRunEventMessage(run: typeof heartbeatRuns.$inferSelect, message: string) {
+    const [event] = await db.select({ id: heartbeatRunEvents.id }).from(heartbeatRunEvents).where(and(
+      eq(heartbeatRunEvents.companyId, run.companyId), eq(heartbeatRunEvents.runId, run.id), eq(heartbeatRunEvents.message, message),
+    )).limit(1);
+    return Boolean(event);
+  }
+
   async function scheduleBoundedRetryForRun(
     run: typeof heartbeatRuns.$inferSelect,
     agent: typeof agents.$inferSelect,
@@ -522,8 +534,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     }
     if (await hasCaseHandoffForRun(run)) return { outcome: "not_scheduled" as const,
       reason: "The durable case handoff owns successor work.", issueId: readNonEmptyString(run.contextSnapshot?.issueId) };
-    if (["openai_dot", "muse"].includes(String(parseObject(agent.adapterConfig).provider))
-        || ["openai_dot", "muse"].includes(String(parseObject(parseObject(parseObject(run.runnerProfileJson).nativeExecutionInput).provider).kind))) {
+    if (UNCONFIRMED_STOP_PROVIDERS.includes(String(parseObject(agent.adapterConfig).provider))
+        || UNCONFIRMED_STOP_PROVIDERS.includes(String(parseObject(parseObject(parseObject(run.runnerProfileJson).nativeExecutionInput).provider).kind))) {
       return { outcome: "not_scheduled" as const, reason: "Dot external execution must be reconciled before a new assignment; CorpForge cannot confirm its external stop.", issueId: readNonEmptyString(run.contextSnapshot?.issueId) };
     }
     if (run.errorCode === "provider_tool_definition_invalid") {
@@ -720,6 +732,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
       isTransientWorkspacePreparationCode(run.errorCode) ||
       hasConversationContinuationPolicy(run.resultJson) ||
       retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+      retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ||
       (retryReason === AI_CONNECTION_BUSY_RETRY_REASON || retryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON) ||
       retryReason === MAX_TURN_CONTINUATION_RETRY_REASON ||
       retryReason === INTERACTION_CONTINUATION_INFRA_RETRY_REASON;
@@ -731,7 +744,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         now,
       });
       if (!gate.allowed) {
-        await appendRunEvent(run, {
+        const alreadyReported = retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON && await hasRunEventMessage(run, gate.reason);
+        if (!alreadyReported) await appendRunEvent(run, {
           eventType: "lifecycle",
           stream: "system",
           level: "warn",
@@ -754,7 +768,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     const taskKey = deriveTaskKeyWithHeartbeatFallback(contextSnapshot, null);
     const sessionBefore = await resolveSessionBeforeForWakeup(agent, taskKey);
     const interactionRunnerWait = (retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
-      || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON)
+      || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+      || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON)
       && isResolvedInteractionContinuationWakeContext(run.contextSnapshot);
     const interactionContinuationPayload =
       retryReason === INTERACTION_CONTINUATION_INFRA_RETRY_REASON || interactionRunnerWait
@@ -790,6 +805,9 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         retryOfRunId: run.id,
         wakeReason,
         retryReason,
+        ...(retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ? { [PAUSED_RETRY_REASON_KEY]:
+          resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: run.scheduledRetryReason, contextSnapshot })
+            ? MAX_TURN_CONTINUATION_RETRY_REASON : undefined } : {}),
         ...(interactionRunnerWait ? { mutation: "interaction" } : {}),
         ...(retryReason === WORKSPACE_BUSY_RETRY_REASON
           ? {
@@ -867,7 +885,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
             | "issue_terminal_status"
             | "issue_not_in_progress"
             | "continuation_user_authorization_missing"
-            | "issue_execution_lock_changed";
+            | "issue_execution_lock_changed"
+            | "retry_successor_finished";
           issueId: string | null;
           details: Record<string, unknown>;
         };
@@ -887,17 +906,28 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
           await tx.execute(
             sql`select id from heartbeat_runs where company_id = ${run.companyId} and id = ${run.id} for update`,
           );
+          const pauseLifted = retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON;
           const [existing] = await tx
             .select()
             .from(heartbeatRuns)
             .where(
               and(
                 eq(heartbeatRuns.companyId, run.companyId),
+                pauseLifted ? eq(heartbeatRuns.agentId, run.agentId) : undefined,
                 eq(heartbeatRuns.retryOfRunId, run.id),
               ),
             )
-            .orderBy(desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
+            .orderBy(...(pauseLifted ? [desc(sql`${inArray(heartbeatRuns.status, [...MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES])}`)] : []),
+              desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
             .limit(1);
+          if (pauseLifted && existing && !MAX_TURN_CONTINUATION_LIVE_RUN_STATUSES.some(status => status === existing.status))
+            return {
+              outcome: "not_scheduled",
+              reason: "The retry was not scheduled because its successor already finished",
+              errorCode: "retry_successor_finished",
+              issueId,
+              details: { retryRunId: existing.id, successorStatus: existing.status },
+            };
           if (existing)
             return {
               outcome: "scheduled",
@@ -1379,7 +1409,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     );
 
     if (scheduleResult.outcome === "not_scheduled") {
-      await appendRunEvent(run, {
+      const alreadyReported = retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON && await hasRunEventMessage(run, scheduleResult.reason);
+      if (!alreadyReported) await appendRunEvent(run, {
         eventType: "lifecycle",
         stream: "system",
         level: "warn",

@@ -28,6 +28,12 @@ export function isAgentPausedByPerson(agent: {
       && agent.lifecycleOperation?.pauseCause?.holds.includes("manual") === true);
 }
 
+export function isAgentPausedOnlyByPerson(agent: Parameters<typeof isAgentPausedByPerson>[0] & { status: string }): boolean {
+  const causes = agent.lifecycleState === "pausing" && agent.lifecycleHolds.length === 0
+    ? agent.lifecycleOperation?.pauseCause?.holds ?? [] : agent.lifecycleHolds;
+  return agent.status === "paused" && causes.length === 1 && causes[0] === "manual";
+}
+
 export function transition(state: AgentLifecycleState, command: LifecycleCommand,
   resumeState: "preparing" | "verifying" | "ready" = "ready"): AgentLifecycleState {
   if (command === "retry") {
