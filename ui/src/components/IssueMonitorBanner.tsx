@@ -51,6 +51,7 @@ export function isWaitingMonitorState(state: MonitorDisplayState): boolean {
 
 export function hasVisibleMonitorSurface(issue: Issue, hasActiveRun = false): boolean {
   if (showsProviderLimitBanner(issue, hasActiveRun)) return false;
+  if (!issue.conversationAgentId && showsActivityHoursWait(issue, hasActiveRun)) return false;
   const derived = deriveMonitorState(issue);
   return isWaitingMonitorState(derived.state) && derived.nextCheckAt !== null;
 }
@@ -59,8 +60,13 @@ function showsProviderLimitBanner(issue: Issue, hasActiveRun: boolean): boolean 
   return monitorSurfaceCopy(issue, new Date(), 0, hasActiveRun)?.action === "provider-limit";
 }
 
-export function providerLimitBannerReplacesInterruption(issue: Issue, hasActiveRun: boolean): boolean {
+function showsActivityHoursWait(issue: Issue, hasActiveRun: boolean): boolean {
+  return monitorSurfaceCopy(issue, new Date(), 0, hasActiveRun)?.activityHoursWait === true;
+}
+
+export function waitBannerReplacesInterruption(issue: Issue, hasActiveRun: boolean): boolean {
   const { interruption } = issue;
+  if (interruption?.retryWait?.reason === "activity_hours") return showsActivityHoursWait(issue, hasActiveRun);
   if (!interruption || interruption.responsibility !== "system" || interruption.projectAccess
     || interruption.retryWait || interruption.recoveryStep || interruption.retryPreparationFailed || !showsProviderLimitBanner(issue, hasActiveRun)) return false;
   return issueProviderLimitWait(issue) !== "hold" || readLimitHold(issue).automatic;
@@ -88,6 +94,7 @@ export interface MonitorSurfaceCopy {
   automaticChecksPaused?: boolean;
   checkUnavailable?: boolean;
   executionWait?: boolean;
+  activityHoursWait?: boolean;
   action?: "monitor" | "retry" | "provider-limit";
 }
 
@@ -167,6 +174,7 @@ export function buildMonitorSurfaceCopy(
       bannerMeta: [`Work starts ${eta} · ${absolute} (your time)`],
       stripMeta: [`Work starts ${eta} · ${absolute}`],
       tone: "info",
+      activityHoursWait: true,
     };
   }
   const awaitingPullRequestReview = derived.source === "monitor" && derived.serviceName?.toLowerCase() === "github" && pendingPullRequestReviews > 0;

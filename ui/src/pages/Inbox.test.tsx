@@ -2469,6 +2469,27 @@ describe("FailedRunInboxRow", () => {
     act(() => root.unmount());
   });
 
+  it("says that a task waits for activity hours without Thinking or Retry, and shows work when it starts", () => {
+    const root = createRoot(container);
+    const waiting: NonNullable<Issue["interruption"]> = { intentId: null, responsibility: "system", state: "retry_scheduled",
+      nextRetryAt: new Date(Date.now() + 2 * 60 * 60_000 + 30_000).toISOString(), canRetry: false, userAction: null,
+      sourceRunIds: ["run-1"], observedRunId: "run-1", retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } };
+    const show = (interruption: NonNullable<Issue["interruption"]>) => {
+      const issue = createIssue({ interruption });
+      act(() => root.render(<FailedRunInboxRow run={createFailedRun({ issueId: issue.id })}
+        issueById={new Map([[issue.id, issue]])} agentName="Worker" issueLinkState={null}
+        onDismiss={() => {}} onRetry={() => {}} isRetrying={false} />));
+    };
+    show(waiting);
+    expect(container.textContent).toContain("Waiting for activity hours. Work starts in 2h");
+    expect(container.textContent).not.toContain("Trying again");
+    expect(container.textContent).not.toContain("Thinking");
+    expect(container.textContent).not.toContain("Retry");
+    show({ ...waiting, state: "working", nextRetryAt: null, retryWait: undefined });
+    expect(container.textContent).toContain("Thinking");
+    act(() => root.unmount());
+  });
+
   it("shows the whole provider guidance and Retry after the connection wait ends", () => {
     const root = createRoot(container);
     const message = "CorpForge could not reach the AI provider. Check the network, then retry the task.";

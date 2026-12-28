@@ -737,4 +737,42 @@ describe.skipIf(!support.supported)("task interruption latest run query", () => 
       expect(presentation).toMatchObject({ responsibility: "system", state: "working", canRetry: false });
       expect(captureTaskInterruptionFailure).not.toHaveBeenCalled();
     });
+
+  async function seedScheduledWait(status: string, scheduledRetryReason: string, wakeReason: string, dueInMs: number) {
+    const companyId = randomUUID(), agentId = randomUUID();
+    await db.insert(companies).values({ id: companyId, name: "Waiting task", issuePrefix: `W${companyId.slice(0, 7)}` });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Waiting agent", adapterType: "process" });
+    const [issue] = await db.insert(issues).values({ companyId, title: "Work for tonight", status, assigneeAgentId: agentId }).returning();
+    const scheduledRetryAt = new Date(Date.now() + dueInMs);
+    const [retry] = await db.insert(heartbeatRuns).values({ companyId, agentId, issueId: issue!.id, scopeKind: "issue",
+      status: "scheduled_retry", scheduledRetryReason, scheduledRetryAttempt: 1, scheduledRetryAt,
+      contextSnapshot: { issueId: issue!.id, wakeReason } }).returning();
+    const read = async () => (await taskInterruptionPresentations(db, companyId, [issue!])).get(issue!.id);
+    return { read, retryId: retry!.id, scheduledRetryAt };
+  }
+
+  it.each(["todo", "in_progress", "blocked"])("shows a %s task that waits for activity hours as waiting, not working", async status => {
+    const f = await seedScheduledWait(status, "ai_connection_pool_wait", "activity_hours_retry", 2 * 60 * 60_000);
+    expect(await f.read()).toMatchObject({ responsibility: "system", state: "retry_scheduled", canRetry: false,
+      nextRetryAt: f.scheduledRetryAt.toISOString(), observedRunId: f.retryId, retryWait: { reason: "activity_hours" } });
+  });
+
+  it("shows work again when the activity hours open and while the run starts", async () => {
+    const f = await seedScheduledWait("in_progress", "ai_connection_pool_wait", "activity_hours_retry", -1_000);
+    const due = await f.read();
+    expect(due).toMatchObject({ state: "working", canRetry: false, nextRetryAt: null });
+    expect(due).not.toHaveProperty("retryWait");
+    for (const status of ["queued", "running"]) {
+      await db.update(heartbeatRuns).set({ status }).where(eq(heartbeatRuns.id, f.retryId));
+      expect(await f.read()).toMatchObject({ state: "working", canRetry: false });
+    }
+  });
+
+  it.each([["workspace_busy", "workspace_busy_retry"], ["ai_connection_busy", "ai_connection_retry"], ["ai_connection_pool_wait", "ai_connection_retry"],
+    ["ai_connection_pool_wait", "provider_limit_retry"], ["runner_revision_wait", "runner_revision_retry"],
+    ["storage_unavailable_wait", "storage_unavailable_retry"]])("keeps a future %s wait woken by %s unchanged", async (reason, wakeReason) => {
+    const presentation = await (await seedScheduledWait("in_progress", reason, wakeReason, 2 * 60 * 60_000)).read();
+    expect(presentation).toMatchObject({ state: "working", canRetry: false, nextRetryAt: null });
+    expect(presentation).not.toHaveProperty("retryWait");
+  });
 });

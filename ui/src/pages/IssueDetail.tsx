@@ -254,7 +254,7 @@ import {
   IssueProviderLimitBanner,
   IssueMonitorComposerStrip,
   hasVisibleMonitorSurface,
-  providerLimitBannerReplacesInterruption,
+  waitBannerReplacesInterruption,
 } from "../components/IssueMonitorBanner";
 import { IssueScheduledRetryCard } from "../components/IssueScheduledRetryCard";
 import { useRetryNowMutation } from "../hooks/useRetryNowMutation";
@@ -8225,7 +8225,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
           {resolvedDetailTab === "chat" && issue.conversationAgentId && (
             <IssueProviderLimitBanner className={shellSectionClass} issue={issue} hasActiveRun={hasLiveRuns} canCheckProviderLimit={canResolveBoardRecoveryAction} />
           )}
-          {resolvedDetailTab === "chat" && (taskRetry.error || taskRetry.takingLonger || !providerLimitBannerReplacesInterruption(issue, hasLiveRuns)) && (
+          {resolvedDetailTab === "chat" && (taskRetry.error || taskRetry.takingLonger || !waitBannerReplacesInterruption(issue, hasLiveRuns)) && (
             <ExecutionBlockerNotice className={shellSectionClass} presentation={issue.interruption} blockers={issue.blockedBy}
               issueId={issue.id} companyId={issue.companyId} agentName={agentMap.get(issue.assigneeAgentId ?? "")?.name} projectName={issue.project?.name}
               canRetry={canResolveBoardRecoveryAction && !(issue.executionBlocker?.workspaceRepairRequired

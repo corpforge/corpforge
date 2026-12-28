@@ -64,9 +64,5 @@ that resets outside the windows waits for the next window.
 
 - The host cannot sleep while a run waits for a window. The retry scheduler
   treats a cancelled source run as unsettled, as it does for a provider limit wait.
-- The wait reuses the `ai_connection_pool_wait` retry lane. The task monitor
-  banner and the run retry badge read only the retry reason, so they show the
-  "Pool exhausted" wording for this wait. The execution status shows the correct
-  "Waiting for activity hours".
 - A deferred run is not re-evaluated when the schedule changes. It starts at the
   time recorded when it was deferred. Start a manual run to continue sooner.
