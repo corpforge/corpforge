@@ -22,6 +22,8 @@ import * as hotRestart from "../services/hot-restart.js";
 import { legacyControllerBootId } from "../services/legacy-controller-lease.js";
 import { recoveryService } from "../services/recovery/service.js";
 import type { ServerShutdownCause } from "../services/server-shutdown-cause.js";
+import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
+import { requestTaskRetry } from "../services/task-retry.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
 const support = await getEmbeddedPostgresTestSupport();
@@ -175,6 +177,10 @@ suite("server outages and the outage limit of a task", () => {
       expect.objectContaining({ ownerType: "board", nextAction: expect.stringContaining("Find out why CorpForge") })]);
     expect(await liveRunsOf(f)).toEqual([]);
   }
+
+  const OUTAGE_LIMIT_MESSAGE = "CorpForge stopped too many times during this task, so automatic retries ended. "
+    + "Find out why CorpForge or the computer stopped, and check whether this task causes it. Then retry the task.";
+  const shownFor = async (f: Fixture) => taskInterruptionPresentation(db, await readIssue(f));
 
   async function seeAgentAlive(runId: string) {
     await db.update(heartbeatRuns).set({ processPid: process.pid }).where(eq(heartbeatRuns.id, runId));
@@ -346,6 +352,50 @@ suite("server outages and the outage limit of a task", () => {
     const f = await seed({ review: status === "in_review", accounting: AT_LIMIT });
     expect(await endedAsOutage(f.runId, cause)).toBeNull();
     await expectBlockedByOutages(f);
+    expect(await shownFor(f)).toMatchObject({ responsibility: "system", state: "failed", canRetry: true, nextRetryAt: null,
+      observedRunId: f.runId, retryWait: { reason: "server_outage_limit", message: OUTAGE_LIMIT_MESSAGE } });
+  }, 60_000);
+
+  it.each(["server_lost", "host_lost"] as const)("stops showing the outage limit when a person retries (%s)", async cause => {
+    const f = await seed({ accounting: AT_LIMIT });
+    await endedAsOutage(f.runId, cause);
+    expect((await shownFor(f))?.retryWait?.message).toBe(OUTAGE_LIMIT_MESSAGE);
+    expect(await requestTaskRetry({ db, companyId: f.companyId, issueId: f.issueId, actorId: "responsible-user",
+      actorSource: "session", observedRunId: f.runId, idempotencyKey: randomUUID() })).toMatchObject({ accepted: true, stale: false });
+    const waiting = await shownFor(f);
+    expect(waiting).toMatchObject({ state: "working" });
+    expect(waiting?.retryWait).toBeUndefined();
+  }, 60_000);
+
+  it.each([
+    { cause: "server_lost", review: false },
+    { cause: "host_lost", review: false },
+    { cause: "server_lost", review: true },
+    { cause: "host_lost", review: true },
+  ] as const)("does not show the outage limit for the next run ($cause, reviewer: $review)", async ({ cause, review }) => {
+    const f = await seed({ review, accounting: AT_LIMIT });
+    await endedAsOutage(f.runId, cause);
+    expect((await shownFor(f))?.retryWait?.message).toBe(OUTAGE_LIMIT_MESSAGE);
+    const [next] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, scopeKind: "issue",
+      issueId: f.issueId, status: "running", contextSnapshot: { issueId: f.issueId } }).returning();
+    const working = await shownFor(f);
+    expect(working).toMatchObject({ state: "working", observedRunId: next!.id });
+    expect(working?.retryWait).toBeUndefined();
+    await db.update(heartbeatRuns).set({ status: "failed", errorCode: "adapter_failed", finishedAt: new Date() })
+      .where(eq(heartbeatRuns.id, next!.id));
+    const failed = await shownFor(f);
+    expect(failed).toMatchObject({ state: "failed", canRetry: true, observedRunId: next!.id });
+    expect(failed?.retryWait).toBeUndefined();
+  }, 60_000);
+
+  it.each([false, true])("keeps the usual message for a failure after five outages (reviewer: %s)", async review => {
+    const f = await seed({ review, accounting: { ...AT_LIMIT, failureRetries: 2 } });
+    expect(await failAndReturn(f.runId)).toBeNull();
+    await recover();
+    expect((await readIssue(f)).status).toBe("blocked");
+    const shown = await shownFor(f);
+    expect(shown).toMatchObject({ state: "failed", canRetry: true });
+    expect(shown?.retryWait).toBeUndefined();
   }, 60_000);
 
   it.each(["server_lost", "host_lost"] as const)("does not repair a disposition past the outage limit (%s)", async cause => {
@@ -469,6 +519,7 @@ suite("server outages and the outage limit of a task", () => {
     expect(await holdsOf(f)).toEqual([
       expect.objectContaining({ cause: "legacy_execution_requires_reconciliation", ownerType: "board" }),
     ]);
+    expect((await shownFor(f))?.retryWait).toBeUndefined();
   }, 60_000);
 
   it.each([false, true])("leaves a paused agent paused and its task unblocked (reviewer: %s)", async review => {

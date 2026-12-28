@@ -566,3 +566,25 @@ describe("exhausted provider connection wait presentation", () => {
     expect(projectTaskInterruption({ ...issue, status: "done" }, exhausted)).toMatchObject({ state: "resolved" });
   });
 });
+
+describe("server outage limit presentation", () => {
+  const cutOff = { ...run, errorCode: "process_lost", resultJson: null };
+  const limited = { run: cutOff, agent, paused: false, approval: false, serverOutageLimitReached: true };
+
+  it("names the cause and the next step and keeps Retry", () => {
+    expect(projectTaskInterruption(issue, limited)).toMatchObject({
+      responsibility: "system", state: "failed", canRetry: true, userAction: null,
+      retryWait: { reason: "server_outage_limit",
+        message: expect.stringMatching(/stopped too many times during this task.*automatic retries ended.*why.*retry the task/i) },
+    });
+  });
+
+  it("keeps the generic failure for other causes and lets gates and new work win", () => {
+    expect(projectTaskInterruption(issue, { ...limited, serverOutageLimitReached: false })?.retryWait).toBeUndefined();
+    expect(projectTaskInterruption(issue, { ...limited, approval: true }))
+      .toMatchObject({ state: "waiting_for_user", userAction: "approval" });
+    expect(projectTaskInterruption(issue, { ...limited, run: { ...cutOff, status: "running" } }))
+      .toMatchObject({ state: "working" });
+    expect(projectTaskInterruption({ ...issue, status: "done" }, limited)).toMatchObject({ state: "resolved" });
+  });
+});

@@ -3878,7 +3878,8 @@ ends when a run ends by itself and needs no automatic retry, or when a person
 starts new work with a message or Retry. The time between outages does not end
 it. Thus, a task that stops the computer each time cannot continue forever. The
 sixth consecutive outage blocks the task, and its notice explains the cause and
-asks a person to decide.
+asks a person to decide. The task and the inbox show the cause and the next step
+beside Retry until a person retries.
 
 Stranded-work recovery is the only place that blocks a task at this limit. It
 checks the limit before it selects a recovery path, thus the limit also applies to

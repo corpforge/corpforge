@@ -115,6 +115,10 @@ export function buildProviderUnreachableRecoveryNoticeSeed(): StrandedRecoveryNo
 export const SERVER_OUTAGE_NEXT_ACTION =
   "Find out why CorpForge or the computer stopped, and check whether this task causes it. Then retry the task.";
 
+export const SERVER_OUTAGE_LIMIT_REASON = "server_outage_limit";
+export const SERVER_OUTAGE_LIMIT_MESSAGE =
+  `CorpForge stopped too many times during this task, so automatic retries ended. ${SERVER_OUTAGE_NEXT_ACTION}`;
+
 export function buildServerOutageLimitNoticeSeed(): StrandedRecoveryNoticeSeed {
   return {
     title: "CorpForge stopped too many times during this task",

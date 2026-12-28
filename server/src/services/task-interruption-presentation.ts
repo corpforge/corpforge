@@ -1,6 +1,9 @@
 import { STORAGE_UNAVAILABLE_WAIT_RETRY_REASON } from "../storage/storage-unavailable.js";
 import { PROVIDER_CONNECTION_WAIT_MESSAGE, PROVIDER_CONNECTION_WAIT_RETRY_REASON, PROVIDER_UNREACHABLE_MESSAGE,
   PROVIDER_UNREACHABLE_REASON } from "./provider-connection-wait.js";
+import { isServerOutageLimitReached } from "./execution-recovery-attempt.js";
+import { SERVER_OUTAGE_LIMIT_MESSAGE, SERVER_OUTAGE_LIMIT_REASON } from "./recovery/stranded-notice.js";
+import { SERVER_SHUTDOWN_CAUSE_KEY, SERVER_SHUTDOWN_INTERRUPTED_CODE } from "./server-shutdown-cause.js";
 import { boundSetupCommandFailure, readSetupCommandFailure } from "./workspace-setup-command-failure.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { unidentifiedLocalLaunchRefusals } from "./native-local-process-stop.js";
@@ -80,6 +83,7 @@ type ProjectionState = {
   /** A board-owned workspace-owner fence on this run that no automatic proof has released. */
   ownerStopRequired?: boolean;
   providerUnreachable?: boolean;
+  serverOutageLimitReached?: boolean;
   unidentifiedLaunchConfirmable?: boolean;
   /** The latest wake for a task with no run yet, when admission refused it. */
   admissionWait?: { id: string; status: string; reason: string | null; agentId: string };
@@ -353,7 +357,8 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
       retryWait: { reason: "cleanup_quarantined", message: NATIVE_CLEANUP_SETTLING_MESSAGE } };
   }
   return { ...base, state: "failed", canRetry: true, ...(projectAccess ? { projectAccess } : {}),
-    ...(input.providerUnreachable ? { retryWait: { reason: PROVIDER_UNREACHABLE_REASON, message: PROVIDER_UNREACHABLE_MESSAGE } } : {}) };
+    ...(input.providerUnreachable ? { retryWait: { reason: PROVIDER_UNREACHABLE_REASON, message: PROVIDER_UNREACHABLE_MESSAGE } } : {}),
+    ...(input.serverOutageLimitReached ? { retryWait: { reason: SERVER_OUTAGE_LIMIT_REASON, message: SERVER_OUTAGE_LIMIT_MESSAGE } } : {}) };
 }
 
 /** Tasks whose cleanup-gated run still has a live owner settling the gate: a
@@ -585,6 +590,21 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
     inArray(issueRecoveryActions.status, ["active", "escalated"]),
     inArray(sql`${issueRecoveryActions.evidence}->>'latestRunId'`, runIds),
   )) : [];
+  const outageRunIds = runs.filter(run => ["process_lost", SERVER_SHUTDOWN_INTERRUPTED_CODE].includes(run.errorCode ?? "")).map(run => run.id);
+  const blockedOutageRuns = outageRunIds.length ? await db.select({ issueId: issueRecoveryActions.sourceIssueId, id: heartbeatRuns.id,
+    status: heartbeatRuns.status, errorCode: heartbeatRuns.errorCode, scheduledRetryAttempt: heartbeatRuns.scheduledRetryAttempt,
+    scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+    resultJson: sql<Record<string, unknown>>`jsonb_build_object(${SERVER_SHUTDOWN_CAUSE_KEY}::text,
+      ${boundedJsonString(sql`${heartbeatRuns.resultJson}->${SERVER_SHUTDOWN_CAUSE_KEY}::text`, 32)})`,
+    contextSnapshot: sql<Record<string, unknown>>`jsonb_build_object('executionRetryAccounting',
+      ${heartbeatRuns.contextSnapshot}->'executionRetryAccounting')`,
+  }).from(issueRecoveryActions).innerJoin(heartbeatRuns, and(eq(heartbeatRuns.companyId, issueRecoveryActions.companyId),
+    sql`${heartbeatRuns.id}::text = ${issueRecoveryActions.evidence}->>'latestRunId'`)).where(and(
+    eq(issueRecoveryActions.companyId, companyId), inArray(issueRecoveryActions.sourceIssueId, ids),
+    eq(issueRecoveryActions.ownerType, "board"), inArray(issueRecoveryActions.status, ["active", "escalated"]),
+    inArray(heartbeatRuns.id, outageRunIds),
+  )) : [];
+  const serverOutageLimitReached = new Set(blockedOutageRuns.filter(isServerOutageLimitReached).map(row => `${row.issueId}:${row.id}`));
   const providerUnreachable = new Set(unreachableProviders.map(row => `${row.issueId}:${row.runId}`));
   const ownerStopRequired = new Set(ownerStops.map(row => `${row.issueId}:${row.runId}`));
   const byIssue = <T extends { issueId: string }>(rows: T[]) => new Map(rows.map(row => [row.issueId, row]));
@@ -684,6 +704,7 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       company: companyRows[0], paused: pauses.has(issue.id), approval: approvalsSet.has(issue.id),
       ownerStopRequired: ownerStopRequired.has(`${issue.id}:${facts.run?.id}`),
       providerUnreachable: providerUnreachable.has(`${issue.id}:${facts.run?.id}`),
+      serverOutageLimitReached: serverOutageLimitReached.has(`${issue.id}:${facts.run?.id}`),
       unidentifiedLaunchConfirmable: confirmableLaunches.has(issue.id),
       admissionWait: admissionWaitMap.get(issue.id),
       retryDependencies: retryDependencyMap.get(issue.id),
