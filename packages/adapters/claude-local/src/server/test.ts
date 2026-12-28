@@ -501,6 +501,7 @@ export async function testEnvironment(
             ? {
                 code: "claude_hello_probe_usage_limited",
                 level: "warn",
+                usageLimited: true,
                 message: "Claude hello probe hit the subscription usage limit.",
                 hint: "Authentication works; the account's usage window is exhausted. Wait for the limit to reset and re-run Test.",
               }

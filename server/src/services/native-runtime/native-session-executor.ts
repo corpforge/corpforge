@@ -12453,7 +12453,7 @@ async function executeCorpforgeNativeSessionAttempt(
               providerEventsExist: recoveryEvidence.providerEventsExist,
               checkpointExists: recoveryEvidence.checkpointExists,
               ...(providerCooldownAt ? { providerCooldownAt: providerCooldownAt.toISOString() } : {}),
-              ...(providerLimit?.plan.resetAt ? { providerLimitResetAt: providerLimit.plan.resetAt.toISOString() } : {}),
+              ...(providerLimit?.plan.resetAt ? { providerLimitResetAt: providerLimit.plan.resetAt.toISOString(), providerLimitAutomatic: providerLimit.plan.automatic } : {}),
               recoveryOwner: recoveryProjection.recoveryOwner,
               nextAction:
                 providerLimit
@@ -12728,7 +12728,7 @@ async function executeCorpforgeNativeSessionAttempt(
             providerSessionEstablished:
               recoveryEvidence.providerSessionEstablished,
             ...(providerCooldownAt ? { providerCooldownAt: providerCooldownAt.toISOString() } : {}),
-            ...(providerLimit?.plan.resetAt ? { providerLimitResetAt: providerLimit.plan.resetAt.toISOString() } : {}),
+            ...(providerLimit?.plan.resetAt ? { providerLimitResetAt: providerLimit.plan.resetAt.toISOString(), providerLimitAutomatic: providerLimit.plan.automatic } : {}),
           },
           nextAction:
             providerLimit

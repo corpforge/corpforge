@@ -399,7 +399,7 @@ describe("saved-work recovery step", () => {
     expect(projectTaskInterruption(issue, { run: failed, agent, paused: false, approval: false, action: scheduled }, now))
       .toMatchObject({ state: "retry_scheduled", canRetry: true });
     expect(projectTaskInterruption(issue, { run: failed, agent, wait: { ...wait, preparationStatus: "failed" },
-      paused: false, approval: false, action: running }, now)).toMatchObject({ state: "failed" });
+      paused: false, approval: false, action: running }, now)).toMatchObject({ state: "failed", retryPreparationFailed: true });
     expect(projectTaskInterruption(issue, { run: failed, agent, wait, paused: false, approval: false }, now))
       .toMatchObject({ state: "retry_scheduled", nextRetryAt: new Date(now + 250).toISOString() });
   });

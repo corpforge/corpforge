@@ -188,16 +188,19 @@ export function deriveMonitorState(issue: MonitorIssueLike, now: MonitorDate = n
     return { state: "none", source: "none", nextCheckAt: null, attemptCount: 0, serviceName: null };
   }
 
-  const runtimeMonitor = issue.executionState?.monitor ?? null;
-  const policyMonitor = issue.executionPolicy?.monitor ?? null;
+  let runtimeMonitor = issue.executionState?.monitor ?? null;
+  let policyMonitor = issue.executionPolicy?.monitor ?? null;
   const scheduledRetry = issue.scheduledRetry ?? null;
   // Promotion preserves scheduledRetryAt as history. Once queued or running,
   // the retry is no longer waiting for that timestamp and cannot be overdue.
   const retryIsScheduled = scheduledRetry?.status === "scheduled_retry";
+  const monitorNextCheckAt = runtimeMonitor?.nextCheckAt ?? issue.monitorNextCheckAt ?? policyMonitor?.nextCheckAt ?? null;
+  if (retryIsScheduled && monitorNextCheckAt === null) {
+    runtimeMonitor = null;
+    policyMonitor = null;
+  }
   const nextCheckAt =
-    runtimeMonitor?.nextCheckAt ??
-    issue.monitorNextCheckAt ??
-    policyMonitor?.nextCheckAt ??
+    monitorNextCheckAt ??
     (retryIsScheduled ? scheduledRetry?.scheduledRetryAt : null) ??
     null;
   const hasMonitor = runtimeMonitor !== null || policyMonitor !== null || issue.monitorNextCheckAt != null;

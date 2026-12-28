@@ -3089,6 +3089,35 @@ describe("IssueProperties", () => {
     act(() => root.unmount());
   });
 
+  it("keeps a monitor that already fired apart from the scheduled retry", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = createRoot(container);
+    const issue = createIssue({
+      status: "in_progress",
+      executionState: createExecutionState({ monitor: {
+        status: "triggered", nextCheckAt: null, lastTriggeredAt: "2026-07-17T10:00:00.000Z", attemptCount: 3,
+        notes: null, scheduledBy: "assignee", clearedAt: null, clearReason: null,
+      } }),
+      monitorAttemptCount: 3,
+      scheduledRetry: {
+        status: "scheduled_retry", scheduledRetryAt: new Date(Date.now() + 139.5 * 60_000).toISOString(), scheduledRetryAttempt: 1,
+        scheduledRetryReason: "ai_connection_pool_wait", waitKind: "activity_hours",
+      } as unknown as Issue["scheduledRetry"],
+    });
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <IssueProperties issue={issue} childIssues={[]} onUpdate={vi.fn()} onCheckMonitorNow={vi.fn()} inline />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+    expect(container.querySelector('[data-testid="monitor-row-trigger"]')?.textContent).toBe("None");
+    expect(container.textContent).toContain("Retry in 2h 19m");
+    expect(container.textContent).not.toContain("Check now");
+    act(() => root.unmount());
+  });
+
   it("renders scheduled, retrying, due, overdue, cleared, and empty monitor row states", async () => {
     // Anchored to a fixed *local* time, not a fixed UTC instant. The row renders
     // these in the machine's timezone and labels them "Today" only while they

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   agents,
@@ -25,6 +25,15 @@ import type {
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 
 const provider = vi.hoisted(() => ({ execute: vi.fn() }));
+const taskRetry = vi.hoisted(() => ({ busy: false }));
+vi.mock("../task-retry.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../task-retry.js")>();
+  const { conflict } = await import("../../errors.js");
+  return { ...actual, requestTaskRetry: async (input: Parameters<typeof actual.requestTaskRetry>[0]) => {
+    if (taskRetry.busy) throw conflict("Retry is busy.", { code: "task_retry_busy", retryable: true });
+    return actual.requestTaskRetry(input);
+  } };
+});
 vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../../vendor/corpforge-runner/index.js")
@@ -36,8 +45,12 @@ import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
-import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
+import { PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX, PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
+import { registerServerAdapter, unregisterServerAdapter } from "../../adapters/index.js";
+import { heartbeatService } from "../heartbeat.js";
+import { createProviderLimitCheck } from "../heartbeat/provider-limit-check.js";
+import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
 
 describe("native provider capacity failure persistence", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -99,7 +112,7 @@ describe("native provider capacity failure persistence", () => {
         nativeIssueId: issueId,
         invocationSource: "assignment",
         triggerDetail: "system",
-        contextSnapshot: { issueId },
+        contextSnapshot: { issueId, providerLimitIdentity: { account: "recorded-account", model: "gpt-5.6-luna" } },
         responsibleUserId: options.responsibleUserId ?? null,
       })
       .returning();
@@ -397,6 +410,158 @@ describe("native provider capacity failure persistence", () => {
     expect(receipts.filter(row => (row.payload as Record<string, unknown>).issueId === issueId)).toHaveLength(1);
   });
 
+  it("resumes a hold before its reset once a real request confirms usage", async () => {
+    const resetAt = new Date(Date.now() + 2 * 24 * 60 * 60_000);
+    const userId = `user-${randomUUID()}`;
+    const { runId, issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    const hold = await holdFor(issueId);
+    const checks = { current: [{ code: "codex_hello_probe_usage_limited", level: "warn" as const, usageLimited: true, message: "Limited" }] as AdapterEnvironmentCheck[] };
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "warn", testedAt: new Date().toISOString(), checks: checks.current }) });
+    try {
+      const heartbeat = heartbeatService(db);
+      const check = () => heartbeat.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect(await check()).toMatchObject({ outcome: "still_limited", resumed: 0 });
+      expect(await holdFor(issueId)).toMatchObject({ nextAction: hold.nextAction, evidence: hold.evidence });
+      checks.current = [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }];
+      expect(await check()).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect(await check()).toMatchObject({ outcome: "nothing_waiting" });
+      const receipts = await db.select().from(agentWakeupRequests).where(and(eq(agentWakeupRequests.companyId, companyId),
+        eq(agentWakeupRequests.idempotencyKey, `task-retry:${PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX}${runId}`)));
+      expect(receipts).toHaveLength(1);
+    } finally { unregisterServerAdapter("corpforge_runner"); }
+  }, 60_000);
+
+  it.each([
+    ["has no run yet", null, 0, "CorpForge accepted the Retry of 1 task, but its work has not started yet."],
+    ["has a queued run", "queued", 1, "CorpForge resumed 1 task that waited for this account."],
+    ["has a cancelled run", "cancelled", 0, "did not start because another control still applies."],
+  ])("counts a native task as resumed only for its real run: %s", async (_name, runStatus, resumed, message) => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    await db.execute(sql.raw(`create function link_retry_run() returns trigger language plpgsql as $$
+      declare linked uuid; begin
+        if new.source_issue_id = '${issueId}' and new.evidence #>> '{providerLimitResume,requestId}' is not null then
+          insert into heartbeat_runs (company_id, agent_id, status, invocation_source) values ('${companyId}', '${agentId}', '${runStatus}', 'on_demand') returning id into linked;
+          update agent_wakeup_requests set status = 'coalesced', run_id = linked where id::text = new.evidence #>> '{providerLimitResume,requestId}';
+        end if; return null; end $$`));
+    if (runStatus) await db.execute(sql.raw("create trigger link_retry_run after update on issue_recovery_actions for each row execute function link_retry_run()"));
+    try {
+      const suppressed = heartbeatService(db, { runtimeEnv: { ...process.env, CORPFORGE_RESTORE_IN_PROGRESS: "true" } });
+      const result = await suppressed.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect(result).toMatchObject({ outcome: "usage_available", resumed, message: expect.stringContaining(message) });
+      if (runStatus) expect(result.message).not.toContain("CorpForge accepted the Retry");
+    } finally {
+      unregisterServerAdapter("corpforge_runner");
+      await db.execute(sql.raw("drop function link_retry_run() cascade"));
+      await db.delete(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.status, "queued")));
+    }
+  }, 60_000);
+
+  it("keeps a hold whose limit was reported during the check, also when its reset has passed", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    let laterIssueId = "";
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => {
+        const resetAt = new Date(Date.now() + 3000);
+        const payload = weeklyLimit(resetAt);
+        (payload.error.providerFailure as Record<string, unknown>).retryAt = resetAt.toISOString();
+        laterIssueId = (await failTurn({ payload, responsibleUserId: userId })).issueId;
+        await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(resetAt.getTime()), { timeout: 10_000, interval: 100 });
+        return { adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+          checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] };
+      } });
+    try {
+      const result = await heartbeatService(db).checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      expect(result).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+      expect((await holdFor(laterIssueId)).evidence.providerLimitResume).toBeUndefined();
+      expect(result.message).toContain("1 task keeps waiting because the provider reported a usage limit after the check started.");
+    } finally {
+      unregisterServerAdapter("corpforge_runner");
+      if (laterIssueId) await db.delete(issueRecoveryActions).where(eq(issueRecoveryActions.sourceIssueId, laterIssueId));
+    }
+  }, 60_000);
+
+  it("tries a confirmed resume again when the Retry was only busy", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    try {
+      const heartbeat = heartbeatService(db);
+      const check = () => heartbeat.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      taskRetry.busy = true;
+      expect(await check()).toMatchObject({ outcome: "usage_available", resumed: 0,
+        message: expect.stringContaining("CorpForge could not start 1 task because of an error.") });
+      taskRetry.busy = false;
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toBeUndefined();
+      expect(await check()).toMatchObject({ outcome: "usage_available" });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+    } finally {
+      taskRetry.busy = false;
+      unregisterServerAdapter("corpforge_runner");
+    }
+  }, 60_000);
+
+  it("counts the Retry that the check requested when recovery runs at the same time", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    let recovery: Promise<unknown> | undefined;
+    const limitCheck = createProviderLimitCheck(db, {
+      readRoutineEnv: async () => ({ routineId: null, env: null }),
+      runDispatch: { evaluateScheduledRetryGate: vi.fn() },
+      advanceScheduledRetry: vi.fn(),
+      triggerIssueMonitor: vi.fn(),
+      resumeTaskRetry: async () => undefined,
+      worktreeExecutionCutoff: async () => null,
+      canStartWork: async () => {
+        if (!recovery) {
+          recovery = limitCheck.resumeConfirmed(companyId);
+          await Promise.race([recovery, new Promise(resolve => setTimeout(resolve, 2000))]);
+        }
+        return true;
+      },
+    });
+    try {
+      const result = await limitCheck.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      await recovery;
+      expect(recovery).toBeDefined();
+      expect(result).toMatchObject({ outcome: "usage_available",
+        message: expect.stringContaining("CorpForge accepted the Retry of 1 task, but its work has not started yet.") });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+    } finally { unregisterServerAdapter("corpforge_runner"); }
+  }, 60_000);
+
+  it("resumes a hold whose automatic Retry was given up once usage is confirmed", async () => {
+    const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
+    resetAt.setUTCMinutes(0, 0, 0);
+    const { runId, issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
+    await db.delete(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, runId));
+    const hold = await holdFor(issueId);
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, new Date(resetAt.getTime() + 1000)))
+      .resolves.toEqual({ requested: false, reason: "reset_unknown" });
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+      .resolves.toMatchObject({ requested: true });
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+      .resolves.toEqual({ requested: false, reason: "not_waiting" });
+  });
+
   it("starts the Retry from the hold's own deadline after a restart rebuilds it", async () => {
     // A typed reset a few seconds out; the owner learns it only from durable rows.
     const resetAt = new Date(Date.now() + 3000);
@@ -528,6 +693,22 @@ describe("native provider capacity failure persistence", () => {
       .resolves.toMatchObject({ requested: true });
   });
 
+  it("does not count the Retries of a confirmed check as automatic Retries", async () => {
+    const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
+    resetAt.setUTCMinutes(0, 0, 0);
+    const userId = `user-${randomUUID()}`;
+    const checked = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    const confirmed = await requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(checked.issueId)).id, usageConfirmed: true });
+    if (!confirmed.requested) throw new Error("The confirmed Retry was not requested");
+    const [receipt] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, confirmed.requestId));
+    const { issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    await db.insert(agentWakeupRequests).values([1, 2, 3].map(() => ({ companyId, agentId, source: "on_demand", triggerDetail: "manual",
+      reason: "task_retry", status: "completed", idempotencyKey: receipt!.idempotencyKey!.replace(checked.runId, randomUUID()),
+      requestedByActorType: "user", requestedByActorId: userId, payload: { issueId }, requestedAt: new Date(Date.now() - 60_000) })));
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(issueId)).id }, new Date(resetAt.getTime() + 1000)))
+      .resolves.toMatchObject({ requested: true });
+  });
+
   it("rebuilds every waiting hold after a restart, past one page", async () => {
     const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
     resetAt.setUTCMinutes(0, 0, 0);
@@ -576,7 +757,7 @@ describe("native provider capacity failure persistence", () => {
     const hold = await holdFor(issueId);
     expect(hold.nextAction).toBe(`The provider usage limit resets at ${resetAt.toISOString()}. `
       + "Retry the task after that time, or sooner if usage capacity is restored.");
-    expect(hold.evidence).toMatchObject({ providerLimitResetAt: resetAt.toISOString() });
+    expect(hold.evidence).toMatchObject({ providerLimitResetAt: resetAt.toISOString(), providerLimitAutomatic: false });
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id },
       new Date(resetAt.getTime() + 1000))).resolves.toEqual({ requested: false, reason: "reset_beyond_wait" });
     expect((await holdFor(issueId)).nextAction).toBe(hold.nextAction);

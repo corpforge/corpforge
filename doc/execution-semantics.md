@@ -3250,14 +3250,139 @@ requested the run or, for automatic wakes, the run's accountable user. That is
 the same Retry the user would click: admission keeps every gate (stop proof,
 saved-work recovery and action reconciliation), so it never starts work a
 user's Retry could not. The request is idempotent per run, and at most three
-automatic Retries follow one another without a successful run between them.
+automatic Retries follow one another without a successful run between them. A
+Retry that a person's usage check requested does not count as automatic.
 A hold whose reset is more than eight days out (for example a monthly limit)
-still names its reset but leaves the Retry to the user. A hold whose reset is
+still names its reset but leaves the Retry to the user. The hold records in
+`providerLimitAutomatic` whether CorpForge will request the Retry. The task page
+says that work starts at the reset only when that value is true and CorpForge did
+not give up the Retry. In the other cases it says when the limit resets and asks
+the person to retry the task. A hold whose reset is
 unknown, more than a day in the past, or that has no accountable user keeps its
 visible Retry, and its message says why. A connected chat conversation's Retry
 is prepared through the chat service, as a user's is. The
 reset deadline is rebuilt from the active holds at startup, so holds saved by an
 earlier release are covered too.
+
+A person can end a provider-limit wait before its reset. `Check usage limit` in
+the waiting task (`POST /api/issues/:id/provider-limit/check-now`) or on the
+agent page (`POST /api/agents/:id/provider-limit/check-now`) checks all the work
+that waits for the same provider account. CorpForge runs the agent's environment
+test once for each different model that waits, with the configuration of the
+task. Each test sends one real request to the provider. There are three results
+for each model:
+
+- **Usage available.** Only a passed hello probe gives this result. CorpForge
+  records the time at which the probe started, for that account and model, in
+  the runtime state of each agent that the result covers. Then it resumes the
+  waits of that account and model. A limit that is reported later holds work
+  again.
+- **Still limited.** The test reported `usageLimited`. Nothing starts for that
+  model and the scheduled time does not change.
+- **Could not check.** The probe timed out, the credentials or the command did
+  not work, the test does not send a request that proves usage, or the test did
+  not use the account and model that the work waits for. Nothing starts
+  for that model and the scheduled time does not change. The message gives a
+  known reason. An unexpected error goes to the server log only, because people
+  who can see different tasks can share one check.
+
+The check selects the environment with the same rules as a run, which include the
+local environment, the managed sandbox and a forced Kubernetes environment. When
+that environment is not available, CorpForge cannot identify the account.
+
+Before the request, CorpForge compares the account and the model that the test
+will use with those of the waiting work. The account is the grant that the managed
+connection selected, or the environment and the secret versions that CorpForge
+resolved for the test. The model comes from the same environment values. If they are
+different, CorpForge sends no request and confirms nothing. A default account that
+changed or a secret that rotated during the check thus never uses or confirms
+another account. CorpForge compares them again before it resumes each wait. The
+account that a run records comes in the same way from the secret versions that the
+run resolved.
+
+A person's check also resumes a blocked native task whose three automatic Retries
+did not restore usage. It covers only a limit that is older than the check. A new
+failure after it needs a new check, also when its reset has already passed, so the
+check cannot repeat Retries by itself.
+
+The check sends one request for each model, with the settings of one waiting task.
+CorpForge reads again which tasks still wait when it selects that task, and again
+after it prepares the test. This last read includes the account and the model of
+that task. A task that was done or cancelled before that last read does not cause a
+request.
+When the account or the model of that task changed before the request, CorpForge
+sends no request for it. It uses another waiting task that still has the original
+account and model. The task that changed keeps waiting.
+
+When the models have different results, the message says what resumed, what keeps
+waiting, and why.
+
+Each run records the account and the model that it uses when it starts. The task
+can change the model of its agent, so the run records the model of the task. When
+no model is configured, an environment variable can select it. The adapter's
+`providerModel` names that variable and returns the model, from the values of the
+agent, the environment, the project, the routine and the CorpForge host. When
+CorpForge cannot know the model, for example because the variable is a secret, the
+run records no account and no model, and a check does not resume its work. The
+account is a fingerprint: an HMAC, keyed with the instance's signing secret, of
+the account that `resolveProviderAccount`
+(`server/src/services/provider-account.ts`) returns. This function is the only
+rule for "same account". It compares the selected grant of a managed connection.
+For a local session it compares the harness, the environment and the credential
+configuration, which includes the version of each secret and the credentials that
+the project or the routine sets. A credential variable can also carry the model, as
+`CODEX_CONFIG` does. The adapter's `providerModel.accountEnv` removes only the model
+from it, so the model does not change the account. API responses and adapters do not receive the
+fingerprint.
+
+A limit failure stops holding work when one of these is true:
+
+- A later run succeeded, or a later check confirmed usage, for the account and
+  the model of the failure.
+- A later run succeeded, or a later check confirmed usage, for the account and
+  the model that the new work uses. The failure then belongs to another account
+  or model.
+
+Thus a confirmation of account B does not clear a limit of account A. When the
+agent uses account A again, its limit holds work until the reset. A failure from
+a release that did not record the account, or a failure whose model CorpForge
+could not verify, holds work until its reset or until a later successful run. A
+check does not clear it, and the message does not count it as resumed. A
+successful run that did not record its account and model does not clear a limit
+that has them.
+
+The check resumes the three forms of a provider-limit wait: a scheduled retry, a
+blocked native task with a `native_provider_usage_limit` action, and an
+`AI provider quota` monitor. It uses the existing promotion, Retry and monitor
+paths, so pause, cancellation, budget, approvals, activity hours, blockers and
+checkout still apply. It does not resume an activity-hours wait. A task that is
+done or cancelled does not count as waiting and does not cause a request. The
+message counts a task as resumed when its run is queued, running or finished,
+also when the retry scheduler promoted it first. It does not count a run that a
+control cancelled or left scheduled. A Retry of a blocked native task that CorpForge
+accepted but that has no run yet is reported separately and is not counted as
+resumed. A monitor resumes only when it is still the quota monitor of the confirmed
+failure. When the monitor refuses the check, CorpForge counts or advances only a run
+that another claim of the same failure created after the check started. A Retry that was only busy is not a refusal: CorpForge tries it again. The
+task page and a conversation show one notice with one button during the wait, also
+when the task has an ordinary monitor. A person who cannot change the task, or
+whose access is not known yet, sees the notice without the button. The page and the conversation keep the result after the wait ends. When the person must retry a blocked
+native task, or the preparation of a Retry failed, the notice with its Retry also stays. Clicks for the
+same account share one check in a server process. Only a person who can change
+the task, or wake the agent, can start a check. Agents cannot start one.
+
+The confirmation is saved before the first wait resumes. If the database does not
+save it, nothing resumes and recovery has nothing to complete: the work keeps
+waiting, and the person must check again. The transaction that saves the
+confirmation also requests recovery. If CorpForge stops before the last wait
+resumes, or the database fails after the save, recovery finds the waits whose
+limit is older than the confirmation of their account and model. It resumes them
+through the same paths and controls, without another request to the provider.
+Recovery runs at startup, after a confirmation is saved, and when a task drain ends.
+Recovery and a check of the same company take turns. After an error it tries again
+with an increasing delay. It has no other timer. In a worktree instance it does not
+resume a wait whose limit is older than the time at which runs were allowed. A wait that
+already started is not in the list, so it does not start again.
 
 An ingress endpoint failure can use that same bounded retry only when the
 environment provider returns a structured HTTP 429 or 5xx failure and the

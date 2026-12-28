@@ -194,6 +194,27 @@ describe("deriveMonitorState", () => {
       ),
     ).toMatchObject({ state: "retrying", source: "scheduled-retry", attemptCount: 2 });
   });
+
+  it.each(["triggered", "cleared"] as const)("follows the scheduled retry when a %s monitor has no next check", (status) => {
+    const scheduledRetry = { status: "scheduled_retry" as const, scheduledRetryAt: "2026-07-17T22:19:00.000Z", scheduledRetryAttempt: 1 };
+    const issue = {
+      status: "in_progress",
+      monitorAttemptCount: 3,
+      executionState: { monitor: { status, nextCheckAt: null, attemptCount: 3, serviceName: "github" } },
+    };
+
+    expect(deriveMonitorState({ ...issue, scheduledRetry }, now)).toEqual({
+      state: "retrying",
+      source: "scheduled-retry",
+      nextCheckAt: scheduledRetry.scheduledRetryAt,
+      attemptCount: 1,
+      serviceName: null,
+    });
+    expect(deriveMonitorState(issue, now)).toMatchObject({ source: "monitor", nextCheckAt: null, attemptCount: 3, serviceName: "github" });
+    expect(deriveMonitorState({ ...issue, scheduledRetry, executionState: { monitor: {
+      status: "scheduled", nextCheckAt: "2026-07-17T20:30:00.000Z", attemptCount: 3, serviceName: "github",
+    } } }, now)).toMatchObject({ source: "monitor", nextCheckAt: "2026-07-17T20:30:00.000Z", attemptCount: 3, serviceName: "github" });
+  });
 });
 
 describe("useMonitorCountdown", () => {

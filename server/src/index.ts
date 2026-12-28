@@ -1851,6 +1851,11 @@ async function startServerWithDatabaseTeardown(
       () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped,
       () => budgetResumeDelivery.prepareChatRetry).ready;
     if (config.heartbeatSchedulerEnabled) {
+      await timeStartupRecovery("provider_limit_waits", () => heartbeat.registerProviderLimitConfirmationWork(deliveryWork,
+        () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped,
+        () => budgetResumeDelivery.prepareChatRetry).ready);
+    }
+    if (config.heartbeatSchedulerEnabled) {
       const work = heartbeat.registerRunDispatchWork(deliveryWork,
         () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped);
       idleDeadlineOwners.retries = bindIdleDeadlineOwner(work.retries.reconciliationSnapshot, readIdleRetrySchedule,

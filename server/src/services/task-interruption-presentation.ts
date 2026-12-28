@@ -293,7 +293,7 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
     // Failed or cancelled preparation stays authoritative.
     if (pending && !recoveryRunning && !recoveryScheduled)
       return { ...base, state: "retry_scheduled", nextRetryAt: new Date(deadline).toISOString() };
-    if (!pending) return { ...base, state: "failed", canRetry: retryWait.preparationStatus !== "cancelled" };
+    if (!pending) return { ...base, state: "failed", canRetry: retryWait.preparationStatus !== "cancelled", retryPreparationFailed: true };
   }
   if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system)
     return { ...base, state: "working" };
