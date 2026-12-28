@@ -345,6 +345,21 @@ describe("object-backed diagnostic recording", () => {
     expect(chunks[0]).not.toContain(privateKeyPem.split("\n")[1]!);
     expect(chunks[0]).toContain("REDACTED");
   });
+  it.each([
+    ["🚀".repeat(5000) + "X", "🚀".repeat(4095) + "X"],
+    ["X" + "🚀".repeat(5000), "🚀".repeat(4096)],
+  ])("trims an oversized live chunk on a whole character", async (text, expected) => {
+    const { publishLiveEvent } = await import("../live-events.js");
+    vi.mocked(publishLiveEvent).mockClear();
+    const { output, onLog } = await beginAttempt(createDurableRunLogStore({ basePath: baseDir }), { ...newRunRow });
+    await onLog("stdout", text);
+    const live = vi.mocked(publishLiveEvent).mock.calls.map(([event]) => event).filter(event => event.type === "heartbeat.run.log");
+    expect(live).toHaveLength(1);
+    expect(live[0].payload).toMatchObject({ truncated: true });
+    expect(live[0].payload!.chunk === expected).toBe(true);
+    const stored = await fs.readFile(path.join(baseDir, output.handle!.logRef), "utf8");
+    expect(JSON.parse(stored).chunk === text).toBe(true);
+  });
   it("admits a burst without serial network waits, publishes after receipts, and coalesces progress", async () => {
     const { publishLiveEvent } = await import("../live-events.js");
     vi.mocked(publishLiveEvent).mockClear();

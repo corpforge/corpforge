@@ -6,6 +6,7 @@ import type { NativeExecutionInput, PrpEvent } from "../../vendor/corpforge-runn
 import { priceAnthropicReceipt } from "../anthropic-pricing.js";
 import { priceCodexReceipt } from "../codex-pricing.js";
 import { liveRunUsageCostCents } from "../budget-live-usage.js";
+import { sanitizePostgresValue } from "../heartbeat/run-output-sanitization.js";
 import { receiptFingerprint } from "../receipt-fingerprint.js";
 import { persistUsageReceipt, type UsageReceiptEnvelope } from "../usage-receipts.js";
 import { createNativeTurnAccounting, NATIVE_LOST_TURN_USAGE_EVIDENCE, NATIVE_TURN_LOST_ON_RESTORE, nativeUsageCostUsd, normalizeNativeUsage } from "./native-usage-accounting.js";
@@ -154,7 +155,9 @@ function createNativeUsageReceiver(db: Db, input: NativeUsageDeliveryInput, sour
   }
   let pending: UsageReceiptEnvelope | undefined;
   let chain = Promise.resolve();
-  const capture = async (event: PrpEvent) => {
+  const capture = async (reported: PrpEvent) => {
+    const { sourceEventId, turnId, payload: reportedPayload } = reported;
+    const event: PrpEvent = { ...reported, ...sanitizePostgresValue({ sourceEventId, turnId, payload: reportedPayload }) };
     // A restore is journaled only for turn-reporting providers with an open
     // turn, so a rebuilt receiver can close that turn as a lower bound.
     // Receivers that predate it replay the receipt as an ignored event.

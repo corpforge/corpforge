@@ -9,7 +9,7 @@ import { touchHeartbeatRunRuntimeStatus } from "../heartbeat-run-runtime-status.
 import { publishLiveEvent } from "../live-events.js";
 import { isRunLogStoreType, type RunLogHandle, type RunLogStore } from "../run-log-store.js";
 import { appendExcerpt, canonicalNativeRunLogRedactionForms, compactRunLogChunk, redactCanonicalNativeRunLogChunk } from "./run-log.js";
-import { createPostgresTextStream, sanitizePostgresValue } from "./run-output-sanitization.js";
+import { createPostgresTextStream, sanitizePostgresText, sanitizePostgresValue } from "./run-output-sanitization.js";
 import { createNativeRunLogExporter, nativeRunLogPrefixCursor } from "../native-runtime/native-run-log-export.js";
 import { createRunSecretRedactionRegistry } from "../run-secret-redaction.js";
 import {
@@ -231,7 +231,7 @@ export function createHeartbeatRunOutput(db: Db, input: HeartbeatRunOutputInput)
 
         const payloadChunk =
           sanitizedChunk.length > MAX_LIVE_LOG_CHUNK_BYTES
-            ? sanitizedChunk.slice(sanitizedChunk.length - MAX_LIVE_LOG_CHUNK_BYTES)
+            ? sanitizePostgresText(sanitizedChunk.slice(sanitizedChunk.length - MAX_LIVE_LOG_CHUNK_BYTES))
             : sanitizedChunk;
 
         publishLiveEvent({
