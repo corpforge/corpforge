@@ -5,7 +5,7 @@ import path from "node:path";
 import { loadWithoutEmbeddedPostgresExitHooks, prepareEmbeddedPostgresNativeRuntime } from "@corpforge/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { stopOrphanedPostgresChildrenInDirectory } from "../embedded-postgres-orphans.js";
-import { isAlive, postgresChildPid, suspendProcess } from "./helpers/windows-postgres.js";
+import { denyMemoryReads, isAlive, postgresChildPid, suspendProcess } from "./helpers/windows-postgres.js";
 
 const cleanups: Array<() => unknown> = [];
 
@@ -36,7 +36,8 @@ async function createCluster(name: string) {
     if (initialise) await instance.initialise();
     await instance.start();
     const postmasterPid = (instance as unknown as { process: { pid: number } }).process.pid;
-    return { instance, postmasterPid };
+    cleanups.push(() => instance.stop());
+    return { postmasterPid };
   };
   const crashLeavingChild = async () => {
     const { postmasterPid } = await start(true);
@@ -57,14 +58,30 @@ it.runIf(process.platform === "win32")("stops only the processes left behind in 
   const ownOrphan = await own.crashLeavingChild();
   const otherOrphan = await other.crashLeavingChild();
 
-  expect(await stopOrphanedPostgresChildrenInDirectory(own.dataDir)).toContain(ownOrphan);
+  const { stopped, unreadable } = await stopOrphanedPostgresChildrenInDirectory(own.dataDir);
+  expect(stopped).toContain(ownOrphan);
+  expect(unreadable).not.toContain(otherOrphan);
   expect(isAlive(ownOrphan)).toBe(false);
   expect(isAlive(otherOrphan)).toBe(true);
 
-  const { instance, postmasterPid } = await own.start();
-  cleanups.push(() => instance.stop());
+  const { postmasterPid } = await own.start();
   const checkpointer = await postgresChildPid(postmasterPid, "checkpointer");
-  expect(await stopOrphanedPostgresChildrenInDirectory(own.dataDir)).toEqual([]);
+  expect((await stopOrphanedPostgresChildrenInDirectory(own.dataDir)).stopped).toEqual([]);
   expect(isAlive(checkpointer)).toBe(true);
   expect(isAlive(otherOrphan)).toBe(true);
+}, 120_000);
+
+it.runIf(process.platform === "win32")("reports a process whose directory it cannot read and still stops its own", async () => {
+  const own = await createCluster("pg-own-");
+  const other = await createCluster("pg-unreadable-");
+  const ownOrphan = await own.crashLeavingChild();
+  const unreadableOrphan = await other.crashLeavingChild();
+  await denyMemoryReads(unreadableOrphan);
+
+  const { stopped, unreadable } = await stopOrphanedPostgresChildrenInDirectory(own.dataDir);
+
+  expect(stopped).toContain(ownOrphan);
+  expect(stopped).not.toContain(unreadableOrphan);
+  expect(unreadable).toContain(unreadableOrphan);
+  expect(isAlive(unreadableOrphan)).toBe(true);
 }, 120_000);

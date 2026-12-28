@@ -26,6 +26,22 @@ export async function suspendProcess(pid: number) {
   ].join("; "));
 }
 
+export async function denyMemoryReads(pid: number) {
+  await runPowerShell([
+    "$native = Add-Type -PassThru -Namespace Test -Name Security -MemberDefinition '" +
+      '[DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, int pid); ' +
+      '[DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle); ' +
+      '[DllImport("advapi32.dll")] public static extern bool SetKernelObjectSecurity(IntPtr handle, int information, byte[] descriptor);' + "'",
+    "$security = New-Object Security.AccessControl.RawSecurityDescriptor 'D:(D;;0x10;;;WD)(A;;GA;;;WD)'",
+    "$descriptor = New-Object byte[] $security.BinaryLength",
+    "$security.GetBinaryForm($descriptor, 0)",
+    `$handle = $native::OpenProcess(0x40000, $false, ${pid})`,
+    "$denied = $native::SetKernelObjectSecurity($handle, 4, $descriptor)",
+    "[void]$native::CloseHandle($handle)",
+    "if (-not $denied) { throw 'Could not deny memory reads' }",
+  ].join("; "));
+}
+
 export function isAlive(pid: number) {
   try {
     process.kill(pid, 0);

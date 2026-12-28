@@ -6,21 +6,24 @@ const execFileAsync = promisify(execFile);
 const DATA_DIR_VARIABLE = "CORPFORGE_ORPHAN_DATA_DIR";
 
 export type ExitedPostmaster = { pid: number; exitedAt: number };
+export type OrphanCleanup = { stopped: number[]; unreadable: number[] };
 
 const listOrphans = `
 $ErrorActionPreference = 'Stop'
+$unreadable = @()
 $running = @(Get-CimInstance Win32_Process -Property Name, ProcessId, ParentProcessId, CreationDate, CommandLine)
 $byId = @{}
 foreach ($entry in $running) { $byId[[int]$entry.ProcessId] = $entry }
-$orphans = @($running | Where-Object {
+$parentless = @($running | Where-Object {
   $parent = $byId[[int]$_.ParentProcessId]
-  $_.Name -eq 'postgres.exe' -and $_.CreationDate -and $_.CommandLine -like '*--forkchild=*' -and
-    -not ($parent -and $parent.CreationDate -le $_.CreationDate)
+  $_.Name -eq 'postgres.exe' -and $_.CreationDate -and -not ($parent -and $parent.CreationDate -le $_.CreationDate)
 })
+$orphans = @($parentless | Where-Object { $_.CommandLine -like '*--forkchild=*' })
+$unidentified = @($parentless | Where-Object { -not $_.CommandLine })
 `;
 
 const keepOrphansInDirectory = `
-if ($orphans.Count -gt 0) {
+if ($orphans.Count + $unidentified.Count -gt 0) {
   if ([IntPtr]::Size -ne 8) { throw 'Reading a process directory needs 64-bit PowerShell' }
   Add-Type -TypeDefinition @'
 using System;
@@ -53,10 +56,18 @@ public static class ProcessDirectory {
 }
 '@
   $dataDir = $env:${DATA_DIR_VARIABLE}.TrimEnd('\\')
-  $orphans = @($orphans | Where-Object {
-    $directory = [ProcessDirectory]::Get($_.ProcessId)
-    $directory -and $directory.TrimEnd('\\') -eq $dataDir
-  })
+  $ownOrphans = @()
+  foreach ($orphan in $orphans + $unidentified) {
+    $directory = [ProcessDirectory]::Get($orphan.ProcessId)
+    if ($directory -and $directory.TrimEnd('\\') -ne $dataDir) { continue }
+    if ($directory -and $orphan.CommandLine) {
+      $ownOrphans += $orphan
+      continue
+    }
+    $current = Get-CimInstance Win32_Process -Property CreationDate -Filter "ProcessId=$($orphan.ProcessId)"
+    if ($current -and $current.CreationDate -eq $orphan.CreationDate) { $unreadable += $orphan.ProcessId }
+  }
+  $orphans = $ownOrphans
 }
 `;
 
@@ -79,17 +90,22 @@ $timer = [Diagnostics.Stopwatch]::StartNew()
 foreach ($process in $opened) {
   if (-not $process.WaitForExit([int][Math]::Max(0, 5000 - $timer.ElapsedMilliseconds))) { $failures += $process.Id }
 }
-if ($failures.Count -gt 0) { throw "Orphaned PostgreSQL processes are still running: $($failures -join ', ')" }
-@($opened | ForEach-Object { $_.Id }) -join ','
+if ($failures.Count -gt 0) {
+  $message = "Orphaned PostgreSQL processes are still running: $($failures -join ', ')"
+  if ($unreadable.Count -gt 0) { $message += "; could not inspect: $($unreadable -join ', ')" }
+  throw $message
+}
+"$(@($opened | ForEach-Object { $_.Id }) -join ',');$($unreadable -join ',')"
 `;
 
-async function runOrphanCleanup(keepOwnOrphans: string, env: NodeJS.ProcessEnv = process.env): Promise<number[]> {
+async function runOrphanCleanup(keepOwnOrphans: string, env: NodeJS.ProcessEnv = process.env): Promise<OrphanCleanup> {
   const { stdout } = await execFileAsync(
     "powershell.exe",
     ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", listOrphans + keepOwnOrphans + stopListedOrphans],
     { env, timeout: 15_000, windowsHide: true },
   );
-  return stdout.trim().split(",").filter(Boolean).map(Number);
+  const [stopped = [], unreadable = []] = stdout.trim().split(";").map((pids) => pids.split(",").filter(Boolean).map(Number));
+  return { stopped, unreadable };
 }
 
 export async function stopOrphanedPostgresChildren(postmasters: ExitedPostmaster[]): Promise<number[]> {
@@ -98,7 +114,7 @@ export async function stopOrphanedPostgresChildren(postmasters: ExitedPostmaster
     if (!Number.isSafeInteger(pid) || pid <= 0) throw new Error(`Invalid PostgreSQL process id: ${pid}`);
     return `${pid}=${Math.ceil(exitedAt)}`;
   });
-  return runOrphanCleanup(`
+  const { stopped } = await runOrphanCleanup(`
 $exitTimes = @{${exitTimes.join(";")}}
 $orphans = @($orphans | Where-Object {
   $parentId = [int]$_.ParentProcessId
@@ -106,9 +122,10 @@ $orphans = @($orphans | Where-Object {
     ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() -le $exitTimes[$parentId]
 })
 `);
+  return stopped;
 }
 
-export async function stopOrphanedPostgresChildrenInDirectory(dataDir: string): Promise<number[]> {
-  if (process.platform !== "win32") return [];
+export async function stopOrphanedPostgresChildrenInDirectory(dataDir: string): Promise<OrphanCleanup> {
+  if (process.platform !== "win32") return { stopped: [], unreadable: [] };
   return runOrphanCleanup(keepOrphansInDirectory, { ...process.env, [DATA_DIR_VARIABLE]: path.resolve(dataDir) });
 }

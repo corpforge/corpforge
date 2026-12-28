@@ -644,9 +644,12 @@ async function startServerWithDatabaseTeardown(
     } else {
       if (clusterAlreadyInitialized) {
         try {
-          const stopped = await stopOrphanedPostgresChildrenInDirectory(dataDir);
+          const { stopped, unreadable } = await stopOrphanedPostgresChildrenInDirectory(dataDir);
           if (stopped.length > 0) {
             logger.warn({ dataDir, stopped }, "Stopped processes left behind by an earlier embedded PostgreSQL");
+          }
+          if (unreadable.length > 0) {
+            logger.warn({ dataDir, unreadable }, "Could not inspect some PostgreSQL processes without a parent; one of them can block the start");
           }
         } catch (err) {
           logger.warn({ err, dataDir }, "Could not check for processes left behind by an earlier embedded PostgreSQL");
