@@ -3204,7 +3204,8 @@ requested the run or, for automatic wakes, the run's accountable user. That is
 the same Retry the user would click: admission keeps every gate (stop proof,
 saved-work recovery and action reconciliation), so it never starts work a
 user's Retry could not. The request is idempotent per run, and at most three
-automatic Retries follow one another without a successful run between them.
+automatic Retries follow one another without a successful run between them. A
+Retry that a person's usage check requested does not count as automatic.
 A hold whose reset is more than eight days out (for example a monthly limit)
 still names its reset but leaves the Retry to the user. The hold records in
 `providerLimitAutomatic` whether CorpForge will request the Retry. The task page

@@ -35,6 +35,7 @@ const STALE_RESET_MS = 24 * 60 * 60_000;
 /** Automatic Retries in a row without a successful run between them. */
 const MAX_AUTOMATIC_RESUMES = 3;
 export const PROVIDER_LIMIT_RESUME_KEY_PREFIX = "provider-limit-reset:";
+export const PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX = "provider-limit-confirmed:";
 const LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -223,7 +224,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   try {
     const receipt = await requestTaskRetry({ db, companyId: run.companyId, issueId, actorId,
       actorSource: actorId === "local-board" ? "local_implicit" : "session",
-      idempotencyKey: `${PROVIDER_LIMIT_RESUME_KEY_PREFIX}${run.id}`, observedRunId: run.id,
+      idempotencyKey: `${input.usageConfirmed ? PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX : PROVIDER_LIMIT_RESUME_KEY_PREFIX}${run.id}`, observedRunId: run.id,
       initiatedBy: "provider_limit_reset", prepareChatRetry: input.prepareChatRetry });
     if (!receipt.accepted || !receipt.requestId) return done("retry_stale");
     await settle(db, action.id, { state: "requested", requestId: receipt.requestId,

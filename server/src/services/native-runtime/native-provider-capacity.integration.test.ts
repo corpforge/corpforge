@@ -45,7 +45,7 @@ import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
-import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
+import { PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX, PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { registerServerAdapter, unregisterServerAdapter } from "../../adapters/index.js";
 import { heartbeatService } from "../heartbeat.js";
@@ -429,7 +429,7 @@ describe("native provider capacity failure persistence", () => {
       expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
       expect(await check()).toMatchObject({ outcome: "nothing_waiting" });
       const receipts = await db.select().from(agentWakeupRequests).where(and(eq(agentWakeupRequests.companyId, companyId),
-        eq(agentWakeupRequests.idempotencyKey, `task-retry:${PROVIDER_LIMIT_RESUME_KEY_PREFIX}${runId}`)));
+        eq(agentWakeupRequests.idempotencyKey, `task-retry:${PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX}${runId}`)));
       expect(receipts).toHaveLength(1);
     } finally { unregisterServerAdapter("corpforge_runner"); }
   }, 60_000);
@@ -690,6 +690,22 @@ describe("native provider capacity failure persistence", () => {
       createdAt: new Date(Date.now() - 10 * 60_000) });
     const secondHold = await holdFor(second.issueId);
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: secondHold.id }, afterReset))
+      .resolves.toMatchObject({ requested: true });
+  });
+
+  it("does not count the Retries of a confirmed check as automatic Retries", async () => {
+    const resetAt = new Date(Date.now() + 2 * 60 * 60_000);
+    resetAt.setUTCMinutes(0, 0, 0);
+    const userId = `user-${randomUUID()}`;
+    const checked = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    const confirmed = await requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(checked.issueId)).id, usageConfirmed: true });
+    if (!confirmed.requested) throw new Error("The confirmed Retry was not requested");
+    const [receipt] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, confirmed.requestId));
+    const { issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
+    await db.insert(agentWakeupRequests).values([1, 2, 3].map(() => ({ companyId, agentId, source: "on_demand", triggerDetail: "manual",
+      reason: "task_retry", status: "completed", idempotencyKey: receipt!.idempotencyKey!.replace(checked.runId, randomUUID()),
+      requestedByActorType: "user", requestedByActorId: userId, payload: { issueId }, requestedAt: new Date(Date.now() - 60_000) })));
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(issueId)).id }, new Date(resetAt.getTime() + 1000)))
       .resolves.toMatchObject({ requested: true });
   });
 
