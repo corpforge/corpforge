@@ -531,7 +531,9 @@ function didAutomaticRecoveryFail(
     | "issue_continuation_needed"
     | typeof EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON,
 ) {
-  if (!latestRun || isUnchargedServerInterruption(latestRun)) return false;
+  if (!latestRun) return false;
+  if (isServerOutageLimitReached(latestRun)) return true;
+  if (isUnchargedServerInterruption(latestRun)) return false;
 
   const latestContext = parseObject(latestRun.contextSnapshot);
   const latestRetryReason = readNonEmptyString(latestContext.retryReason);
