@@ -335,14 +335,15 @@ function readHotRestartAdoptionMetadata(
 
 const SURVIVED_SERVER_BOOT_KEY = "processSurvivedToServerBootId";
 
-function wasAliveUnderThisServer(resultJson: Record<string, unknown> | null | undefined): boolean {
-  return parseObject(resultJson)[SURVIVED_SERVER_BOOT_KEY] === legacyControllerBootId
-    || readHotRestartAdoptionMetadata(resultJson)?.newServerPid === process.pid;
+function wasSeenAliveByLaterServer(run: Pick<typeof heartbeatRuns.$inferSelect, "controllerProcess" | "resultJson">): boolean {
+  const survivedToBootId = readNonEmptyString(parseObject(run.resultJson)[SURVIVED_SERVER_BOOT_KEY]);
+  return readHotRestartAdoptionMetadata(run.resultJson) !== null
+    || survivedToBootId !== null && survivedToBootId !== readControllerProcess(run.controllerProcess)?.bootId;
 }
 
 async function wasLostWithItsServer(run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
   const controller = readControllerProcess(run.controllerProcess);
-  return controller !== null && !wasAliveUnderThisServer(run.resultJson)
+  return controller !== null && !wasSeenAliveByLaterServer(run)
     && legacyControllerProvenGone({ ...run, controllerBootId: controller.bootId });
 }
 
@@ -2620,7 +2621,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
       }
       if (processPidAlive || processGroupAlive) {
         const survivedServer = legacyProcessProof?.verdict === "alive";
-        if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE || survivedServer && !wasAliveUnderThisServer(run.resultJson)) {
+        if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE || survivedServer && !wasSeenAliveByLaterServer(run)) {
           const detachedMessage = legacyProcessProof?.verdict === "unprovable"
             ? `Lost in-memory process handle, and cannot prove child pid ${run.processPid ?? run.processGroupId} stopped (${legacyProcessProof.reason}); stop the run to release it`
             : processPidAlive && legacyProcessProof?.reason !== "process_group_alive"

@@ -3861,8 +3861,10 @@ still apply. A retry that continues a user message revalidates that message.
 
 A server outage uses the `server_outage` lane. Recovery saves `server_lost` only
 with proof: the process of the server that controlled the run is gone, and no
-later server saw the agent process alive after that. When an agent process
-survives its server and ends later while a new server runs, the run is a failure.
+later server saw the agent process alive after that. When any later server saw
+the agent process alive, the end of that process is a failure, also when that
+server has stopped too. A run that a server adopted in a hot restart follows the
+same rule.
 When the proof is not available, the run stays held or is charged as a failure,
 as before.
 
@@ -3877,6 +3879,16 @@ starts new work with a message or Retry. The time between outages does not end
 it. Thus, a task that stops the computer each time cannot continue forever. The
 sixth consecutive outage blocks the task, and its notice explains the cause and
 asks a person to decide.
+
+Stranded-work recovery is the only place that blocks a task at this limit. It
+checks the limit before it selects a recovery path, thus the limit also applies to
+a disposition repair, a review, and the continuation of an answered card. The
+release queue and the disposition repair start no run at the limit. If a person
+paused the agent, the task waits and is not blocked. Recovery blocks it after the
+person resumes the agent. A run that needs manual reconciliation keeps that
+requirement at the limit. When the release queue creates the next run itself, that
+run keeps all the retry counts, and an outage of the previous run adds one.
+
 CorpForge Runner runs in native mode do not use this lane. Their own recovery has
 a limit on provider attempts that make no progress and on recovery generations.
 

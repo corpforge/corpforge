@@ -19,7 +19,7 @@ import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { readReleaseRun, type ReleaseRun } from "./release-run-read.js";
 import { isGovernancePauseStop } from "../../../services/governance-pause-stop.js";
 import { isUnchargedServerInterruption } from "../../../services/server-shutdown-cause.js";
-import { isServerOutageLimitReached } from "../../../services/execution-recovery-attempt.js";
+import { accountingForQueuedRecovery, isServerOutageLimitReached } from "../../../services/execution-recovery-attempt.js";
 import type { Db } from "@corpforge/db";
 import { deliveredQueuedCommentIds, EXTERNAL_CHAT_MESSAGE_WAKE_MUTATION, EXTERNAL_CHAT_MESSAGE_WAKE_REASON } from "../../../services/queued-comment-delivery.js";
 import { extractIssueReferenceIdentifiers, isUuidLike } from "@corpforge/shared";
@@ -115,6 +115,7 @@ function toRunSnapshot(row: ReleaseRun): RunSnapshot {
     conversationContinuation: row.runtimeMode === "legacy" && hasConversationContinuationPolicy(row.resultJson),
     unchargedServerInterruption: isUnchargedServerInterruption(row),
     serverOutageLimitReached: isServerOutageLimitReached(row),
+    retryAccounting: { ...accountingForQueuedRecovery(row) },
     errorCode: row.errorCode,
     responsibleUserId: row.responsibleUserId,
     contextSnapshot: parseObject(row.contextSnapshot),
@@ -694,6 +695,7 @@ function buildTransaction(tx: Db, deps: WakeQueuePostgresAdapterDeps, db: Db, ru
               retryReason: EXECUTION_REVIEW_PARTICIPANT_RECOVERY_RETRY_REASON,
               source: "issue.execution_review_recovery",
               retryOfRunId: finishingRun.id,
+              executionRetryAccounting: finishingRun.retryAccounting,
               currentStageId: executionState?.currentStageId ?? null,
               currentStageType: executionState?.currentStageType ?? null,
               reviewRecoveryInstruction:

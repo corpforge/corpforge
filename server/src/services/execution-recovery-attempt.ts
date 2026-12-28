@@ -123,6 +123,11 @@ export function isServerOutageLimitReached(run: RetryRun & Parameters<typeof isS
     && (executionRetryAccounting(run).serverOutages ?? 0) >= SERVER_OUTAGE_RETRY_MAX_ATTEMPTS;
 }
 
+export function accountingForQueuedRecovery(run: RetryRun & Parameters<typeof isServerOutageInterruption>[0]): ExecutionRetryAccounting {
+  const accounting = executionRetryAccounting(run);
+  return isServerOutageInterruption(run) ? { ...accounting, serverOutages: (accounting.serverOutages ?? 0) + 1 } : accounting;
+}
+
 export function executionRetryAttemptCount(run: RetryRun, reason: string): number {
   if (reason === INTERRUPTED_PREPARATION_RETRY_REASON) return executionRetryAccounting(run).interruptedPreparations ?? 0;
   if (reason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON) return executionRetryAccounting(run).storageWaits ?? 0;

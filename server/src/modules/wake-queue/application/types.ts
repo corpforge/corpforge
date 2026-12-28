@@ -25,6 +25,7 @@ export type RunSnapshot = {
   conversationContinuation?: boolean;
   unchargedServerInterruption?: boolean;
   serverOutageLimitReached?: boolean;
+  retryAccounting?: Record<string, unknown>;
   /**
    * True when a person deliberately stopped this run: the board cancel route
    * (`resultJson.cancelledByActorType` of `user`/`board`), an operator interrupt,

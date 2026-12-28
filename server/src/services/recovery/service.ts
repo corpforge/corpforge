@@ -532,7 +532,6 @@ function didAutomaticRecoveryFail(
     | typeof EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON,
 ) {
   if (!latestRun) return false;
-  if (isServerOutageLimitReached(latestRun)) return true;
   if (isUnchargedServerInterruption(latestRun)) return false;
 
   const latestContext = parseObject(latestRun.contextSnapshot);
@@ -2645,6 +2644,8 @@ export function recoveryService(
     const isProviderQuotaWait = recoveryCause === "provider_quota";
     const now = new Date();
     const actions = database === db ? recoveryActionsSvc : issueRecoveryActionService(database);
+    const endsAgentOwnedRecovery = Boolean(input.latestRun && isServerOutageLimitReached(input.latestRun))
+      && (await actions.getActiveForIssue(input.issue.companyId, input.issue.id))?.ownerType === "agent";
     const action = await actions.upsertSourceScoped({
       companyId: input.issue.companyId,
       sourceIssueId: input.issue.id,
@@ -2652,7 +2653,7 @@ export function recoveryService(
       // (for example the unresolved workspace base ref). A different ref is a
       // distinct blocker, so it must get a new recovery action and notify the
       // operator, not overwrite the active action of the prior ref.
-      supersedeOnIdentityChange: recoveryCause === "configuration_incomplete",
+      supersedeOnIdentityChange: recoveryCause === "configuration_incomplete" || endsAgentOwnedRecovery,
       preserveExistingOwner: true,
       kind: strandedRecoveryActionKind(recoveryCause),
       ownerType: isProviderQuotaWait ? "system" : "board",
@@ -4000,6 +4001,7 @@ export function recoveryService(
     latestRun: LatestIssueRun,
     options: { historicalAttemptCount?: number; legacyEpisode?: LegacyDispositionEpisode } = {},
   ): Promise<"queued" | "escalated" | "covered" | "skipped"> {
+    if (latestRun && isServerOutageLimitReached(latestRun)) return "skipped";
     const current = await db
       .select()
       .from(issues)
@@ -4678,6 +4680,30 @@ export function recoveryService(
     return updated ? "escalated" : "skipped";
   }
 
+  async function blockAtServerOutageLimit(
+    issue: RecoveryIssue,
+    agent: typeof agents.$inferSelect | null,
+    run: NonNullable<LatestIssueRun>,
+    onDeferredDeadline?: (at: number) => void,
+  ): Promise<"escalated" | "skipped"> {
+    if (agent?.status === "paused" && isAgentPausedByPerson(agent)) return "skipped";
+    if (await hasQueuedIssueWake(issue.companyId, issue.id, run.agentId)) return "skipped";
+    const answered = await getLatestAcceptedContinuationInteraction(issue.companyId, issue.id);
+    const answeredAt = (answered?.resolvedAt ?? answered?.updatedAt)?.getTime() ?? 0;
+    const wakeDeadline = answeredAt + INTERACTION_CONTINUATION_RECOVERY_GRACE_MS;
+    if (answeredAt > run.createdAt.getTime() && wakeDeadline > Date.now()) {
+      onDeferredDeadline?.(wakeDeadline);
+      return "skipped";
+    }
+    const updated = await escalateStrandedAssignedIssue({
+      issue,
+      previousStatus: issue.status as StrandedPreviousStatus,
+      latestRun: run,
+      recoveryCause: issue.status === "in_review" ? EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON : undefined,
+    });
+    return updated ? "escalated" : "skipped";
+  }
+
   async function reconcileStrandedAssignedIssues(opts?: {
     companyId?: string;
     issueId?: string;
@@ -4925,7 +4951,7 @@ export function recoveryService(
         const classification = classifyContinuationFailure(latestRun);
         if (
           classification.kind === "deliberate_wait_without_target" ||
-          readDispositionRepairAttempt(latestRun)
+          (readDispositionRepairAttempt(latestRun) && !(latestRun && isServerOutageLimitReached(latestRun)))
         ) {
           const outcome = await reconcileDispositionRepair(issue, latestRun);
           if (outcome === "escalated") {
@@ -5055,6 +5081,16 @@ export function recoveryService(
           result.issueIds.push(issue.id);
           continue;
         }
+      }
+      if (executionRecoverySource?.agentId === agentId && isServerOutageLimitReached(executionRecoverySource)) {
+        const outcome = await blockAtServerOutageLimit(issue, agent, executionRecoverySource, opts?.onDeferredDeadline);
+        if (outcome === "escalated") {
+          result.escalated += 1;
+          result.issueIds.push(issue.id);
+        } else {
+          result.skipped += 1;
+        }
+        continue;
       }
       const dependencyWait =
         agentInvokable && isUnstartedDependencyWaitRun(executionRecoverySource)
