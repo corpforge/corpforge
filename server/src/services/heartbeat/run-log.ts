@@ -2,6 +2,7 @@ import { appendWithByteCap, MAX_EXCERPT_BYTES, parseObject } from "../../adapter
 import { REDACTED_EVENT_VALUE, redactSensitiveText, sanitizeRecord } from "../../redaction.js";
 import { redactInvitationTokens } from "../../middleware/invitation-token-redaction.js";
 import { redactCurrentUserText, redactCurrentUserValue, type CurrentUserRedactionOptions } from "../../log-redaction.js";
+import type { SeparatorRedactionOptions } from "../../separator-redaction.js";
 import { sanitizePostgresText } from "./run-output-sanitization.js";
 
 const MAX_PERSISTED_LOG_CHUNK_CHARS = 64 * 1024;
@@ -136,8 +137,10 @@ export function compactRunLogChunk(
 }
 
 
-interface CanonicalNativeLogRedaction {
-  redactIdentity: <T>(value: T) => T;
+const ESCAPED_SEPARATOR_RE = /\\u(?:0000|d[89a-f])/i;
+
+interface CanonicalNativeLogRedaction extends SeparatorRedactionOptions {
+  redactIdentity: <T>(value: T, options?: SeparatorRedactionOptions) => T;
   currentUser: CurrentUserRedactionOptions;
   /** False only to reproduce logs written before invite tokens were redacted. */
   redactInvitations?: boolean;
@@ -168,12 +171,13 @@ export function redactCanonicalNativeRunLogChunk(chunk: string, options: Canonic
   if (envelope?.type !== "corpforge.prp.event" || !envelope.event ||
     typeof envelope.event !== "object" || Array.isArray(envelope.event))
     throw new Error("invalid_canonical_native_run_log_envelope");
+  const separators = { acrossSeparators: options.acrossSeparators };
   const projected = redactCurrentUserValue(
-    options.redactIdentity(omitCanonicalImageData(envelope)), options.currentUser,
+    options.redactIdentity(omitCanonicalImageData(envelope), separators), options.currentUser,
   );
   // Token characters never need JSON escaping and the marker adds none, so
   // redacting the encoded record keeps it valid JSON.
-  return `${redactRunLogInvitationTokens(JSON.stringify(sanitizeRecord(projected as Record<string, unknown>)),
+  return `${redactRunLogInvitationTokens(JSON.stringify(sanitizeRecord(projected as Record<string, unknown>, separators)),
     options.redactInvitations !== false)}\n`;
 }
 
@@ -183,11 +187,13 @@ export function redactCanonicalNativeRunLogChunk(chunk: string, options: Canonic
 export function* canonicalNativeRunLogRedactionForms(chunk: string, options: CanonicalNativeLogRedaction) {
   // Current invite-token redaction first; logs written by an earlier release
   // kept the token and must still verify after an upgrade.
+  const separatorModes = ESCAPED_SEPARATOR_RE.test(chunk) ? [true, false] : [true];
   for (const redactInvitations of [true, false]) {
-    for (const enabled of [false, true])
-      yield redactCanonicalNativeRunLogChunk(chunk, {
-        ...options, redactInvitations, currentUser: { ...options.currentUser, enabled },
-      });
+    for (const acrossSeparators of separatorModes)
+      for (const enabled of [false, true])
+        yield redactCanonicalNativeRunLogChunk(chunk, {
+          ...options, acrossSeparators, redactInvitations, currentUser: { ...options.currentUser, enabled },
+        });
     for (const enabled of [false, true])
       yield compactRunLogChunk(redactCurrentUserText(options.redactIdentity(chunk), {
         ...options.currentUser, enabled,

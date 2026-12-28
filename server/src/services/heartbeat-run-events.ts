@@ -36,6 +36,7 @@ export interface AppendHeartbeatRunEventInput {
     sourceSeq: number;
     protocolSchemaVersion: number;
     canonicalPayload: Record<string, unknown>;
+    redactStoredPayload?: (payload: Record<string, unknown>) => Record<string, unknown>;
   };
   /**
    * Run columns to change in the same UPDATE that reserves the sequence. A
@@ -199,7 +200,10 @@ export async function appendHeartbeatRunEvent(
         .limit(1)
         .then((rows) => rows[0] ?? null);
       if (existing) {
-        if (existing.sourcePayloadSha256 !== sourceHash) {
+        const storedEvent = existing.payload?.prpEvent as Record<string, unknown> | undefined;
+        const redactStored = input.nativeSource.redactStoredPayload;
+        if (existing.sourcePayloadSha256 !== sourceHash
+          && !(storedEvent && redactStored && nativeSha256(redactStored(storedEvent)) === sourceHash)) {
           throw new HeartbeatRunEventConflictError();
         }
         return {

@@ -53,6 +53,8 @@ import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embed
 import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
 import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { nativeSha256 } from "./canonical.js";
+import { redactEventPayload } from "../../redaction.js";
+import { sanitizePostgresValue } from "../heartbeat/run-output-sanitization.js";
 import { NativeRunCoordinatorStore } from "./native-run-coordinator-store.js";
 import { finalizeNativeRun, repairCommittedNativeChatResponse } from "./native-run-finalizer.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
@@ -926,6 +928,71 @@ describe("CorpforgeControlPlanePort conformance", () => {
     await expect(port.appendEvent({ ...event, payload: {
       ...payload, inputSchemaGuidance: "Invalid tool arguments. Check these input schema locations: /properties/title/type.",
     } })).rejects.toThrow();
+  });
+
+  it("hides an agent key split by separators and accepts replays of events stored before that", async () => {
+    const identity = { ...CONTROL_PLANE_CONFORMANCE_OPEN.identity, runId: randomUUID(), sessionId: randomUUID() };
+    const runnerId = randomUUID();
+    const privateKeyPem = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const keyBody = privateKeyPem.split("\n")[1]!;
+    const splitKey = [...keyBody].join("\u0000");
+    const token = ["gh", "p_"].join("") + "A1b2C3d4".repeat(4);
+    const splitToken = `${token.slice(0, 12)}\ud800${token.slice(12)}`;
+    const harmless = "\u0000plain\ud800 text 🚀";
+    await db.insert(heartbeatRuns).values({
+      id: identity.runId, companyId: identity.companyId, agentId: identity.agentId,
+      status: "running", runtimeMode: "native", nativeIssueId: identity.issueId,
+      nativeSessionId: identity.sessionId, runnerInstanceId: runnerId,
+      completionContractId: contractId, completionContractSha256: contractSha,
+      contextSnapshot: { issueId: identity.issueId },
+    });
+    const port = new CorpforgeControlPlanePort(db, {
+      ...identity, completionContractId: contractId, completionContractSha256: contractSha,
+      sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `separators-${identity.runId}`,
+    }, { privateKeyPem });
+    await port.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerId });
+    const event = (sourceSeq: number, text: string): PrpEvent => ({
+      schema: "corpforge.prp.event.v1", sourceEventId: `${runnerId}:${sourceSeq}`, sourceSeq,
+      sourceInstanceId: runnerId, sourceKind: "runner", runId: identity.runId,
+      normalizedSessionId: identity.sessionId, turnId: "separator-turn", itemId: `item-${sourceSeq}`,
+      eventType: "item.completed", schemaVersion: 1, priority: 0, emittedAt: "2026-10-31T00:00:00.000Z",
+      payload: { kind: "agentMessage", text, token: splitToken, harmless },
+    });
+    const readPayload = async (sourceSeq: number) => {
+      const [row] = await db.select().from(heartbeatRunEvents).where(and(
+        eq(heartbeatRunEvents.runId, identity.runId), eq(heartbeatRunEvents.sourceSeq, sourceSeq)));
+      return row!;
+    };
+
+    const current = event(1, `key\u0000 ${splitKey} end`);
+    expect((await port.appendEvent(current)).disposition).toBe("committed");
+    expect((await port.appendEvent(current)).disposition).toBe("duplicate");
+    const saved = (await readPayload(1)).payload!;
+    expect((saved.prpEvent as PrpEvent).payload).toEqual({
+      kind: "agentMessage", text: "key\u0000 ***REDACTED*** end", token: splitToken, harmless,
+    });
+    expect(JSON.stringify(sanitizePostgresValue(saved))).not.toContain(keyBody);
+    const read = redactEventPayload(saved)!;
+    expect(JSON.stringify(sanitizePostgresValue(read))).not.toContain(token);
+    expect((read.prpEvent as PrpEvent).payload.harmless).toBe(harmless);
+
+    const earlier = event(2, `old ${splitKey} end`);
+    await db.insert(heartbeatRunEvents).values({
+      companyId: identity.companyId, runId: identity.runId, agentId: identity.agentId, seq: 1_000,
+      eventType: earlier.eventType, payload: { prpEvent: earlier }, sourceInstanceId: runnerId,
+      sourceEventId: earlier.sourceEventId, sourceSeq: 2, sourcePayloadSha256: nativeSha256(earlier),
+      protocolSchemaVersion: 1,
+    });
+    const before = await readPayload(2);
+    expect((await port.appendEvent(earlier)).disposition).toBe("duplicate");
+    expect(await readPayload(2)).toEqual(before);
+    for (const changed of [event(1, `other ${splitKey} end`), event(2, `other ${splitKey} end`)]) {
+      const restarted = new CorpforgeControlPlanePort(db, {
+        ...identity, completionContractId: contractId, completionContractSha256: contractSha,
+        sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `separators-${identity.runId}`,
+      }, { privateKeyPem });
+      await expect(restarted.appendEvent(changed)).rejects.toThrow("native_event_replay_conflict");
+    }
   });
 
   it("redacts identity private material before persisting native events and checkpoints", async () => {

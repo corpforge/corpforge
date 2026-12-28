@@ -425,6 +425,9 @@ export class CorpforgeControlPlanePort implements ControlPlanePort {
           sourceSeq: event.sourceSeq,
           protocolSchemaVersion: event.schemaVersion,
           canonicalPayload: event as unknown as Record<string, unknown>,
+          redactStoredPayload: (stored) => redactRunnerApiEvent(
+            this.#identityRedactor.redact(stored as unknown as PrpEvent),
+          ) as unknown as Record<string, unknown>,
         },
       });
       // The nested append has no publication side effects. Revocation rolls

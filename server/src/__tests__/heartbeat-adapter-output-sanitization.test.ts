@@ -27,7 +27,8 @@ import {
   type AdapterExecutionResult,
 } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
-import { sanitizePostgresText } from "../services/heartbeat/run-output-sanitization.js";
+import { agentIdentityService } from "../services/agent-identity.js";
+import { sanitizePostgresText, sanitizePostgresValue } from "../services/heartbeat/run-output-sanitization.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { createRunUsageRecorder, replayUsageReceipts } from "../services/usage-receipts.js";
 import {
@@ -302,6 +303,47 @@ describePostgres("heartbeat adapter output Postgres sanitization", () => {
     const bodySnippet =
       (commentActivity!.details as { bodySnippet?: string } | null)?.bodySnippet ?? "";
     expect(sanitizePostgresText(bodySnippet)).toBe(bodySnippet);
+  });
+
+  it("hides secrets split by separators in stored event payloads and keeps other payload text exact", async () => {
+    const token = ["gh", "p_"].join("") + "A1b2C3d4".repeat(4);
+    const splitKey = "api\u0000Key";
+    const splitFlag = "--tok\u0000en";
+    const harmless = "\u0000plain\ud800 text 🚀";
+    let privateLine = "";
+    const fixture = await seed(async (input) => {
+      const companyAgent = { companyId: input.agent.companyId, agentId: input.agent.id };
+      const identity = await agentIdentityService(db).ensureAgentIdentity(companyAgent.companyId, companyAgent.agentId);
+      privateLine = identity.privateKeyPem.split("\n")[1]!;
+      await input.onEvent?.({
+        eventType: "assistant",
+        payload: {
+          output: `${token.slice(0, 12)}\u0000${token.slice(12)}`,
+          [splitKey]: "opaque-key-value",
+          argv: [splitFlag, "opaque-flag-value"],
+          identity: `before\u0000 ${[...privateLine].join("\u0000")} after`,
+          harmless,
+        },
+      });
+      return { exitCode: 0, signal: null, timedOut: false, resultJson: {}, summary: "Done" };
+    });
+
+    const finished = await runFixture(fixture);
+    expect(finished.status, finished.error ?? undefined).toBe("succeeded");
+    const events = await db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, finished.id));
+    const payload = events.find((event) => event.eventType === "assistant")!.payload!;
+    expect(payload).toEqual({
+      output: "***REDACTED***",
+      [splitKey]: "***REDACTED***",
+      argv: [splitFlag, "***REDACTED***"],
+      identity: "before\u0000 ***REDACTED*** after",
+      harmless,
+    });
+    const clean = JSON.stringify(sanitizePostgresValue(payload));
+    for (const secret of [token, privateLine, "opaque-key-value", "opaque-flag-value"]) {
+      expect(secret).not.toBe("");
+      expect(clean).not.toContain(secret);
+    }
   });
 
   it("sanitizes a final agent message read from preserved event payloads before posting the issue comment", async () => {
