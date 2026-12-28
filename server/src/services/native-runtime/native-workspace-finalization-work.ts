@@ -78,7 +78,7 @@ export function nativeWorkspaceFinalizationWork(db: Db, options: {
     if (due.dueAt > Date.now()) return due;
     if (signal?.aborted) throw new Error("Native workspace finalization stopped");
     const outcome = await measureRunPhase("execution.workspace_finalize", () => (options.attempt ?? attemptNativeWorkspaceFinalization)({
-      db, runId: current.id, environmentRuntime: options.environmentRuntime, pluginWorkerManager: options.pluginWorkerManager,
+      db, runId: current.id, environmentRuntime: options.environmentRuntime, pluginWorkerManager: options.pluginWorkerManager, signal,
     }));
     if (outcome.kind === "retry") return { ...due, dueAt: outcome.retryAt.getTime() };
     if (outcome.kind === "waiting") {

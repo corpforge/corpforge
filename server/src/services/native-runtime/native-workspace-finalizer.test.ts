@@ -36,6 +36,7 @@ import {
   statusDecisions,
 } from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
+import { openLocksAndTransactions, unplugVolumes } from "../../__tests__/helpers/absent-volume.js";
 import { resumeNativeWorkspaceFinalization } from "./native-workspace-finalizer.js";
 import { reconcileNativeFinalizations } from "./native-finalization-reconciler.js";
 
@@ -195,6 +196,29 @@ describe("native workspace finalization recovery", () => {
       actorId: "operator", controllerAndCopybackStopped: true as const,
       stopEvidence: "Deployment platform confirms the exact old container and all its processes exited." };
   }
+
+  it("waits for an absent disk before it owns the finalization, and stops waiting on request", async () => {
+    const workspaceId = randomUUID();
+    const seed = await seedRun({ executionWorkspaceId: workspaceId, title: "Finalize on a disk that comes back" });
+    const cwd = path.join(workspaceRoot, seed.runId);
+    await fs.mkdir(cwd);
+    await db.insert(executionWorkspaces).values({ id: workspaceId, companyId, projectId,
+      mode: "local", strategyType: "local_directory", name: "Disk workspace", cwd });
+    await db.update(issues).set({ executionWorkspaceId: workspaceId }).where(eq(issues.id, seed.issueId));
+    const volumes = unplugVolumes();
+    try {
+      const stop = new AbortController();
+      const stopped = expect(resumeNativeWorkspaceFinalization({ db, runId: seed.runId, signal: stop.signal }))
+        .rejects.toThrow("server stops");
+      const finalizing = resumeNativeWorkspaceFinalization({ db, runId: seed.runId });
+      await volumes.waiting();
+      expect(await openLocksAndTransactions(db)).toEqual({ transactions: 0, locks: 0 });
+      stop.abort(new Error("server stops"));
+      await stopped;
+      volumes.mount();
+      expect(await finalizing).toMatchObject({ status: "succeeded" });
+    } finally { volumes.mount(); vi.restoreAllMocks(); }
+  });
 
   it("retains copyback-specific instructions after repeated recovery sweeps", async () => {
     const seed = await seedAbandonedCopyback();

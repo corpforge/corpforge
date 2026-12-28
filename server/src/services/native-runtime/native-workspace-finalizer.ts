@@ -8,6 +8,7 @@ import { restoreNativeWorkspaceBestEffort } from "./native-workspace-best-effort
 import { withNativeWorkspaceFinalizationOwnership, type NativeWorkspaceFinalizationOwnership } from "./native-workspace-finalization-ownership.js";
 import { settleSupersededNativeWorkspaceFinalizations } from "./native-workspace-finalization-supersession.js";
 import { logger } from "../../middleware/logger.js";
+import { waitForLocalVolumes } from "../local-volume.js";
 import fs from "node:fs/promises";
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
@@ -62,6 +63,7 @@ export async function attemptNativeWorkspaceFinalization(input: {
   runId: string;
   environmentRuntime?: EnvironmentRuntimeService;
   pluginWorkerManager?: WorkspaceWorkers;
+  signal?: AbortSignal;
 }) {
   const bound = await input.db.select({
     companyId: heartbeatRuns.companyId,
@@ -99,6 +101,29 @@ export async function attemptNativeWorkspaceFinalization(input: {
       logger.warn({ runId: input.runId, error }, "Superseded workspace finalization could not be settled");
     }
   };
+  const nativeWorkspaceSync = readNativeWorkspaceSyncReference(
+    record(bound.runnerProfileJson).nativeWorkspaceSync,
+  );
+  const readWorkspaceBinding = async () => {
+    const previous = await input.db.select().from(workspaceOperations).where(and(
+      eq(workspaceOperations.companyId, bound.companyId),
+      eq(workspaceOperations.heartbeatRunId, input.runId),
+      eq(workspaceOperations.issueId, bound.issueId),
+      eq(workspaceOperations.phase, "workspace_finalize"),
+    )).orderBy(desc(workspaceOperations.createdAt)).limit(1).then((rows) => rows[0] ?? null);
+    const binding = record(record(record(bound.runnerProfileJson).nativeExecutionInput).binding);
+    const workspaceId = previous?.executionWorkspaceId
+      ?? bound.issueWorkspaceId
+      ?? readString(binding.executionWorkspaceId);
+    const workspace = workspaceId
+      ? await input.db.select().from(executionWorkspaces).where(and(
+          eq(executionWorkspaces.id, workspaceId),
+          eq(executionWorkspaces.companyId, bound.companyId),
+        )).limit(1).then((rows) => rows[0] ?? null)
+      : null;
+    return { previous, workspace, cwd: workspace?.providerRef ?? workspace?.cwd ?? previous?.cwd ?? null };
+  };
+  const volume = await waitForLocalVolumes([(await readWorkspaceBinding()).cwd], input.signal);
   const owned = await withNativeWorkspaceFinalizationOwnership({
     db: input.db, companyId: bound.companyId, runId: input.runId,
   }, async (ownership) => {
@@ -133,30 +158,7 @@ export async function attemptNativeWorkspaceFinalization(input: {
     await settleSuperseded(ownership, successful);
     return { kind: "completed", operation: successful } as const;
   }
-  const previous = await input.db.select().from(workspaceOperations).where(and(
-    eq(workspaceOperations.companyId, bound.companyId),
-    eq(workspaceOperations.heartbeatRunId, input.runId),
-    eq(workspaceOperations.issueId, bound.issueId),
-    eq(workspaceOperations.phase, "workspace_finalize"),
-  )).orderBy(desc(workspaceOperations.createdAt)).limit(1).then((rows) => rows[0] ?? null);
-
-  const persistedInput = record(
-    record(bound.runnerProfileJson).nativeExecutionInput,
-  );
-  const nativeWorkspaceSync = readNativeWorkspaceSyncReference(
-    record(bound.runnerProfileJson).nativeWorkspaceSync,
-  );
-  const binding = record(persistedInput.binding);
-  const workspaceId = previous?.executionWorkspaceId
-    ?? bound.issueWorkspaceId
-    ?? readString(binding.executionWorkspaceId);
-  const workspace = workspaceId
-    ? await input.db.select().from(executionWorkspaces).where(and(
-        eq(executionWorkspaces.id, workspaceId),
-        eq(executionWorkspaces.companyId, bound.companyId),
-      )).limit(1).then((rows) => rows[0] ?? null)
-    : null;
-  const cwd = workspace?.providerRef ?? workspace?.cwd ?? previous?.cwd ?? null;
+  const { previous, workspace, cwd } = await readWorkspaceBinding();
 
   const recorder = workspaceOperationService(input.db).createRecorder({
     companyId: bound.companyId,
@@ -327,7 +329,8 @@ export async function attemptNativeWorkspaceFinalization(input: {
           stderr: "Native workspace finalization cannot resolve the persisted workspace path.\n",
         };
       }
-      const isDirectory = await fs.stat(cwd).then((stat) => stat.isDirectory()).catch(() => false);
+      const isDirectory = volume !== "unresponsive"
+        && await fs.stat(cwd).then((stat) => stat.isDirectory()).catch(() => false);
       await ownership.assertHeld();
       if (!isDirectory) {
         return {

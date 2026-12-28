@@ -415,7 +415,7 @@ describe("P6-25 pre-result native session recovery", () => {
       dispatch: (claim) => dispatched.push(claim) });
     expect(dispatched).toHaveLength(1);
     const [resumed] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, runId));
-    await expect(createRunLogWriterAuthority(db, resumed!, dispatched[0]!.leaseOwner)()).resolves.toBeUndefined();
+    await expect(createRunLogWriterAuthority(db, resumed!, new AbortController().signal, dispatched[0]!.leaseOwner)()).resolves.toBeUndefined();
     const [owner] = await db.select().from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, runId));
     expect(owner).toMatchObject({ controllerPid: process.pid, leaseOwner: dispatched[0]!.leaseOwner });
     expect(owner!.controllerBootId).not.toBe("previous-process-boot");
