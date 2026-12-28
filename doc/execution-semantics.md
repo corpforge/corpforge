@@ -3315,7 +3315,8 @@ also when the retry scheduler promoted it first. It does not count a run that a
 control cancelled or left scheduled. A Retry of a blocked native task that CorpForge
 accepted but that has no run yet is reported separately and is not counted as
 resumed. A monitor resumes only when it is still the quota monitor of the confirmed
-failure. A Retry that was only busy is not a refusal: CorpForge tries it again. The
+failure. When the monitor refuses the check, CorpForge counts or advances only a run
+that another claim of the same failure created after the check started. A Retry that was only busy is not a refusal: CorpForge tries it again. The
 task page and a conversation show one notice with one button during the wait, also
 when the task has an ordinary monitor. A person who cannot change the task, or
 whose access is not known yet, sees the notice without the button. The page and the conversation keep the result after the wait ends. When the person must retry a blocked

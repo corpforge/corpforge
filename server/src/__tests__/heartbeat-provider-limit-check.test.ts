@@ -643,6 +643,7 @@ describePostgres("provider usage limit check", () => {
     ["is running", { status: "running" }, 0, 1],
     ["has finished", { status: "succeeded" }, 0, 1],
     ["finished before the check", { status: "failed" }, HOUR, 0],
+    ["was running before the check", { status: "running" }, HOUR, 0],
   ])("counts a claimed quota monitor only for the run that the claim started: its run %s", async (_name, run, age, resumed) => {
     const company = await seedCompany();
     const f = await seedAgent(company);
@@ -678,6 +679,10 @@ describePostgres("provider usage limit check", () => {
     await db.update(issues).set({ status: "in_progress", monitorNextCheckAt: resetAt, executionPolicy: { mode: "normal", commentRequired: true, stages: [],
       monitor: { nextCheckAt: resetAt.toISOString(), notes: null, scheduledBy: "assignee", kind: "external_service",
         serviceName: PROVIDER_QUOTA_MONITOR_SERVICE_NAME, externalRef: sourceRunId, recoveryPolicy: "wake_owner" } } }).where(eq(issues.id, f.issueId));
+    const [earlierRetry] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, status: "scheduled_retry",
+      createdAt: new Date(Date.now() - HOUR), invocationSource: "automation", triggerDetail: "system", retryOfRunId: sourceRunId,
+      scheduledRetryAt: resetAt, scheduledRetryAttempt: 1, scheduledRetryReason: "transient_failure",
+      scopeKind: "issue", issueId: f.issueId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId } }).returning();
     const wakes = async () => (await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.agentId, f.agentId))).length;
     const before = await wakes();
     await duringDatabaseWork("agent_runtime_state", "update", `update issues set execution_policy = jsonb_set(jsonb_set(execution_policy,
@@ -687,6 +692,7 @@ describePostgres("provider usage limit check", () => {
     const [issue] = await db.select().from(issues).where(eq(issues.id, f.issueId));
     expect(issue).toMatchObject({ monitorNextCheckAt: resetAt, monitorWakeRequestedAt: null, executionPolicy: { monitor: { serviceName: "github" } } });
     expect(await wakes()).toBe(before);
+    await expectUntouched(earlierRetry!);
   }, 60_000);
 
   it("keeps a confirmation that is saved while the session resets", async () => {

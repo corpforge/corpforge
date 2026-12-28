@@ -322,7 +322,8 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         });
       if (triggered && triggered.outcome !== "triggered") return "stopped";
       const [successor] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(successors,
-        earlier.length ? notInArray(heartbeatRuns.id, earlier.map(run => run.id)) : undefined)).orderBy(desc(heartbeatRuns.createdAt)).limit(1);
+        refused ? gte(heartbeatRuns.createdAt, since)
+          : earlier.length ? notInArray(heartbeatRuns.id, earlier.map(run => run.id)) : undefined)).orderBy(desc(heartbeatRuns.createdAt)).limit(1);
       if (refused && !successor) throw refused;
       return settled(Boolean(successor && await startScheduledRetry(companyId, successor.id, actor)));
     }
