@@ -7,6 +7,7 @@ import {
   providerRateLimitSnapshotFromNotice,
   readProviderRateLimits,
 } from "@corpforge/shared";
+import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { publishLiveEvent } from "./live-events.js";
 
 /**
@@ -80,6 +81,7 @@ export async function recordProviderUsageConfirmed(db: Db, input: {
 }): Promise<void> {
   const agentIds = [...new Set(input.agentIds)].sort();
   await db.transaction(async (tx) => {
+    await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, "*");
     for (const agentId of agentIds) {
       const [agent] = await tx.select({ adapterType: agents.adapterType }).from(agents)
         .where(and(eq(agents.id, agentId), eq(agents.companyId, input.companyId)));

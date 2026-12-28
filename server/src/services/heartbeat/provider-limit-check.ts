@@ -17,7 +17,6 @@ import type { RunDispatch } from "../../modules/run-dispatch/index.js";
 import { PROVIDER_USAGE_CONFIRMED_STATE_KEY, readProviderUsageConfirmations, recordProviderUsageConfirmed } from "../agent-provider-rate-limits.js";
 import { readAiConnectionConfigurationFailure } from "../ai-connection-configuration-failure.js";
 import { agentHarnessTestService, assertHarnessTestPassed } from "../agent-harness-verification.js";
-import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import {
   agentProviderLimitCooldown,
   NATIVE_PROVIDER_LIMIT_WINDOW_MS,
@@ -65,6 +64,21 @@ export interface ProviderLimitCheckDependencies {
 }
 
 const activeChecks = new Map<string, Promise<ProviderLimitCheckResult>>();
+const activeResumes = new Map<string, Promise<unknown>>();
+
+async function resumeInTurn<T>(companyId: string, work: () => Promise<T>): Promise<T> {
+  const previous = activeResumes.get(companyId);
+  const turn = (async () => {
+    await previous?.catch(() => undefined);
+    return work();
+  })();
+  activeResumes.set(companyId, turn);
+  try {
+    return await turn;
+  } finally {
+    if (activeResumes.get(companyId) === turn) activeResumes.delete(companyId);
+  }
+}
 
 const PROBE_FAILURES: Record<string, string> = {
   harness_auth_failed: "the provider did not accept the agent's credentials",
@@ -225,9 +239,10 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
             usedSecrets: prepared.secretManifest });
         const used = providerLimitIdentityKey(providerLimitIdentity(account?.key, await resolveProviderModel(db, { agent, environmentId, environment, scopedEnv })));
         if (!used || used !== target.key) throw Object.assign(new Error("The provider account or model changed"), { code: "provider_account_changed" });
-        if (!(await findWaits(agent.companyId)).some(wait => sameWait(wait, target))) {
-          throw Object.assign(new Error("The task does not wait any more"), { code: "provider_wait_ended" });
-        }
+        const active = (await findWaits(agent.companyId)).filter(wait => sameWait(wait, target));
+        if (!active.length) throw Object.assign(new Error("The task does not wait any more"), { code: "provider_wait_ended" });
+        const [current] = await resolveWaits(agent.companyId, active);
+        if (current?.key !== target.key) throw Object.assign(new Error("The provider account or model changed"), { code: "provider_account_changed" });
       };
       return await harness.run(agent, prepared, async result => classifyUsageProbe(result), { beforeTest, afterTest: async (result, input) => {
         const remote = input.executionTarget?.kind === "remote" ? input.executionTarget : null;
@@ -378,25 +393,26 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       }
       outcomes.add(probe.outcome);
       if (probe.outcome === "available") {
-        const saved = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
-          logger.warn({ err: error, companyId }, "provider usage confirmation was not saved");
-          return null;
+        const settled = await resumeInTurn(companyId, async () => {
+          const saved = await confirmUsage(companyId, first.key, startedAt).catch((error: unknown) => {
+            logger.warn({ err: error, companyId }, "provider usage confirmation was not saved");
+            return null;
+          });
+          return saved && { saved, result: await resumeWaits(companyId, saved.confirmed, input.actor, startedAt, input.prepareChatRetry) };
         });
-        if (!saved) {
+        if (!settled) {
           limited += waiting;
           notes.push(`${keeps(waiting)} CorpForge could not save the result of the check for ${describeProviderModel(model)}.`);
           continue;
         }
+        const { saved, result } = settled;
         handled.push(...saved.confirmed, ...saved.later);
         limited += saved.later.length;
         if (saved.later.length) notes.push(`${keeps(saved.later.length)} the provider reported a usage limit after the check started.`);
-        const result = await resumeWaits(companyId, saved.confirmed, input.actor, startedAt, input.prepareChatRetry);
         resumed += result.started;
         pending += result.pending;
         controlled += result.stopped;
         failed += result.failed;
-        if (result.failed) await db.transaction(tx => notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, "*"))
-          .catch((error: unknown) => logger.warn({ err: error, companyId }, "confirmed provider limit waits were not queued again"));
         continue;
       }
       limited += waiting;
@@ -470,7 +486,10 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
   const listConfirmedCompanies = async () => (await db.selectDistinct({ companyId: agentRuntimeState.companyId })
     .from(agentRuntimeState).where(hasConfirmation)).map(row => row.companyId);
 
-  async function resumeConfirmed(companyId: string, prepareChatRetry?: PrepareChatRetry) {
+  const resumeConfirmed = (companyId: string, prepareChatRetry?: PrepareChatRetry) =>
+    resumeInTurn(companyId, () => resumeConfirmedWaits(companyId, prepareChatRetry));
+
+  async function resumeConfirmedWaits(companyId: string, prepareChatRetry?: PrepareChatRetry) {
     const startedAt = new Date();
     const states = await db.select({ agentId: agentRuntimeState.agentId, stateJson: agentRuntimeState.stateJson })
       .from(agentRuntimeState).where(and(eq(agentRuntimeState.companyId, companyId), hasConfirmation));

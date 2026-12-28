@@ -16,6 +16,7 @@ import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordin
 import { environmentService } from "../services/environments.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
+import { providerLimitIdentityKey, readProviderLimitIdentity } from "../services/provider-limit-identity.js";
 import { secretService } from "../services/secrets.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
@@ -540,6 +541,20 @@ describePostgres("provider usage limit check", () => {
     expect(probe.calls).toBe(1);
   }, 60_000);
 
+  it("resumes the waits of a confirmation that was saved without a completed resume", async () => {
+    const f = await waitingAgent(await seedCompany());
+    const [source] = await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId), eq(heartbeatRuns.errorCode, "provider_quota")));
+    const identityKey = providerLimitIdentityKey(readProviderLimitIdentity(source!.contextSnapshot?.providerLimitIdentity))!;
+    expect(identityKey).toEqual(expect.any(String));
+    await whileListening(heartbeatService(db), async errors => {
+      await expectUntouched(f.waiting);
+      await recordProviderUsageConfirmed(db, { companyId: f.companyId, agentIds: [f.agentId], identityKey, confirmedAt: new Date() });
+      await expect.poll(async () => (await read(f.waiting.id)).status, { timeout: 10_000 }).not.toBe("scheduled_retry");
+      expect(errors).toEqual([]);
+    });
+    expect(probe.calls).toBe(0);
+  }, 60_000);
+
   it("tries a failed resume again when the check of a later model stops", async () => {
     const company = await seedCompany();
     const [first, second] = [await waitingAgent(company, { model: "model-one" }), await waitingAgent(company, { model: "model-two" })];
@@ -736,6 +751,20 @@ describePostgres("provider usage limit check", () => {
       } finally {
         await db.update(environments).set({ envVars: {} }).where(eq(environments.id, local.id));
       }
+    }, 90_000);
+
+    it("sends no request when the agent gets another model while the test is prepared", async () => {
+      const company = await seedCompany();
+      const secret = await createSecret(company, "version-one");
+      const f = await limitedAgent(company, { model: "model-one", ...secretRef(secret.id) });
+      await duringDatabaseWork("secret_access_events", "insert", `update agents set adapter_config =
+        jsonb_set(adapter_config, '{model}', '"model-two"') where id = '${f.agentId}';`, async () => {
+        const result = await check(f);
+        expect(result).toMatchObject({ outcome: "check_failed", resumed: 0, keptWaiting: 1 });
+        expect(result.message).toContain("the agent's account or model changed during the check");
+      });
+      expect(probe.calls).toBe(0);
+      await expectUntouched(f.waiting);
     }, 90_000);
 
     it("sends no request when the task closes while the test is prepared", async () => {

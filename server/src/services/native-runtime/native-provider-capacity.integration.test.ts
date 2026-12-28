@@ -49,6 +49,7 @@ import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requ
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { registerServerAdapter, unregisterServerAdapter } from "../../adapters/index.js";
 import { heartbeatService } from "../heartbeat.js";
+import { createProviderLimitCheck } from "../heartbeat/provider-limit-check.js";
 import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
 
 describe("native provider capacity failure persistence", () => {
@@ -512,6 +513,39 @@ describe("native provider capacity failure persistence", () => {
       taskRetry.busy = false;
       unregisterServerAdapter("corpforge_runner");
     }
+  }, 60_000);
+
+  it("counts the Retry that the check requested when recovery runs at the same time", async () => {
+    const userId = `user-${randomUUID()}`;
+    const { issueId } = await failTurn({ payload: weeklyLimit(new Date(Date.now() + 2 * 24 * 60 * 60_000)), responsibleUserId: userId });
+    registerServerAdapter({ type: "corpforge_runner", supportsLocalAgentJwt: false,
+      execute: async () => ({ exitCode: 0, signal: null, timedOut: false }),
+      testEnvironment: async () => ({ adapterType: "corpforge_runner", status: "pass", testedAt: new Date().toISOString(),
+        checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
+    let recovery: Promise<unknown> | undefined;
+    const limitCheck = createProviderLimitCheck(db, {
+      readRoutineEnv: async () => ({ routineId: null, env: null }),
+      runDispatch: { evaluateScheduledRetryGate: vi.fn() },
+      advanceScheduledRetry: vi.fn(),
+      triggerIssueMonitor: vi.fn(),
+      resumeTaskRetry: async () => undefined,
+      worktreeExecutionCutoff: async () => null,
+      canStartWork: async () => {
+        if (!recovery) {
+          recovery = limitCheck.resumeConfirmed(companyId);
+          await Promise.race([recovery, new Promise(resolve => setTimeout(resolve, 2000))]);
+        }
+        return true;
+      },
+    });
+    try {
+      const result = await limitCheck.checkProviderLimit({ companyId, issueId, actor: { actorType: "user", actorId: userId } });
+      await recovery;
+      expect(recovery).toBeDefined();
+      expect(result).toMatchObject({ outcome: "usage_available",
+        message: expect.stringContaining("CorpForge accepted the Retry of 1 task, but its work has not started yet.") });
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" });
+    } finally { unregisterServerAdapter("corpforge_runner"); }
   }, 60_000);
 
   it("resumes a hold whose automatic Retry was given up once usage is confirmed", async () => {

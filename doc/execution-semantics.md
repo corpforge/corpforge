@@ -3260,8 +3260,9 @@ check cannot repeat Retries by itself.
 
 The check sends one request for each model, with the settings of one waiting task.
 CorpForge reads again which tasks still wait when it selects that task, and again
-after it prepares the test. A task that was done or cancelled before that last read
-does not cause a request.
+after it prepares the test. This last read includes the account and the model of
+that task. A task that was done or cancelled before that last read does not cause a
+request.
 When the account or the model of that task changed before the request, CorpForge
 sends no request for it. It uses another waiting task that still has the original
 account and model. The task that changed keeps waiting.
@@ -3322,11 +3323,15 @@ native task, or the preparation of a Retry failed, the notice with its Retry als
 same account share one check in a server process. Only a person who can change
 the task, or wake the agent, can start a check. Agents cannot start one.
 
-The confirmation is saved before the first wait resumes. If CorpForge stops
-before the last wait resumes, or the database fails, recovery finds the waits whose
+The confirmation is saved before the first wait resumes. If the database does not
+save it, nothing resumes and recovery has nothing to complete: the work keeps
+waiting, and the person must check again. The transaction that saves the
+confirmation also requests recovery. If CorpForge stops before the last wait
+resumes, or the database fails after the save, recovery finds the waits whose
 limit is older than the confirmation of their account and model. It resumes them
 through the same paths and controls, without another request to the provider.
-Recovery runs at startup and when a task drain ends. After an error it tries again
+Recovery runs at startup, after a confirmation is saved, and when a task drain ends.
+Recovery and a check of the same company take turns. After an error it tries again
 with an increasing delay. It has no other timer. In a worktree instance it does not
 resume a wait whose limit is older than the time at which runs were allowed. A wait that
 already started is not in the list, so it does not start again.
