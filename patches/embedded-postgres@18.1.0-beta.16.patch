@@ -1,17 +1,18 @@
 diff --git a/dist/index.js b/dist/index.js
-index ccfe17a82f4879bf20cc345c579a987d9eba5309..c9a0ba6c52d9b904c9fbb6c1ae78f48b0bcc8631 100644
+index ccfe17a82f4879bf20cc345c579a987d9eba5309..f7a2de9dd1893d1611a8bc39db364ce258f0ac82 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -23,7 +23,7 @@ const { Client } = pg;
+@@ -23,7 +23,8 @@ const { Client } = pg;
   * for a particular string, we need to force that string into the right locale.
   * @see https://github.com/leinelissen/embedded-postgres/issues/15
   */
 -const LC_MESSAGES_LOCALE = 'en_US.UTF-8';
 +const LC_MESSAGES_LOCALE = 'C';
++const EXIT_OUTPUT_GRACE_MS = 1000;
  // The default configuration options for the class
  const defaults = {
      databaseDir: path.join(process.cwd(), 'data', 'db'),
-@@ -133,7 +133,7 @@ class EmbeddedPostgres {
+@@ -133,7 +134,7 @@ class EmbeddedPostgres {
                      `--pwfile=${passwordFile}`,
                      `--lc-messages=${LC_MESSAGES_LOCALE}`,
                      ...this.options.initdbFlags,
@@ -20,16 +21,43 @@ index ccfe17a82f4879bf20cc345c579a987d9eba5309..c9a0ba6c52d9b904c9fbb6c1ae78f48b
                  // Connect to stderr, as that is where the messages get sent
                  (_a = process.stdout) === null || _a === void 0 ? void 0 : _a.on('data', (chunk) => {
                      // Parse the data as a string and log it
-@@ -177,7 +177,7 @@ class EmbeddedPostgres {
+@@ -177,14 +178,16 @@ class EmbeddedPostgres {
                      '-p',
                      this.options.port.toString(),
                      ...this.options.postgresFlags,
 -                ], Object.assign(Object.assign({}, permissionIds), { env: { LC_MESSAGES: LC_MESSAGES_LOCALE } }));
 +                ], Object.assign(Object.assign({}, permissionIds), { env: Object.assign(Object.assign({}, globalThis.process.env), { LC_MESSAGES: LC_MESSAGES_LOCALE }) }));
++                const child = this.process;
++                let exited = false;
                  // Connect to stderr, as that is where the messages get sent
                  (_a = this.process.stderr) === null || _a === void 0 ? void 0 : _a.on('data', (chunk) => {
                      // Parse the data as a string and log it
-@@ -207,23 +207,39 @@ class EmbeddedPostgres {
+                     const message = chunk.toString('utf-8');
+                     this.options.onLog(message);
+                     // GUARD: Check for the right message to determine server start
+-                    if (message.includes('database system is ready to accept connections')) {
++                    if (!exited && message.includes('database system is ready to accept connections')) {
+                         resolve();
+                     }
+                 });
+@@ -192,6 +195,16 @@ class EmbeddedPostgres {
+                 this.process.on('close', () => {
+                     reject();
+                 });
++                child.once('exit', () => {
++                    exited = true;
++                    const lastOutput = setTimeout(() => setImmediate(() => {
++                        reject();
++                        for (const stream of child.stdio) {
++                            stream === null || stream === void 0 ? void 0 : stream.destroy();
++                        }
++                    }), EXIT_OUTPUT_GRACE_MS);
++                    child.once('close', () => clearTimeout(lastOutput));
++                });
+             });
+         });
+     }
+@@ -207,23 +220,39 @@ class EmbeddedPostgres {
              if (!this.process) {
                  return;
              }
