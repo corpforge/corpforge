@@ -190,6 +190,20 @@ describePostgres("provider usage limit check", () => {
     expect(probe.calls).toBe(1);
   }, 60_000);
 
+  it("still finds a wait that another wake joined and hands that wake to the agent", async () => {
+    const f = await waitingAgent(await seedCompany());
+    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_monitor_due",
+      payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: "issue_monitor_due" } });
+    await heartbeat.drainActiveRunExecutions();
+    await expectUntouched(f.waiting);
+    expect(await heartbeat.agentProviderLimitWait(f.companyId, f.agentId))
+      .toEqual({ waiting: 1, resetAt: f.waiting.scheduledRetryAt!.toISOString() });
+    expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
+    await settle();
+    expect(await read(f.waiting.id)).toMatchObject({ status: "succeeded" });
+    expect(contexts.findLast(context => context.issueId === f.issueId)).toMatchObject({ wakeReason: "issue_monitor_due" });
+  }, 60_000);
+
   it("resumes every agent of the account and leaves other accounts and companies waiting", async () => {
     const company = await seedCompany();
     const first = await waitingAgent(company);

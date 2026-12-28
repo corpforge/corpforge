@@ -651,6 +651,19 @@ describe("buildCorpforgeTaskMarkdown", () => {
 });
 
 describe("mergeCoalescedContextSnapshot", () => {
+  it("keeps the reason of a held wait through every later wake", () => {
+    const held = { issueId: "issue-1", retryReason: "ai_connection_pool_wait", wakeReason: "provider_limit_retry" };
+    const first = mergeCoalescedContextSnapshot(held, { issueId: "issue-1", wakeReason: "issue_monitor_due" });
+    const second = mergeCoalescedContextSnapshot(first, { issueId: "issue-1", wakeReason: "issue_commented", scheduledRetryWakeReason: "activity_hours_retry" });
+    expect(first).toMatchObject({ wakeReason: "issue_monitor_due", scheduledRetryWakeReason: "provider_limit_retry" });
+    expect(second).toMatchObject({ wakeReason: "issue_commented", scheduledRetryWakeReason: "provider_limit_retry" });
+  });
+
+  it("records no held wait for other runs", () => {
+    expect(mergeCoalescedContextSnapshot({ issueId: "issue-1", wakeReason: "issue_assigned" },
+      { issueId: "issue-1", wakeReason: "issue_commented", scheduledRetryWakeReason: "activity_hours_retry" })).not.toHaveProperty("scheduledRetryWakeReason");
+  });
+
   it("clears stale accepted-plan interaction state when merging a later ordinary comment wake", () => {
     const merged = mergeCoalescedContextSnapshot(
       {

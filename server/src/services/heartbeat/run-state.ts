@@ -142,7 +142,7 @@ const heartbeatRunListContextRecord = sql`lateral jsonb_to_record(
   case when jsonb_typeof(${heartbeatRuns.contextSnapshot}) = 'object'
     then ${heartbeatRuns.contextSnapshot} else '{}'::jsonb end
 ) as run_context("issueId" text, "taskId" text, "taskKey" text,
-  "commentId" text, "wakeCommentId" text, "wakeReason" text,
+  "commentId" text, "wakeCommentId" text, "wakeReason" text, "scheduledRetryWakeReason" text,
   "wakeSource" text, "wakeTriggerDetail" text)`;
 
 const heartbeatRunListContextColumns = {
@@ -155,6 +155,7 @@ const heartbeatRunListContextColumns = {
   contextCommentId: sql<string | null>`run_context."commentId"`.as("contextCommentId"),
   contextWakeCommentId: sql<string | null>`run_context."wakeCommentId"`.as("contextWakeCommentId"),
   contextWakeReason: sql<string | null>`run_context."wakeReason"`.as("contextWakeReason"),
+  contextScheduledRetryWakeReason: sql<string | null>`run_context."scheduledRetryWakeReason"`.as("contextScheduledRetryWakeReason"),
   contextWakeSource: sql<string | null>`run_context."wakeSource"`.as("contextWakeSource"),
   contextWakeTriggerDetail: sql<string | null>`run_context."wakeTriggerDetail"`.as("contextWakeTriggerDetail"),
 } as const;
@@ -443,6 +444,7 @@ export function summarizeHeartbeatRunContextSnapshot(
     "commentId",
     "wakeCommentId",
     "wakeReason",
+    "scheduledRetryWakeReason",
     "wakeSource",
     "wakeTriggerDetail",
   ] as const;
@@ -1858,6 +1860,7 @@ export function createHeartbeatRunState(db: Db) {
           contextCommentId,
           contextWakeCommentId,
           contextWakeReason,
+          contextScheduledRetryWakeReason,
           contextWakeSource,
           contextWakeTriggerDetail,
           resultSummary,
@@ -1889,6 +1892,7 @@ export function createHeartbeatRunState(db: Db) {
             commentId: contextCommentId,
             wakeCommentId: contextWakeCommentId,
             wakeReason: contextWakeReason,
+            scheduledRetryWakeReason: contextScheduledRetryWakeReason,
             wakeSource: contextWakeSource,
             wakeTriggerDetail: contextWakeTriggerDetail,
           }),

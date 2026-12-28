@@ -31,6 +31,10 @@ describe("runRetryState", () => {
     ["ai_connection_pool_wait", { wakeReason: "provider_limit_retry" }, "Usage limit"],
     ["transient_failure", { errorFamily: "provider_quota" }, "Usage limit"],
     ["ai_connection_pool_wait", { wakeReason: "activity_hours_retry" }, "Activity hours"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryWakeReason: "provider_limit_retry" }, "Usage limit"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryWakeReason: "activity_hours_retry" }, "Activity hours"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryWakeReason: "ai_connection_pool_retry" }, "Pool exhausted"],
+    ["transient_failure", { wakeReason: "issue_monitor_due", scheduledRetryWakeReason: "provider_limit_retry" }, "Retry scheduled"],
     ["ai_connection_pool_wait", {}, "Pool exhausted"],
   ])("labels a %s wait from its cause %o", (scheduledRetryReason, contextSnapshot, badgeLabel) => {
     expect(describeRunRetryState({ status: "scheduled_retry", scheduledRetryReason, contextSnapshot })?.badgeLabel).toBe(badgeLabel);

@@ -99,6 +99,7 @@ import {
   buildPlanReviewContext,
 } from "../plan-review-context.js";
 import {
+  AI_CONNECTION_POOL_WAIT_RETRY_REASON,
   WAKE_COMMENT_IDS_KEY,
   extractWakeCommentIds,
   deriveCommentId,
@@ -1859,6 +1860,10 @@ export function mergeCoalescedContextSnapshot(
     ...existing,
     ...incoming,
   };
+  delete merged.scheduledRetryWakeReason;
+  const heldWakeReason = readNonEmptyString(existing.scheduledRetryWakeReason) ??
+    (existing.retryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON ? readNonEmptyString(existing.wakeReason) : null);
+  if (heldWakeReason) merged.scheduledRetryWakeReason = heldWakeReason;
   // Only executeRun can mint this proof. Coalescence may retain an unchanged
   // admitted proof, but must never accept a new marker from an incoming wake.
   delete merged[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];

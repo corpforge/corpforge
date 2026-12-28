@@ -789,6 +789,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         failureRetriesBeforeProviderQuotaWait: providerQuotaWait ? consumedAttempts : undefined,
         retryOfRunId: run.id,
         wakeReason,
+        scheduledRetryWakeReason: undefined,
         retryReason,
         ...(interactionRunnerWait ? { mutation: "interaction" } : {}),
         ...(retryReason === WORKSPACE_BUSY_RETRY_REASON
@@ -1902,7 +1903,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
   function readScheduledRetryWaitKind(run: typeof heartbeatRuns.$inferSelect) {
     const context = parseObject(run.contextSnapshot);
     return scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-      wakeReason: context.wakeReason, errorFamily: context.errorFamily });
+      scheduledRetryWakeReason: context.scheduledRetryWakeReason, wakeReason: context.wakeReason, errorFamily: context.errorFamily });
   }
 
   function summarizeIssueScheduledRetryRun(row: {

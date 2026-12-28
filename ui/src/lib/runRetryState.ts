@@ -59,7 +59,7 @@ export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary 
       : null;
   const attemptLabel = attempt ? `Attempt ${attempt}` : null;
   const waitKind = scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-    wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
+    scheduledRetryWakeReason: run.contextSnapshot?.scheduledRetryWakeReason, wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
   const reasonLabel = waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
   const retryOfRunId = readNonEmptyString(run.retryOfRunId);
   const exhaustedReason = readNonEmptyString(run.retryExhaustedReason);

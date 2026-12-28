@@ -12,11 +12,14 @@ export type ScheduledRetryWaitKind = "provider_limit" | "activity_hours";
 
 export function scheduledRetryWaitKind(run: {
   scheduledRetryReason: string | null | undefined;
+  scheduledRetryWakeReason: unknown;
   wakeReason: unknown;
   errorFamily: unknown;
 }): ScheduledRetryWaitKind | null {
-  if (run.wakeReason === "activity_hours_retry") return "activity_hours";
-  if (run.scheduledRetryReason === "ai_connection_pool_wait") return run.wakeReason === "provider_limit_retry" ? "provider_limit" : null;
+  const poolWait = run.scheduledRetryReason === "ai_connection_pool_wait";
+  const wakeReason = poolWait ? run.scheduledRetryWakeReason ?? run.wakeReason : run.wakeReason;
+  if (wakeReason === "activity_hours_retry") return "activity_hours";
+  if (poolWait) return wakeReason === "provider_limit_retry" ? "provider_limit" : null;
   if (run.scheduledRetryReason === "provider_quota_recovery") return "provider_limit";
   return run.scheduledRetryReason === "transient_failure" && run.errorFamily === "provider_quota" ? "provider_limit" : null;
 }
