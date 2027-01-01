@@ -450,6 +450,7 @@ export {
   retryWorkspaceExportSchema,
   recoverWorkspaceSchema,
   taskRetrySchema,
+  startActivityHoursWaitSchema,
   reconstructWorkspaceSchema,
   resumeWorkspaceFinalizationSchema,
   confirmNativeControllerStoppedSchema,

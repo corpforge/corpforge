@@ -35,6 +35,8 @@ import {
 } from "@corpforge/db";
 import { isUuidLike } from "@corpforge/shared";
 import { withOperationAccountingTransaction } from "../../../services/accounting-transaction.js";
+import { isBoardOwnedBudgetBlock } from "../../../services/budget-block-ownership.js";
+import { notifyScheduledRetryDispatch } from "../../../services/run-dispatch-notifications.js";
 import { lockBudgetAdmissionControls } from "../../../services/budget-admission-controls.js";
 import type { ActivityPublication } from "../../../services/activity-log.js";
 import { parseObject } from "../../../adapters/utils.js";
@@ -90,13 +92,18 @@ import type {
   EvaluateScheduledRetryGateInput,
   ListDueRetriesInput,
   PromoteOrCancelDueRetryInput,
+  ReturnQueuedRetryToWaitInput,
   RunDispatchWriter,
   ScheduledRetryReader,
+  StartWaitingRetryInput,
 } from "../application/ports.js";
 import type {
   CancelStaleQueuedRunOutcome,
   PostCommitEffect,
   PromoteScheduledRetryOutcome,
+  RetryStartObstacle,
+  ReturnQueuedRetryToWaitOutcome,
+  StartWaitingRetryOutcome,
 } from "../application/types.js";
 import { RunDispatchApplicationError } from "../application/types.js";
 import { buildReviewParticipantFacts, classifyRetryReasonKind } from "./retry-facts.js";
@@ -137,6 +144,16 @@ type CancelSuppressedRetryInput = {
   details: Record<string, unknown>;
 };
 type CancelSuppressedRetryResult = { applied: true; run: HeartbeatRun } | { applied: false };
+
+const RESUMABLE_START_OBSTACLES = new Set([
+  "agent_not_invokable",
+  "heartbeat_wake_on_demand_disabled",
+  "budget_blocked",
+  ISSUE_PAUSED_ERROR_CODE,
+  "issue_dependencies_blocked",
+  "issue_waiting_for_response",
+  "execution_reconciliation_required",
+]);
 
 const NO_REVIEW_PARTICIPANT: ReviewParticipantFacts = {
   isInReview: false,
@@ -1003,6 +1020,94 @@ export function createPostgresRunDispatchAdapter(
     return transactionResult.outcome;
   }
 
+  async function findStartObstacleInTx(
+    tx: Db,
+    run: HeartbeatRun,
+    now: Date,
+    publications: ActivityPublication[],
+  ): Promise<RetryStartObstacle | null> {
+    const loaded = await loadGateFacts({
+      runId: run.id,
+      companyId: run.companyId,
+      agentId: run.agentId,
+      conversationContinuation: run.runtimeMode === "legacy" && hasConversationContinuationPolicy(run.resultJson),
+      responsibleUserId: run.responsibleUserId,
+      contextSnapshot: parseObject(run.contextSnapshot),
+      scheduledRetryReason: run.scheduledRetryReason,
+      retryReasonOverride: run.scheduledRetryReason,
+      wakeupRequestId: run.wakeupRequestId,
+    }, now, tx, publications);
+    if (!loaded.agentFound) {
+      return { reason: "The agent no longer exists", errorCode: "agent_not_invokable", details: { agentId: run.agentId } };
+    }
+    const gate = decideScheduledRetryGate(loaded.facts, now);
+    if (!gate.allowed) return { reason: gate.reason, errorCode: gate.errorCode, details: gate.details };
+    const { decision, executionBlocker } = await decideCurrentRunStaleness(tx, run, now, publications);
+    if (!decision.stale || (executionBlocker?.cause === "execution_owner_active" && canWaitForCleanup(run))) return null;
+    return { reason: decision.reason, errorCode: decision.errorCode, details: decision.details };
+  }
+
+  async function startWaitingRetry(input: StartWaitingRetryInput): Promise<StartWaitingRetryOutcome> {
+    return withIssueThenRunLocks<StartWaitingRetryOutcome>(input, () => ({ outcome: "not_waiting" }), async (tx, run, publications) => {
+      if (run.status !== "scheduled_retry" || run.resultJson?.startupCancellation || !run.wakeupRequestId
+        || run.scheduledRetryAt?.getTime() !== input.expectedScheduledRetryAt.getTime()) return { outcome: "not_waiting" };
+      const obstacle = await findStartObstacleInTx(tx, run, input.now, publications);
+      if (obstacle) return { outcome: "blocked", ...obstacle };
+
+      const [advanced] = await tx.update(heartbeatRuns).set({
+        scheduledRetryAt: input.now,
+        contextSnapshot: { ...parseObject(run.contextSnapshot), scheduledRetryAt: input.now.toISOString() },
+        updatedAt: input.now,
+      }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId))).returning();
+      await tx.update(agentWakeupRequests).set({
+        payload: sql`coalesce(${agentWakeupRequests.payload}, '{}'::jsonb) || ${JSON.stringify({
+          ...input.requestPayload, scheduledRetryAt: input.now.toISOString() })}::jsonb`,
+        updatedAt: input.now,
+      }).where(and(eq(agentWakeupRequests.id, run.wakeupRequestId), eq(agentWakeupRequests.companyId, run.companyId)));
+      await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
+
+      const issueId = readNonEmptyString(parseObject(run.contextSnapshot).issueId);
+      if (issueId && await deferRetryForCleanupInTx(tx, advanced!, issueId, input.now)) return { outcome: "waiting_for_cleanup" };
+      const promoted = await promoteDueRetryInTx(tx, input, issueId);
+      if (!promoted.applied) throw new Error(`run-dispatch: retry ${run.id} changed while its start held the run lock`);
+      return { outcome: "promoted", postCommitEffects: promoted.postCommitEffects };
+    });
+  }
+
+  async function returnQueuedRetryToWait(input: ReturnQueuedRetryToWaitInput): Promise<ReturnQueuedRetryToWaitOutcome> {
+    return withIssueThenRunLocks<ReturnQueuedRetryToWaitOutcome>(input, () => ({ outcome: "unchanged" }), async (tx, run, publications) => {
+      if (run.status !== "queued" || run.startedAt || !run.wakeupRequestId) return { outcome: "unchanged" };
+      const obstacle = input.obstacle ?? await findStartObstacleInTx(tx, run, input.now, publications);
+      if (!obstacle || (!input.obstacle && !RESUMABLE_START_OBSTACLES.has(obstacle.errorCode))) return { outcome: "unchanged" };
+      const { scopeType, scopeId } = obstacle.details;
+      if (obstacle.errorCode === "budget_blocked" && typeof scopeType === "string" && typeof scopeId === "string"
+        && !await isBoardOwnedBudgetBlock(tx, run.companyId, { scopeType, scopeId })) return { outcome: "unchanged" };
+
+      const issueId = readNonEmptyString(parseObject(run.contextSnapshot).issueId);
+      await notifyScheduledRetryCancellation(tx, { companyId: run.companyId, runId: run.id });
+      await notifyUnsafeWorkspaceExportRecovery(tx, { companyId: run.companyId, issueId: issueId ?? undefined });
+      await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
+      const [waiting] = await tx.update(heartbeatRuns).set({
+        status: "scheduled_retry",
+        scheduledRetryAt: input.scheduledRetryAt,
+        contextSnapshot: { ...parseObject(run.contextSnapshot), scheduledRetryAt: input.scheduledRetryAt.toISOString() },
+        updatedAt: input.now,
+      }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId))).returning();
+      await tx.update(agentWakeupRequests).set({
+        payload: sql`(${agentWakeupRequests.payload} - ${input.removeRequestPayloadKey}::text)
+          || ${JSON.stringify({ scheduledRetryAt: input.scheduledRetryAt.toISOString() })}::jsonb`,
+        updatedAt: input.now,
+      }).where(and(eq(agentWakeupRequests.id, run.wakeupRequestId), eq(agentWakeupRequests.companyId, run.companyId)));
+      await appendHeartbeatRunEvent(tx, {
+        companyId: run.companyId, runId: run.id, agentId: run.agentId,
+        eventType: "lifecycle", stream: "system", level: "warn",
+        message: `This work could not start and waits for its scheduled time again: ${obstacle.reason}`,
+        payload: { errorCode: obstacle.errorCode, ...obstacle.details, scheduledRetryAt: input.scheduledRetryAt.toISOString() },
+      });
+      return { outcome: "returned", ...obstacle, postCommitEffects: [statusEffect(waiting!, run.status)] };
+    });
+  }
+
   /**
    * A system retry of an unstarted user turn (a workspace wait or an
    * admission retry) still carries that user's message, but its own receipt
@@ -1295,6 +1400,13 @@ export function createPostgresRunDispatchAdapter(
     return { issueId, facts, executionBlocker: null, decision: decideQueuedRunStaleness(facts, now) };
   }
 
+  function canWaitForCleanup(run: HeartbeatRun) {
+    return run.runtimeMode === "legacy" && Boolean(run.retryOfRunId) && !run.startedAt
+      && !run.processPid && !run.processGroupId
+      && hasConversationContinuationPolicy(run.resultJson)
+      && ["scheduled_retry", "queued"].includes(run.status);
+  }
+
   /**
    * Keep the existing attempt durable while the previous execution releases
    * ownership. Only an unstarted legacy conversation retry can wait here;
@@ -1308,12 +1420,7 @@ export function createPostgresRunDispatchAdapter(
     now: Date,
     observedBlocker?: Awaited<ReturnType<typeof getExecutionBlocker>>,
   ) {
-    if (
-      run.runtimeMode !== "legacy" || !run.retryOfRunId || run.startedAt ||
-      run.processPid || run.processGroupId ||
-      !hasConversationContinuationPolicy(run.resultJson) ||
-      !["scheduled_retry", "queued"].includes(run.status)
-    ) return null;
+    if (!canWaitForCleanup(run)) return null;
     // Use the dispatch gate's observation when supplied. A second read could
     // see cleanup finish and accidentally cancel the retry for the old hold.
     const blocker = observedBlocker === undefined
@@ -1561,5 +1668,7 @@ export function createPostgresRunDispatchAdapter(
     cancelStaleQueuedRun,
     dispatchResolvedInteractionIfCurrent,
     promoteOrCancelDueRetry,
+    startWaitingRetry,
+    returnQueuedRetryToWait,
   };
 }

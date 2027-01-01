@@ -403,7 +403,7 @@ export function projectExecution(
   if (run.status === "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait"
       && run.contextSnapshot?.wakeReason === "activity_hours_retry") {
     const startAt = run.scheduledRetryAt ? new Date(run.scheduledRetryAt).toISOString() : "the next window";
-    projection.nextAction = `Waiting for the company's activity hours; the work starts at ${startAt}. To continue sooner, start a manual run or change the activity hours in the company settings.`;
+    projection.nextAction = `Waiting for the company's activity hours; the work starts at ${startAt}. To continue sooner, use Start now on the task or change the activity hours in the company settings.`;
     return set("retry_scheduled", "Waiting for activity hours");
   }
   if (run.status === "scheduled_retry" && run.scheduledRetryReason === "workspace_busy") {

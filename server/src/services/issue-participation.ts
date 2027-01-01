@@ -9,6 +9,7 @@ import { activeIssueInteractionCondition } from "./issue-question-context.js";
 const ISSUE_USER_PARTICIPATION_ACTIVITY_ACTIONS = [
   "issue.accepted_plan_decomposition_updated",
   "issue.admin_force_release",
+  "issue.activity_hours_start_requested",
   "issue.approval_linked",
   "issue.approval_unlinked",
   "issue.approvers_updated",

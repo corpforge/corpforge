@@ -352,6 +352,30 @@ The response has the fields `outcome`, `resumed`, `keptWaiting`, and `message`. 
 [the check of an agent](./agents#check-provider-usage-limit). When the task does not wait for a provider usage
 limit, `outcome` is `nothing_waiting`.
 
+## Start Work That Waits for the Activity Hours
+
+```
+POST /api/issues/{issueId}/activity-hours/start-now
+{ "runId": "{waitingRunId}" }
+```
+
+Starts now the run that waits for the company's activity hours. It does not create another run. Only a board
+user who can change the task and wake its agent can call it. Agents receive `403`. `runId` is optional. Send
+`scheduledRetry.runId` from the issue so that the request applies only to the wait the person saw.
+
+The response has the fields `outcome`, `message`, `runId`, and `scheduledRetryAt`:
+
+| `outcome` | Meaning |
+| --- | --- |
+| `started` | The waiting run was released to start. |
+| `already_started` | Another request already started it. |
+| `waiting_for_cleanup` | The previous run is still closing. The work starts when it finishes. |
+| `blocked` | Something prevents the start. `message` has the reason and the wait keeps its time. |
+| `not_waiting` | The task does not wait for the activity hours. Nothing changed. |
+
+`GET /api/issues/{issueId}` returns `scheduledRetry.canStartNow` for this wait, and
+`scheduledRetry.startBlockedMessage` when the last request did not start the work.
+
 ## Issue Lifecycle
 
 ```

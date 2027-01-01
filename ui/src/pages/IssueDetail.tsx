@@ -257,6 +257,7 @@ import {
   providerLimitBannerReplacesInterruption,
 } from "../components/IssueMonitorBanner";
 import { IssueScheduledRetryCard } from "../components/IssueScheduledRetryCard";
+import { useActivityHoursStart } from "../hooks/useActivityHoursStart";
 import { useRetryNowMutation } from "../hooks/useRetryNowMutation";
 import { ExternallyConnectedTaskBanner } from "../components/chat/ExternallyConnectedTaskBanner";
 import {
@@ -4974,6 +4975,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
   });
 
   const retryScheduledRunNow = useRetryNowMutation(issueId);
+  const activityHoursStart = useActivityHoursStart(issue);
 
   const approvalDecision = useMutation({
     mutationFn: async ({
@@ -8091,6 +8093,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
         checkingNow={checkIssueMonitorNow.isPending}
         onRetryNow={() => retryScheduledRunNow.mutate()}
         retryingNow={retryScheduledRunNow.isPending}
+        activityHoursStart={activityHoursStart}
       />
 
       {taskChatShellEnabled ? null : (
@@ -8684,6 +8687,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
                         checkingNow={checkIssueMonitorNow.isPending}
                         onRetryNow={() => retryScheduledRunNow.mutate()}
                         retryingNow={retryScheduledRunNow.isPending}
+                        activityHoursStart={activityHoursStart}
                       />
                     ) : null
                   }

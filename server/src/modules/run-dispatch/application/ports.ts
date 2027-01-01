@@ -2,6 +2,9 @@ import type { GateDecision } from "../domain/policy.js";
 import type {
   CancelStaleQueuedRunOutcome,
   PromoteScheduledRetryOutcome,
+  RetryStartObstacle,
+  ReturnQueuedRetryToWaitOutcome,
+  StartWaitingRetryOutcome,
 } from "./types.js";
 
 export type DueRetryRun = {
@@ -35,6 +38,17 @@ export type PromoteOrCancelDueRetryInput = {
   now: Date;
 };
 
+export type StartWaitingRetryInput = PromoteOrCancelDueRetryInput & {
+  expectedScheduledRetryAt: Date;
+  requestPayload: Record<string, unknown>;
+};
+
+export type ReturnQueuedRetryToWaitInput = PromoteOrCancelDueRetryInput & {
+  scheduledRetryAt: Date;
+  removeRequestPayloadKey: string;
+  obstacle: RetryStartObstacle | null;
+};
+
 export type CancelStaleQueuedRunInput = {
   runId: string;
   companyId: string;
@@ -57,6 +71,8 @@ export type DispatchResolvedInteractionOutcome<T> =
 /** Semantic database operations; persistence rows and transaction handles stay inside the adapter. */
 export interface RunDispatchWriter {
   promoteOrCancelDueRetry(input: PromoteOrCancelDueRetryInput): Promise<PromoteScheduledRetryOutcome>;
+  startWaitingRetry(input: StartWaitingRetryInput): Promise<StartWaitingRetryOutcome>;
+  returnQueuedRetryToWait(input: ReturnQueuedRetryToWaitInput): Promise<ReturnQueuedRetryToWaitOutcome>;
   cancelStaleQueuedRun(input: CancelStaleQueuedRunInput): Promise<CancelStaleQueuedRunOutcome>;
   dispatchResolvedInteractionIfCurrent<T>(
     input: DispatchResolvedInteractionInput<T>,

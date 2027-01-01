@@ -216,4 +216,31 @@ describePostgres("heartbeat activity hours wait", () => {
     expect(agent.status).toBe("idle");
     expect(await agentExecutionsHaveStopped(db, [f.agentId])).toBe(true);
   }, 60_000);
+
+  const readRun = async (runId: string) => (await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, runId)))[0]!;
+  async function waiting(mode: ActivityOutsideHoursMode) {
+    const f = await seed(mode);
+    await automatic(f);
+    const wait = (await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, f.agentId)))
+      .find(run => run.status === "scheduled_retry")!;
+    expect(wait.scheduledRetryAt!.getTime()).toBeGreaterThanOrEqual(opensAt.getTime());
+    return { ...f, wait };
+  }
+
+  it("leaves the wait untouched when a retry is requested now", async () => {
+    const f = await waiting("defer_automatic");
+    const result = await heartbeat.retryScheduledRetryNow({ issueId: f.issueId, actor: { actorType: "user", actorId: f.userId } });
+    await heartbeat.drainActiveRunExecutions();
+    expect(result).toMatchObject({ outcome: "waiting", scheduledRetry: { runId: f.wait.id, waitKind: "activity_hours" } });
+    expect(result.message).toContain(f.wait.scheduledRetryAt!.toISOString());
+    expect(await readRun(f.wait.id)).toEqual(f.wait);
+  }, 60_000);
+
+  it("keeps the wait when a retry is requested now for a paused agent", async () => {
+    const f = await waiting("defer_automatic");
+    await db.update(agents).set({ status: "paused" }).where(eq(agents.id, f.agentId));
+    expect(await heartbeat.retryScheduledRetryNow({ issueId: f.issueId, actor: { actorType: "user", actorId: f.userId } }))
+      .toMatchObject({ outcome: "waiting" });
+    expect(await readRun(f.wait.id)).toEqual(f.wait);
+  }, 60_000);
 });

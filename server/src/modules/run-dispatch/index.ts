@@ -7,7 +7,7 @@ import {
   createPromoteDueScheduledRetries,
   createPromoteScheduledRetry,
 } from "./application/use-cases.js";
-import type { RunDispatchWriter, ScheduledRetryReader } from "./application/ports.js";
+import type { ReturnQueuedRetryToWaitInput, RunDispatchWriter, ScheduledRetryReader, StartWaitingRetryInput } from "./application/ports.js";
 
 export {
   MAX_TURN_CONTINUATION_RETRY_REASON,
@@ -56,6 +56,9 @@ export type {
   PostCommitEffect,
   PromoteScheduledRetryOutcome,
   CancelStaleQueuedRunOutcome,
+  RetryStartObstacle,
+  ReturnQueuedRetryToWaitOutcome,
+  StartWaitingRetryOutcome,
 } from "./application/types.js";
 export { RunDispatchApplicationError } from "./application/types.js";
 
@@ -85,6 +88,8 @@ export function createRunDispatch(db: Db, deps: RunDispatchDeps = {}) {
     nextScheduledRetryAt: (input: { cutoff: Date | null }) => adapter.nextScheduledRetryAt(input),
     evaluateScheduledRetryGate: createEvaluateScheduledRetryGate({ reader: adapter }),
     promoteScheduledRetry,
+    startWaitingRetry: (input: StartWaitingRetryInput) => adapter.startWaitingRetry(input),
+    returnQueuedRetryToWait: (input: ReturnQueuedRetryToWaitInput) => adapter.returnQueuedRetryToWait(input),
     promoteDueScheduledRetries: createPromoteDueScheduledRetries({
       reader: adapter,
       promoteScheduledRetry,

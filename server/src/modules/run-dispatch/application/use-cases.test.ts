@@ -39,6 +39,12 @@ function fakeWriter(overrides: Partial<RunDispatchWriter> = {}): RunDispatchWrit
       promoteCalls.push(input);
       return { outcome: "promoted", postCommitEffects: [] };
     },
+    async startWaitingRetry() {
+      return { outcome: "not_waiting" };
+    },
+    async returnQueuedRetryToWait() {
+      return { outcome: "unchanged" };
+    },
     async cancelStaleQueuedRun(input) {
       cancelCalls.push(input);
       return { outcome: "not_stale" };

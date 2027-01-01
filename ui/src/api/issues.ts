@@ -1,4 +1,4 @@
-import type { SetIssueTitle } from "@corpforge/shared";
+import type { ActivityHoursStartResult, SetIssueTitle } from "@corpforge/shared";
 import { ISSUE_CHAT_BOOTSTRAP_MAX_IDS, ISSUE_SUMMARIES_MAX_IDS, type IssueChatBootstrap } from "@corpforge/shared";
 import type { RunForIssue } from "./activity";
 import type { ActiveRunForIssue, LiveRunForIssue } from "./heartbeats";
@@ -530,6 +530,8 @@ export const issuesApi = {
     api.post<{ ok: true }>(`/issues/${id}/monitor/check-now`, {}),
   checkProviderLimitNow: (id: string) =>
     api.post<ProviderLimitCheckResult>(`/issues/${id}/provider-limit/check-now`, {}),
+  startActivityHoursWait: (id: string, runId: string) =>
+    api.post<ActivityHoursStartResult>(`/issues/${id}/activity-hours/start-now`, { runId }),
   retryScheduledRetryNow: (id: string) =>
     api.post<IssueRetryNowResponse>(
       `/issues/${id}/scheduled-retry/retry-now`,

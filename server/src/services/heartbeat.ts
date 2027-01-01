@@ -1069,6 +1069,7 @@ export function heartbeatService(
     nextScheduledRetryAt,
     retryScheduledRetryNow,
     advanceScheduledRetry,
+    isActivityHoursWait,
     scheduleBoundedRetry,
   } = createHeartbeatRetries(db, {
     hasCaseHandoffForRun: async (run) => Boolean(await pendingCaseHandoffForRun(db, run.id, run.companyId)),
@@ -1326,6 +1327,7 @@ export function heartbeatService(
   });
 
   const heartbeatQueue = createHeartbeatQueue(db, {
+    returnBlockedStartToWait: run => returnBlockedStartToWait(run),
     canStartNewExternalBotWork: async agent => {
       if (agent.adapterType !== "corpforge_runner" || agent.adapterConfig.provider !== "grok_bot") return true;
       const aiConnection = aiRuntimeConnectionBindingSchema.safeParse(agent.runtimeConfig?.aiConnection);
@@ -1946,13 +1948,16 @@ export function heartbeatService(
       && !(issueId && await treeControlSvc.getActivePauseHoldGate(agent.companyId, issueId)),
   });
 
-  const { deferRunOutsideActivityHours } = createActivityHoursWait(db, {
+  const { deferRunOutsideActivityHours, findActivityHoursWait, startActivityHoursWait, returnBlockedStartToWait, readBlockedStartMessage } = createActivityHoursWait(db, {
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
     scheduleBoundedRetryForRun,
     releaseIssueExecutionAndPromote,
     finalizeAgentStatus,
+    runDispatch,
+    applyRunDispatchPostCommitEffects,
+    isActivityHoursWait,
     now: options.activityHoursNow,
   });
 
@@ -4644,6 +4649,9 @@ export function heartbeatService(
       }, () => canRun() && readTaskDrain(new Date()) === null),
     promoteDueScheduledRetries,
     retryScheduledRetryNow,
+    findActivityHoursWait,
+    startActivityHoursWait,
+    readActivityHoursStartBlock: readBlockedStartMessage,
     checkProviderLimit,
     agentProviderLimitWait,
 

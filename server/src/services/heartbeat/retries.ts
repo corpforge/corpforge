@@ -99,6 +99,7 @@ import type { evaluateAgentInvokabilityFromDb } from "../agent-invokability.js";
 import { currentRunFailureText } from "../native-runtime/native-exact-resume-failure.js";
 import type { createHeartbeatRunState } from "./run-state.js";
 import type { createHeartbeatRunPreparation } from "./run-preparation.js";
+import { carryActivityHoursStart, describeActivityHoursWait } from "./activity-hours-wait.js";
 import type { createRunDispatch, PostCommitEffect } from "../../modules/run-dispatch/index.js";
 
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
@@ -1229,6 +1230,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
                 ...(codexTransientFallbackMode
                   ? { codexTransientFallbackMode }
                   : {}),
+                ...(await carryActivityHoursStart(tx, { run, successorRunId: scheduledRunId, retryReason })),
               },
               "normal_model",
             ),
@@ -1956,6 +1958,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     };
   }
 
+  const isActivityHoursWait = (run: typeof heartbeatRuns.$inferSelect) => readScheduledRetryWaitKind(run) === "activity_hours";
+
   async function advanceScheduledRetry(
     scheduled: { run: typeof heartbeatRuns.$inferSelect; agentName: string | null },
     input: { actor?: { actorType?: "user" | "agent" | "system"; actorId?: string | null }; now: Date },
@@ -2081,6 +2085,14 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
       };
     }
 
+    if (isActivityHoursWait(scheduled.run)) {
+      return {
+        outcome: "waiting" as const,
+        message: describeActivityHoursWait(scheduled.run.scheduledRetryAt),
+        scheduledRetry: summarizeIssueScheduledRetryRun(scheduled),
+      };
+    }
+
     const advanced = await advanceScheduledRetry(scheduled, { actor: input.actor, now });
     if (!advanced) {
       const alreadyPromoted = await getIssueRetryRun(
@@ -2170,6 +2182,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     nextScheduledRetryAt,
     retryScheduledRetryNow,
     advanceScheduledRetry,
+    isActivityHoursWait,
 
     scheduleBoundedRetry: async (
       runId: string,

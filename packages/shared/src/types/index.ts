@@ -732,6 +732,8 @@ export type {
   IssueScheduledRetry,
   IssueScheduledRetryStatus,
   IssueRetryNowOutcome,
+  ActivityHoursStartOutcome,
+  ActivityHoursStartResult,
   IssueRetryNowResponse,
   IssueReferenceSource,
   IssueRelatedWorkItem,
