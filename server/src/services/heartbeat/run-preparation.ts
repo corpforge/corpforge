@@ -34,6 +34,7 @@ import {
   CONNECTION_RUNTIME_TOOL_NAMES,
   envBindingSchema,
   isToolConnectionAttentionHealth,
+  readScheduledRetryHold,
   type ChatProvider,
   type RoutineRevisionSnapshotV1,
   type SourceTrustMetadata,
@@ -1844,7 +1845,10 @@ export async function resolveAcceptedPlanWakeRoutingDecision(args: {
 export function mergeCoalescedContextSnapshot(
   existingRaw: unknown,
   incoming: Record<string, unknown>,
-  options: { preserveExistingInteractionContinuation?: boolean } = {},
+  options: {
+    preserveExistingInteractionContinuation?: boolean;
+    target?: { status: string; retryOfRunId?: string | null };
+  } = {},
 ) {
   const existing = parseObject(existingRaw);
   const existingSource = readNonEmptyString(existing.source);
@@ -1860,10 +1864,14 @@ export function mergeCoalescedContextSnapshot(
     ...existing,
     ...incoming,
   };
-  delete merged.scheduledRetryWakeReason;
-  const heldWakeReason = readNonEmptyString(existing.scheduledRetryWakeReason) ??
-    (existing.retryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON ? readNonEmptyString(existing.wakeReason) : null);
-  if (heldWakeReason) merged.scheduledRetryWakeReason = heldWakeReason;
+  delete merged.scheduledRetryHold;
+  const heldRetryOfRunId = options.target?.status === "scheduled_retry" ? options.target.retryOfRunId : null;
+  if (heldRetryOfRunId && existing.retryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON) {
+    const savedHold = readScheduledRetryHold(existing.scheduledRetryHold);
+    const wakeReason = savedHold?.retryOfRunId === heldRetryOfRunId
+      ? savedHold.wakeReason : readNonEmptyString(existing.wakeReason);
+    if (wakeReason) merged.scheduledRetryHold = { retryOfRunId: heldRetryOfRunId, wakeReason };
+  }
   // Only executeRun can mint this proof. Coalescence may retain an unchanged
   // admitted proof, but must never accept a new marker from an incoming wake.
   delete merged[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];

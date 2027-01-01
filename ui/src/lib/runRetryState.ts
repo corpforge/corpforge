@@ -68,8 +68,9 @@ export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary 
       : null;
   const attemptLabel = attempt ? `Attempt ${attempt}` : null;
   const waitKind = scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-    scheduledRetryWakeReason: run.contextSnapshot?.scheduledRetryWakeReason, wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
-  const reasonLabel = waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
+    retryOfRunId: run.retryOfRunId, scheduledRetryHold: run.contextSnapshot?.scheduledRetryHold, wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
+  const endedPoolWait = run.status !== "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait";
+  const reasonLabel = endedPoolWait ? null : waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
   const retryOfRunId = readNonEmptyString(run.retryOfRunId);
   const exhaustedReason = readNonEmptyString(run.retryExhaustedReason);
   const dueAt = run.scheduledRetryAt ? formatDateTime(run.scheduledRetryAt) : null;

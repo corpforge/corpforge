@@ -3,8 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@corpforge/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issueComments, issues } from "@corpforge/db";
 import type { ActivityOutsideHoursMode, CompanyActivitySchedule } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
@@ -12,6 +12,7 @@ import { agentExecutionsHaveStopped } from "../services/agent-execution-stop.js"
 import { executionProjectionsForRuns } from "../services/execution-projection.js";
 import { issueService } from "../services/issues.js";
 import { queueIssueAssignmentWakeup } from "../services/issue-assignment-wakeup.js";
+import { taskInterruptionPresentations } from "../services/task-interruption-presentation.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -160,30 +161,50 @@ describePostgres("heartbeat activity hours wait", () => {
     expect(resumed.status).toBe("succeeded");
   }, 60_000);
 
-  it("stays an activity hours wait when another wake joins its retry", async () => {
+  it.each([["in_progress", "issue_monitor_due"], ["todo", "issue_commented"]])("stays an activity hours wait when a %s task receives %s", async (status, reason) => {
     const f = await seed("defer_automatic");
     await automatic(f);
     const findRetry = async () => (await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, f.agentId)))
       .filter(run => run.status === "scheduled_retry");
     const [before] = await findRetry();
-    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_monitor_due",
-      payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: "issue_monitor_due" } });
+    const [issue] = await db.update(issues).set({ status }).where(eq(issues.id, f.issueId)).returning();
+    const byComment = reason === "issue_commented";
+    const [comment] = byComment ? await db.insert(issueComments).values({ companyId: f.companyId, issueId: f.issueId,
+      authorUserId: f.userId, body: "One more detail" }).returning() : [];
+    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason,
+      ...(byComment ? { requestedByActorType: "user" as const, requestedByActorId: f.userId } : {}),
+      payload: { issueId: f.issueId, ...(comment ? { commentId: comment.id } : {}) },
+      contextSnapshot: { issueId: f.issueId, wakeReason: reason, ...(comment ? { commentId: comment.id, wakeCommentId: comment.id } : {}) } });
     await heartbeat.drainActiveRunExecutions();
     const retries = await findRetry();
     expect(retries).toHaveLength(1);
-    expect(retries[0]).toMatchObject({ id: before.id, scheduledRetryAt: before.scheduledRetryAt,
-      contextSnapshot: { wakeReason: "issue_monitor_due" } });
+    expect(retries[0]).toMatchObject({ id: before.id, scheduledRetryAt: before.scheduledRetryAt, contextSnapshot: { wakeReason: reason } });
     expect((await executionProjectionsForRuns(db, f.companyId, [before.id])).get(before.id)).toMatchObject({
       label: "Waiting for activity hours", nextAction: expect.stringContaining(before.scheduledRetryAt!.toISOString()),
     });
     expect(await issueService(db).getCurrentScheduledRetry(f.issueId)).toMatchObject({ runId: before.id, waitKind: "activity_hours" });
+    vi.useFakeTimers({ now: outside, toFake: ["Date"] });
+    try {
+      expect((await taskInterruptionPresentations(db, f.companyId, [issue])).get(f.issueId)).toMatchObject({
+        state: "retry_scheduled", canRetry: false, nextRetryAt: before.scheduledRetryAt!.toISOString(), retryWait: { reason: "activity_hours" },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   }, 60_000);
 
-  it("names its own wait after an earlier usage limit wait on the same work", async () => {
+  it("names its own wait when an earlier release copied the cause of an earlier hold", async () => {
     const f = await seed("defer_automatic");
-    await wake(f, { source: "automation", triggerDetail: "system", reason: "issue_assigned", payload: { issueId: f.issueId },
-      contextSnapshot: { issueId: f.issueId, scheduledRetryWakeReason: "provider_limit_retry" } });
-    expect(await issueService(db).getCurrentScheduledRetry(f.issueId)).toMatchObject({ waitKind: "activity_hours" });
+    await automatic(f);
+    const [retry] = (await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, f.agentId))).filter(run => run.status === "scheduled_retry");
+    await db.update(heartbeatRuns).set({ contextSnapshot: { ...retry.contextSnapshot,
+      scheduledRetryHold: { retryOfRunId: randomUUID(), wakeReason: "provider_limit_retry" } } }).where(eq(heartbeatRuns.id, retry.id));
+    for (const reason of ["issue_monitor_due", "issue_children_completed"]) {
+      expect(await issueService(db).getCurrentScheduledRetry(f.issueId)).toMatchObject({ waitKind: "activity_hours" });
+      await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason, ...task(f) });
+      await heartbeat.drainActiveRunExecutions();
+    }
+    expect(await issueService(db).getCurrentScheduledRetry(f.issueId)).toMatchObject({ runId: retry.id, waitKind: "activity_hours" });
   }, 60_000);
 
   it("starts automatic work inside a window and when no schedule is set", async () => {

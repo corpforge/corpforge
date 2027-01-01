@@ -51,8 +51,9 @@ type ProjectionIssue = Pick<typeof issues.$inferSelect, "id" | "companyId" | "st
 type ProjectionRun = Pick<typeof heartbeatRuns.$inferSelect,
   "id" | "status" | "scheduledRetryAt" | "errorCode" | "livenessState" | "resultJson"> &
   Partial<Pick<typeof heartbeatRuns.$inferSelect, "agentId" | "error" | "companyId" | "nativeIssueId" | "runtimeMode" | "startedAt"
-    | "scheduledRetryReason" | "createdAt" | "finishedAt" | "processPid" | "processGroupId">> & {
+    | "scheduledRetryReason" | "retryOfRunId" | "createdAt" | "finishedAt" | "processPid" | "processGroupId">> & {
   wakeReason?: string | null;
+  scheduledRetryHold?: unknown;
   /** Due time of the native coordinator's own same-run resume, if one is pending. */
   nativeResumeAt?: Date | null;
   /** When the native coordinator saved this run's terminal failure, if it did. */
@@ -315,7 +316,8 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
   if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system) {
     const startsAt = run.scheduledRetryAt?.getTime() ?? 0;
     const waitsForActivityHours = run.scheduledRetryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON
-      && scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, wakeReason: run.wakeReason, errorFamily: null }) === "activity_hours";
+      && scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, retryOfRunId: run.retryOfRunId,
+        scheduledRetryHold: run.scheduledRetryHold, wakeReason: run.wakeReason, errorFamily: null }) === "activity_hours";
     return waitsForActivityHours && startsAt > now
       ? { ...base, state: "retry_scheduled", nextRetryAt: new Date(startsAt).toISOString(),
         retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } }
@@ -452,7 +454,9 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       rejectedModel: sql<string | null>`case when ${heartbeatRuns.errorCode} = 'native_provider_model_rejected'
         then ${boundedJsonString(sql`${heartbeatRuns.runnerProfileJson}->'nativeExecutionInput'->'provider'->'model'`, 200)} end`,
       scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+      retryOfRunId: heartbeatRuns.retryOfRunId,
       wakeReason: boundedJsonString(sql`${heartbeatRuns.contextSnapshot}->'wakeReason'`, 80),
+      scheduledRetryHold: sql<unknown>`${heartbeatRuns.contextSnapshot}->'scheduledRetryHold'`,
       waitingAfterPause: sql<boolean>`coalesce(${unstartedPauseStopPredicate()}
         and coalesce(${heartbeatRuns.resultJson}->>'cancelledByActorType', '') not in ('user', 'board')
         and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}

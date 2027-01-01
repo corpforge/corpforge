@@ -45,7 +45,7 @@ const executionRunColumns = {
   contextSnapshot: sql<Record<string, unknown>>`jsonb_build_object(
     'issueId', ${heartbeatRuns.contextSnapshot}->'issueId',
     'wakeReason', ${heartbeatRuns.contextSnapshot}->'wakeReason',
-    'scheduledRetryWakeReason', ${heartbeatRuns.contextSnapshot}->'scheduledRetryWakeReason',
+    'scheduledRetryHold', ${heartbeatRuns.contextSnapshot}->'scheduledRetryHold',
     'failureRetriesBeforeAiConnectionWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeAiConnectionWait',
     'failureRetriesBeforeWorkspaceWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeWorkspaceWait',
     'failureRetriesBeforeProviderQuotaWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeProviderQuotaWait')`,
@@ -397,7 +397,7 @@ export function projectExecution(
   }
   const poolWaitKind = run.status === "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait"
     ? scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, errorFamily: null,
-        scheduledRetryWakeReason: run.contextSnapshot?.scheduledRetryWakeReason, wakeReason: run.contextSnapshot?.wakeReason })
+        retryOfRunId: run.retryOfRunId, scheduledRetryHold: run.contextSnapshot?.scheduledRetryHold, wakeReason: run.contextSnapshot?.wakeReason })
     : null;
   if (poolWaitKind === "provider_limit") {
     const resetAt = run.scheduledRetryAt ? new Date(run.scheduledRetryAt).toISOString() : "its reported reset";

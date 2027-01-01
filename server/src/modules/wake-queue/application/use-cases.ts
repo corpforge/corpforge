@@ -884,6 +884,7 @@ export function createAdmitWakeBehindIssueExecution(deps: {
         {
           preserveExistingInteractionContinuation:
             target.status === "queued" || target.status === "scheduled_retry",
+          target,
         },
       );
       const run = await deps.writer.coalesceIntoActiveExecutionRun(scope, {

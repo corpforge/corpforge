@@ -131,7 +131,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
         issueId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'issueId'`,
         wakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeReason'`,
-        scheduledRetryWakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'scheduledRetryWakeReason'`,
+        scheduledRetryHold: sql<unknown>`${heartbeatRuns.contextSnapshot} -> 'scheduledRetryHold'`,
         errorFamily: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'errorFamily'`,
       }).from(heartbeatRuns).leftJoin(issues, and(eq(issues.companyId, heartbeatRuns.companyId),
         sql`${issues.id}::text = ${heartbeatRuns.contextSnapshot} ->> 'issueId'`))

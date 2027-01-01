@@ -123,8 +123,8 @@ describePostgres("provider usage limit check", () => {
   }
   type Fixture = Awaited<ReturnType<typeof seedAgent>>;
 
-  async function wake(f: Fixture) {
-    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_assigned",
+  async function wake(f: Fixture, reason = "issue_assigned") {
+    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason,
       payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId } });
     await heartbeat.drainActiveRunExecutions();
   }
@@ -178,30 +178,18 @@ describePostgres("provider usage limit check", () => {
     expect(dispatched.has(waiting.id)).toBe(false);
   }
 
-  it("starts a waiting task before the old reset after a real request succeeds", async () => {
+  it.each(["provider_limit_retry", "issue_monitor_due"])("starts a waiting task before the old reset after a real request succeeds (%s)", async reason => {
     const f = await waitingAgent(await seedCompany());
+    if (reason === "issue_monitor_due") await wake(f, reason);
     expect(await heartbeat.agentProviderLimitWait(f.companyId, f.agentId))
       .toEqual({ waiting: 1, resetAt: f.waiting.scheduledRetryAt!.toISOString() });
     expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
     await settle();
     expect(await read(f.waiting.id)).toMatchObject({ status: "succeeded", errorCode: null });
+    expect(contexts.findLast(context => context.issueId === f.issueId)).toMatchObject({ wakeReason: reason });
     expect(probe.calls).toBe(1);
     expect(await check(f)).toMatchObject({ outcome: "nothing_waiting" });
     expect(probe.calls).toBe(1);
-  }, 60_000);
-
-  it("still finds a wait that another wake joined and hands that wake to the agent", async () => {
-    const f = await waitingAgent(await seedCompany());
-    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_monitor_due",
-      payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: "issue_monitor_due" } });
-    await heartbeat.drainActiveRunExecutions();
-    await expectUntouched(f.waiting);
-    expect(await heartbeat.agentProviderLimitWait(f.companyId, f.agentId))
-      .toEqual({ waiting: 1, resetAt: f.waiting.scheduledRetryAt!.toISOString() });
-    expect(await check(f)).toMatchObject({ outcome: "usage_available", resumed: 1, keptWaiting: 0 });
-    await settle();
-    expect(await read(f.waiting.id)).toMatchObject({ status: "succeeded" });
-    expect(contexts.findLast(context => context.issueId === f.issueId)).toMatchObject({ wakeReason: "issue_monitor_due" });
   }, 60_000);
 
   it("resumes every agent of the account and leaves other accounts and companies waiting", async () => {

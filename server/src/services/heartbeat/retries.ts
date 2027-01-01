@@ -804,7 +804,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         failureRetriesBeforeProviderQuotaWait: providerQuotaWait ? consumedAttempts : undefined,
         retryOfRunId: run.id,
         wakeReason,
-        scheduledRetryWakeReason: undefined,
+        scheduledRetryHold: undefined,
         retryReason,
         ...(retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ? { [PAUSED_RETRY_REASON_KEY]:
           resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: run.scheduledRetryReason, contextSnapshot })
@@ -1934,7 +1934,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
   function readScheduledRetryWaitKind(run: typeof heartbeatRuns.$inferSelect) {
     const context = parseObject(run.contextSnapshot);
     return scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-      scheduledRetryWakeReason: context.scheduledRetryWakeReason, wakeReason: context.wakeReason, errorFamily: context.errorFamily });
+      retryOfRunId: run.retryOfRunId, scheduledRetryHold: context.scheduledRetryHold, wakeReason: context.wakeReason, errorFamily: context.errorFamily });
   }
 
   function summarizeIssueScheduledRetryRun(row: {
