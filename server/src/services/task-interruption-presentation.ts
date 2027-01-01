@@ -8,7 +8,7 @@ import { nativeSessionCleanupBlock } from "../vendor/corpforge-runner/index.js";
 import { agents, agentWakeupRequests, approvals, chatActions, companies, environmentLeases, heartbeatRuns, issueApprovals, issueRecoveryActions,
   issues, issueTreeHoldMembers, issueTreeHolds, nativeRunFinalizations, projects, type Db } from "@corpforge/db";
 import { unionAll } from "drizzle-orm/pg-core";
-import { HEARTBEAT_RUN_STATUSES, readProviderFailure, type TaskInterruptionPresentation } from "@corpforge/shared";
+import { HEARTBEAT_RUN_STATUSES, readProviderFailure, scheduledRetryWaitKind, type TaskInterruptionPresentation } from "@corpforge/shared";
 import { captureTaskInterruptionFailure } from "../sentry.js";
 import { isAiAuthenticationBlocked } from "./ai-auth-failure.js";
 import { readSystemRecovery } from "./system-recovery-state.js";
@@ -22,17 +22,24 @@ import { redactCurrentUserText } from "../log-redaction.js";
 import { logger } from "../middleware/logger.js";
 import { canonicalExecutionUuid } from "./execution-identity.js";
 import { chatActionDeadline } from "./chat-action-work.js";
+import { readChatControlRecoveryStop } from "./chat-control-recovery-stop.js";
 import { NATIVE_CLEANUP_SETTLING_MESSAGE, NATIVE_SESSION_CLEANUP_QUARANTINED } from "./native-runtime/completed-turn-cleanup.js";
+import { unstartedPauseStopPredicate } from "./pre-dispatch-pause-wait.js";
 import { isQueuedDependencyWait } from "./run-cancellation.js";
 import { exhaustedNativeFinalizationCondition, savedResultRetryPendingCondition } from "./native-runtime/exhausted-finalization-retry.js";
-import { AI_CONNECTION_BUSY_RETRY_REASON, AI_CONNECTION_POOL_WAIT_RETRY_REASON, RUNNER_REVISION_WAIT_RETRY_REASON,
+import { AGENT_PAUSE_LIFTED_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON, AI_CONNECTION_POOL_WAIT_RETRY_REASON, MAX_TURN_CONTINUATION_RETRY_REASON, PAUSED_RETRY_REASON_KEY, RUNNER_REVISION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON } from "../modules/run-dispatch/index.js";
 
 // These scheduled runs wait for a shared resource; none records a failed
 // attempt. Their dispatcher re-checks the resource, so the run can stay
 // scheduled past its retry time. Retry cannot free the resource either.
 const resourceWaitRetryReasons = new Set<string>([WORKSPACE_BUSY_RETRY_REASON, AI_CONNECTION_BUSY_RETRY_REASON,
-  AI_CONNECTION_POOL_WAIT_RETRY_REASON, RUNNER_REVISION_WAIT_RETRY_REASON, STORAGE_UNAVAILABLE_WAIT_RETRY_REASON]);
+  AI_CONNECTION_POOL_WAIT_RETRY_REASON, RUNNER_REVISION_WAIT_RETRY_REASON, STORAGE_UNAVAILABLE_WAIT_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON]);
+
+const AGENT_PAUSE_LIFTED_MESSAGE = "The task is waiting to continue after a pause of the agent. It starts automatically.";
+const REVIEW_START_REASON = "review_start";
+const REVIEW_START_MESSAGE = "The review is waiting to start. It starts automatically.";
 
 // A due same-run resume dispatches within seconds; past this, offer Retry.
 const NATIVE_RESUME_DISPATCH_GRACE_MS = 2 * 60_000;
@@ -45,6 +52,7 @@ type ProjectionRun = Pick<typeof heartbeatRuns.$inferSelect,
   "id" | "status" | "scheduledRetryAt" | "errorCode" | "livenessState" | "resultJson"> &
   Partial<Pick<typeof heartbeatRuns.$inferSelect, "agentId" | "error" | "companyId" | "nativeIssueId" | "runtimeMode" | "startedAt"
     | "scheduledRetryReason" | "createdAt" | "finishedAt" | "processPid" | "processGroupId">> & {
+  wakeReason?: string | null;
   /** Due time of the native coordinator's own same-run resume, if one is pending. */
   nativeResumeAt?: Date | null;
   /** When the native coordinator saved this run's terminal failure, if it did. */
@@ -53,6 +61,8 @@ type ProjectionRun = Pick<typeof heartbeatRuns.$inferSelect,
   nativeFinalizationRetry?: boolean;
   /** A saved-result Retry of this succeeded run is still being applied. */
   nativeFinalizationRetryPending?: boolean;
+  waitingAfterPause?: boolean;
+  reviewStart?: "starts" | "waits" | "failed";
   /** The configured model id the provider rejected (native_provider_model_rejected only). */
   rejectedModel?: string | null;
   /** A cleanup-gate refusal after this run's own provider turn completed; its work is saved. */
@@ -295,8 +305,22 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
       return { ...base, state: "retry_scheduled", nextRetryAt: new Date(deadline).toISOString() };
     if (!pending) return { ...base, state: "failed", canRetry: retryWait.preparationStatus !== "cancelled", retryPreparationFailed: true };
   }
-  if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system)
-    return { ...base, state: "working" };
+  if (!action && !preparationPending && !(retryWait?.sourceRunId === run.id && retryWait.executionWaitReason)) {
+    if (run.waitingAfterPause)
+      return { ...base, state: "working", retryWait: { reason: AGENT_PAUSE_LIFTED_RETRY_REASON, message: AGENT_PAUSE_LIFTED_MESSAGE } };
+    if (run.reviewStart === "starts")
+      return { ...base, state: "working", retryWait: { reason: REVIEW_START_REASON, message: REVIEW_START_MESSAGE } };
+    if (run.reviewStart === "waits") return base;
+  }
+  if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system) {
+    const startsAt = run.scheduledRetryAt?.getTime() ?? 0;
+    const waitsForActivityHours = run.scheduledRetryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON
+      && scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, wakeReason: run.wakeReason, errorFamily: null }) === "activity_hours";
+    return waitsForActivityHours && startsAt > now
+      ? { ...base, state: "retry_scheduled", nextRetryAt: new Date(startsAt).toISOString(),
+        retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } }
+      : { ...base, state: "working" };
+  }
   if (run.status === "scheduled_retry" && run.scheduledRetryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON && !system) {
     const dueAt = run.scheduledRetryAt?.getTime() ?? 0;
     const retryWait = { reason: PROVIDER_CONNECTION_WAIT_RETRY_REASON, message: PROVIDER_CONNECTION_WAIT_MESSAGE };
@@ -428,6 +452,20 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       rejectedModel: sql<string | null>`case when ${heartbeatRuns.errorCode} = 'native_provider_model_rejected'
         then ${boundedJsonString(sql`${heartbeatRuns.runnerProfileJson}->'nativeExecutionInput'->'provider'->'model'`, 200)} end`,
       scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+      wakeReason: boundedJsonString(sql`${heartbeatRuns.contextSnapshot}->'wakeReason'`, 80),
+      waitingAfterPause: sql<boolean>`coalesce(${unstartedPauseStopPredicate()}
+        and coalesce(${heartbeatRuns.resultJson}->>'cancelledByActorType', '') not in ('user', 'board')
+        and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}
+          and ${issues.status} in ('todo', 'in_progress', 'in_review')
+          and not (${issues.status} = 'in_review' and ${issues.executionState}->>'status' is distinct from 'pending'
+            and (${issues.monitorNextCheckAt} is not null or ${MAX_TURN_CONTINUATION_RETRY_REASON} in (coalesce(${heartbeatRuns.scheduledRetryReason}, ''),
+              coalesce(${heartbeatRuns.contextSnapshot}->>${sql.raw(`'${PAUSED_RETRY_REASON_KEY}'`)}, ''))))
+          and ${heartbeatRuns.agentId}::text = case when ${issues.status} = 'in_review' and ${issues.executionState}->>'status' = 'pending'
+            then ${issues.executionState}->'currentParticipant'->>'agentId' else ${issues.assigneeAgentId}::text end), false)`,
+      reviewHandoff: sql<boolean>`coalesce(${heartbeatRuns.status} = 'cancelled' and ${heartbeatRuns.errorCode} = 'issue_reassigned'
+        and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}
+          and ${issues.status} = 'in_review' and ${issues.executionState}->>'status' = 'pending'
+          and ${issues.executionState}->'currentParticipant'->>'agentId' is distinct from ${heartbeatRuns.agentId}::text), false)`,
       // Candidate only: the coordinator also pushes nextAttemptAt forward while
       // it defers an ineligible run. The scheduler's own admission check below
       // decides whether this resume is real.
@@ -547,6 +585,24 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
         const admitted = run && issue && coordinator
           && await readNativeSessionResumptionAgent(db, { issue, run, coordinator }).catch(() => null);
         if (!admitted) candidate.nativeResumeAt = null;
+      }));
+    }
+  }
+  const pausedRuns = runs.filter(run => run.waitingAfterPause);
+  for (let start = 0; start < pausedRuns.length; start += 4) {
+    await Promise.all(pausedRuns.slice(start, start + 4).map(async run => {
+      const stop = await readChatControlRecoveryStop(db, { companyId, issueId: run.issueId, agentId: run.agentId, sourceRunId: run.id });
+      run.waitingAfterPause = stop.kind === "clear";
+    }));
+  }
+  const reviewStarts = new Map<string, "starts" | "waits" | "failed">();
+  const handoffs = runs.filter(run => run.reviewHandoff);
+  if (handoffs.length) {
+    const { recoveryService } = await import("./recovery/service.js");
+    const recovery = recoveryService(db, { enqueueWakeup: async () => null });
+    for (let start = 0; start < handoffs.length; start += 4) {
+      await Promise.all(handoffs.slice(start, start + 4).map(async run => {
+        reviewStarts.set(run.issueId, await recovery.readPendingReviewStart({ companyId, issueId: run.issueId }));
       }));
     }
   }
@@ -673,7 +729,8 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
   for (const issue of selected) {
     const required = requirements.get(issue.id);
     const denied = required?.projectIds.filter(projectId => currentAccess.get(`${issue.assigneeAgentId}:${projectId}`) !== true);
-    const facts = { run: runMap.get(issue.id), action: actionMap.get(issue.id), wait: waitMap.get(issue.id),
+    const latest = runMap.get(issue.id);
+    const facts = { run: latest && { ...latest, reviewStart: reviewStarts.get(issue.id) }, action: actionMap.get(issue.id), wait: waitMap.get(issue.id),
       retryWait: retryWaitMap.get(issue.id) };
     const presentation = projectTaskInterruption(issue, { ...facts,
       interruptWait: interruptWaitFor(issue.id),

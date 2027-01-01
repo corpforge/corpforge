@@ -81,6 +81,7 @@ export type ScheduledRetryFacts = {
   issueId: string | null;
   retryReasonKind: RetryReasonKind;
   enforceIssueExecutionLock: boolean;
+  resumesMaxTurnContinuation?: boolean;
 
   budgetBlock: BudgetBlockFacts | null;
 
@@ -137,6 +138,7 @@ export type QueuedRunFacts = {
   runAgentId: string;
   issueId: string;
   retryReasonKind: RetryReasonKind;
+  resumesMaxTurnContinuation?: boolean;
 
   issueFound: boolean;
   issueStatus: string | null;
@@ -383,7 +385,7 @@ export function decideScheduledRetryGate(
   const requiresInProgress = facts.retryReasonKind === "max_turn_continuation";
   const statusOutcome = decideIssueStatus({
     status: facts.issueStatus,
-    requiresInProgress,
+    requiresInProgress: requiresInProgress || facts.resumesMaxTurnContinuation === true,
   });
   if (statusOutcome === "terminal") {
     return {
@@ -625,7 +627,7 @@ export function decideQueuedRunStaleness(
   const requiresInProgress = facts.retryReasonKind === "max_turn_continuation";
   const statusOutcome = decideIssueStatus({
     status: facts.issueStatus,
-    requiresInProgress,
+    requiresInProgress: requiresInProgress || facts.resumesMaxTurnContinuation === true,
     terminalBypass: facts.resumeIntent || facts.wakeCommentIdPresent || (
       facts.isCompletedOnboardingHandoffWake === true &&
       facts.wakeReason === "issue_children_completed" && facts.issueStatus === "done"

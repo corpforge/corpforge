@@ -1,4 +1,5 @@
-import { scheduledRetryWaitKind } from "@corpforge/shared";
+import { scheduledRetryWaitKind, type TaskInterruptionPresentation } from "@corpforge/shared";
+import { formatMonitorEta } from "./issue-monitor";
 import { formatDateTime } from "./utils";
 
 type RetryAwareRun = {
@@ -28,6 +29,7 @@ export const RETRY_WAIT_LABELS = {
 const RETRY_REASON_LABELS: Record<string, string> = {
   native_provider_overloaded: "Model at capacity",
   ai_connection_pool_wait: "Waiting for pool usage to recover",
+  agent_pause_lifted: "Agent resumed",
   transient_failure: "Transient failure",
   provider_connection_wait: "Waiting for the AI provider connection",
   missing_issue_comment: "Missing task comment",
@@ -50,6 +52,13 @@ export function formatRetryReason(reason: string | null | undefined) {
   const normalized = readNonEmptyString(reason);
   if (!normalized) return null;
   return RETRY_REASON_LABELS[normalized] ?? normalized.replace(/_/g, " ");
+}
+
+export function formatInterruptionStart({ nextRetryAt, retryWait }: Pick<TaskInterruptionPresentation, "nextRetryAt" | "retryWait">) {
+  const remainingMs = Date.parse(nextRetryAt ?? "") - Date.now();
+  if (retryWait?.reason === "activity_hours") return `Work starts ${nextRetryAt && remainingMs > 0 ? formatMonitorEta(nextRetryAt) : "now"}.`;
+  const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  return `Trying again in ${seconds > 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}s`}…`;
 }
 
 export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary | null {

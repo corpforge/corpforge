@@ -2225,6 +2225,18 @@ describeEmbeddedPostgres("attention service", () => {
     expect(await blockerAttentionOf(companyId, blockedId)).toMatchObject({ state: "covered", blockingTreeLive: true });
   });
 
+  it("does not ask for a person while a blocker waits for activity hours", async () => {
+    const { companyId, workerId, ids } = await seedBlockerChain("AAH", ["blocked", "todo"]);
+    const [retry] = await db.insert(heartbeatRuns).values({
+      companyId, agentId: workerId, status: "scheduled_retry", scheduledRetryReason: "ai_connection_pool_wait",
+      scheduledRetryAttempt: 1, scheduledRetryAt: fromNow(180), contextSnapshot: { issueId: ids[1], wakeReason: "activity_hours_retry" },
+    }).returning();
+    await db.update(issues).set({ executionRunId: retry!.id }).where(eq(issues.id, ids[1]!));
+
+    expect(await blockerRows(companyId)).toEqual([]);
+    expect(await blockerAttentionOf(companyId, ids[0]!)).toMatchObject({ state: "covered", blockingTreeLive: true });
+  });
+
   it.each<{ kind: string; run: () => Partial<typeof heartbeatRuns.$inferInsert>; agentStatus?: string }>([
     { kind: "is long overdue", run: () => ({ scheduledRetryAt: fromNow(-6) }) },
     { kind: "has no time", run: () => ({ scheduledRetryAt: null }) },

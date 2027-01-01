@@ -26,6 +26,13 @@ describe("ordinary task interruption", () => {
   const render = async (presentation = failed, options: { canRetry?: boolean; optimistic?: boolean; takingLonger?: boolean; error?: Error } = {}) => {
     await act(async () => root.render(<ExecutionBlockerNotice presentation={presentation} canRetry onRetry={retry} {...options} />));
   };
+  it("says when work starts, without a Retry, while a task waits for activity hours", async () => {
+    await render({ ...failed, state: "retry_scheduled", canRetry: false, nextRetryAt: new Date(Date.now() + 2 * 60 * 60_000 + 30_000).toISOString(),
+      retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } });
+    expect(container.textContent).toBe("Waiting for activity hours. Work starts in 2h.");
+    expect(container.querySelector("button")).toBeNull();
+  });
+
   it("offers one Retry without delegating infrastructure chores", async () => {
     await render();
     expect(container.textContent).toContain("Couldn’t finish this attempt. Your message is saved.");

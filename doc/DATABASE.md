@@ -785,11 +785,12 @@ If embedded PostgreSQL stops unexpectedly, the server starts it again on the sam
 - **Memory shortage:** the server retries without a limit. The wait grows from 1 second to 60 seconds. A memory exit code of PostgreSQL decides first. Otherwise, the last log line that explains the stop decides. Lines about a client or a query do not count.
 - **Other causes**, such as damaged data: the server stops after three attempts. A restart that lasts less than one minute counts as a failed attempt.
 - **Windows:** before each restart, the server stops the child processes that the stopped PostgreSQL left behind. Such a process can keep the shared memory and block every restart. The server stops a process only if it is a PostgreSQL child process (`--forkchild=`), its parent is the stopped PostgreSQL and is no longer running, and it was created before that PostgreSQL stopped. The server never stops a main PostgreSQL process.
+- **PostgreSQL stops before it is ready:** the start fails at most about one second after PostgreSQL stops, also if one of its child processes stays alive. The server uses that second to read the last log lines.
 - **Unclear cause**, such as `spawn UNKNOWN`: the server uses the cause of the previous failure.
 - The server never starts a second PostgreSQL while `postmaster.pid` names a live process.
 - The server starts PostgreSQL with `lc_messages=C`, because it reads the log. This setting overrides `postgresql.conf`.
 
-If only the server dies, Windows stops PostgreSQL with it, and the next server starts its own. On other systems, PostgreSQL can stay alive. The next server reuses it and does not supervise it.
+If only the server dies, Windows stops PostgreSQL with it, and the next server starts its own. A PostgreSQL child process can stay and block that start. Thus, on Windows, the server looks for such processes before it starts an existing database. It stops a process only if it is a PostgreSQL child process, its parent is no longer running, and its working directory is the data directory of this instance. If Windows does not let the server read the command line or the directory of a process, it does not stop that process, and it writes a warning with the process ID. If this check fails, the server writes a warning and continues. On other systems, PostgreSQL can stay alive. The next server reuses it and does not supervise it.
 
 A server that holds running work does not wait for hours. If its controller instance lease cannot be renewed for 60 seconds, it exits, and the next server start recovers the runs (see "controller instance lease" in `doc/execution-semantics.md`). CorpForge Desktop starts that server again. Without the desktop app, use a process supervisor.
 

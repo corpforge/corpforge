@@ -100,6 +100,7 @@ import { useStreamlinedUiEnabled } from "../hooks/useStreamlinedUiEnabled";
 import { Inbox as LegacyInbox } from "./LegacyInbox";
 
 import { StatusIcon } from "../components/StatusIcon";
+import { formatInterruptionStart } from "../lib/runRetryState";
 import { cn } from "../lib/utils";
 import { StatusBadge } from "../components/StatusBadge";
 import { approvalLabel, defaultTypeIcon, typeIcon } from "../components/ApprovalPayload";
@@ -407,7 +408,7 @@ export function FailedRunInboxRow({
   const displayError = isRetrying ? "Thinking"
     : interruption?.retryWait
       ? interruption.state === "retry_scheduled"
-        ? `${interruption.retryWait.message} Trying again in ${retrySeconds > 60 ? `${Math.ceil(retrySeconds / 60)}m` : `${retrySeconds}s`}…`
+        ? `${interruption.retryWait.message} ${formatInterruptionStart(interruption)}`
         : interruption.retryWait.message
     : interruption?.state === "working" ? "Thinking"
     : interruption?.state === "retry_scheduled" ? `Trying again in ${retrySeconds}s…`
