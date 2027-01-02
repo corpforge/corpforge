@@ -12701,6 +12701,8 @@ async function executeCorpforgeNativeSessionAttempt(
         // The hold's reset deadline belongs to the provider-limit owner.
         if (providerLimit?.plan.automatic) await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitResume,
           JSON.stringify({ companyId: input.execution.binding.companyId }));
+        if (providerLimit) await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation,
+          JSON.stringify({ companyId: input.execution.binding.companyId }));
         await issueRecoveryActionService(
           tx as unknown as Db,
         ).upsertSourceScoped({

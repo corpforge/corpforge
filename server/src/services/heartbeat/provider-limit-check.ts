@@ -23,7 +23,7 @@ import {
   PROVIDER_LIMIT_CATEGORIES,
   PROVIDER_LIMIT_ERROR_CODES,
 } from "../native-runtime/native-startup-retry.js";
-import { requestProviderLimitResumeRetry, type PrepareChatRetry } from "../native-runtime/provider-limit-resume.js";
+import { providerLimitResumeDeadline, readNativeUsageLimitReset, requestProviderLimitResumeRetry, type PrepareChatRetry } from "../native-runtime/provider-limit-resume.js";
 import type { PluginWorkerManager } from "../plugin-worker-manager.js";
 import { managedProviderAccount, resolveProviderAccount, resolveProviderModel, resolveTaskProvider, type RoutineEnvReader, type TaskProvider } from "../provider-account.js";
 import { describeProviderModel, PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity, providerLimitIdentityKey, readProviderLimitAccount, readProviderLimitIdentity } from "../provider-limit-identity.js";
@@ -239,6 +239,13 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return hold ? (await currentLimit(companyId, hold, hold.sourceRunId ?? undefined))?.resetAt ?? null : null;
   }
 
+  async function latestAutomaticStart(companyId: string, wait: ResolvedWait): Promise<Date | null> {
+    if (wait.kind !== "hold" || !wait.sourceRunId) return null;
+    const reset = await readNativeUsageLimitReset(db, { id: wait.sourceRunId, companyId });
+    const observedAt = reset?.observedAt ?? wait.limitedAt;
+    return observedAt && providerLimitResumeDeadline(observedAt);
+  }
+
   const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
 
   async function probeUsage(target: ResolvedWait): Promise<UsageProbe> {
@@ -362,9 +369,11 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const result = await (async () => {
         const [current] = await resolveWaits(companyId, [wait]);
         if (!current || current.key !== wait.key || current.provider.limitAccount !== wait.provider.limitAccount) return "stopped";
+        const latest = reason === "account_changed" ? await latestAutomaticStart(companyId, current) : null;
+        if (latest && new Date() > latest) return "stopped";
         const limit = await currentLimit(companyId, current);
         if (limit) {
-          limits.push(limit.resetAt.getTime());
+          if (!latest || limit.resetAt <= latest) limits.push(limit.resetAt.getTime());
           return "stopped";
         }
         return resumeWait(companyId, current, reason, actor, since, prepareChatRetry);

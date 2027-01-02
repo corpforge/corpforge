@@ -15,7 +15,7 @@ if (!recoveryPostgresSupport.supported) console.warn(`Skipping provider limit ac
 
 describePostgres("the account that reported the usage limit", () => {
   const fixture = useProviderLimitFixture("limit-account");
-  const { dispatched, probe, provider, contexts, seedCompany, addPerson, limitFailure, seedAgent, wake, reachLimit, addTask, configure, scheduledRetry, waitingAgent, check, settle, expectUntouched, whileListening } = fixture;
+  const { dispatched, executions, probe, provider, contexts, seedCompany, addPerson, limitFailure, seedAgent, wake, reachLimit, addTask, configure, scheduledRetry, waitingAgent, check, settle, expectUntouched, whileListening } = fixture;
   let db: typeof fixture.db;
   let heartbeat: typeof fixture.heartbeat;
   beforeAll(() => { ({ db, heartbeat } = fixture); });
@@ -26,7 +26,9 @@ describePostgres("the account that reported the usage limit", () => {
   const expectStartedOnce = async (f: Fixture) => {
     await expect.poll(async () => { await settle(); return (await started(f)).length; }, { timeout: 15_000 }).toBe(1);
     await settle();
-    expect(await started(f)).toHaveLength(1);
+    const [run, ...others] = await started(f);
+    expect(others).toEqual([]);
+    expect(executions.filter(runId => runId === run!.id)).toHaveLength(1);
   };
   const expectHeld = async (f: Fixture) => {
     const task = await addTask(f);
@@ -264,6 +266,17 @@ describePostgres("the account that reported the usage limit", () => {
     expect(held.waiting!.scheduledRetryAt!.getTime()).toBeGreaterThan(Date.now() + 4 * HOUR);
   }, 60_000);
 
+  it("waits for the reset in the provider's failure when the run also recorded an earlier time that already ended", async () => {
+    const f = await seedAgent(await seedCompany());
+    const { providerLimitIdentity } = (await reachLimit(f, new Date(Date.now() + HOUR))).contextSnapshot!;
+    const failure = limitFailure(new Date(Date.now() - 1000), 0);
+    await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, ...failure, contextSnapshot: { providerLimitIdentity },
+      resultJson: { ...failure.resultJson, providerFailure: { schema: "corpforge.provider-failure.v1", provider: "openai", phase: "turn", category: "rate_limit",
+        retryability: "transient", message: "Usage limit reached", retryAt: new Date(Date.now() + 6 * HOUR).toISOString() } } });
+    const held = await expectHeld(f);
+    expect(held.waiting!.scheduledRetryAt!.getTime()).toBeGreaterThan(Date.now() + 5 * HOUR);
+  }, 60_000);
+
   it.each([true, false])("holds project work without a task for the limit of the project's credential (workspace=%s)", async workspace => {
     const f = await seedAgent(await seedCompany());
     const [remote] = await db.insert(environments).values({ name: `Remote ${f.agentId}`, driver: "ssh", envVars: {} }).returning();
@@ -337,6 +350,22 @@ describePostgres("the account that reported the usage limit", () => {
         expect(errors).toEqual([]);
       });
     } finally { await db.execute(sql.raw(`drop function ${name}() cascade`)); }
+  }, 60_000);
+
+  it("starts the quota retry once when the account changed while the run that failed was still working", async () => {
+    const f = await seedAgent(await seedCompany(), { env: { OPENAI_API_KEY: "account-a" } });
+    await whileListening(heartbeatService(db), async errors => {
+      provider.resetAt = new Date(Date.now() + 5 * HOUR);
+      provider.during = async () => {
+        provider.during = async () => { provider.resetAt = null; };
+        await configure(f, { env: { OPENAI_API_KEY: "account-b" } });
+        await new Promise(resolve => setTimeout(resolve, 2500));
+      };
+      await wake(f);
+      await expectStartedOnce(f);
+      expect(errors).toEqual([]);
+    });
+    expect(await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId), eq(heartbeatRuns.errorCode, "provider_quota")))).toHaveLength(1);
   }, 60_000);
 
   it("starts a wait once when its agent resumes after its account changed during the pause", async () => {

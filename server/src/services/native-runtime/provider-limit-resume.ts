@@ -82,6 +82,8 @@ export async function readNativeUsageLimitReset(
     withinAutomaticWait: resetAt.getTime() - observedAt.getTime() <= PROVIDER_LIMIT_RESUME_MAX_WAIT_MS };
 }
 
+export const providerLimitResumeDeadline = (observedAt: Date) => new Date(observedAt.getTime() + PROVIDER_LIMIT_RESUME_MAX_WAIT_MS);
+
 /** The user whose authority Retry uses: the requester, else the run's accountable user. */
 async function accountableUser(db: Pick<Db, "select">, run: typeof heartbeatRuns.$inferSelect) {
   const [wake] = run.wakeupRequestId ? await db.select({ type: agentWakeupRequests.requestedByActorType,
@@ -144,6 +146,7 @@ const NOT_RETRIED = {
   retry_stale: "a newer run exists",
   retry_refused: "Retry was not allowed for the accountable user",
   reset_stale: "the reset passed more than a day ago",
+  wait_limit_reached: "the usage limits lasted longer than the eight days that an automatic Retry can wait",
 } as const;
 type NotRetriedReason = keyof typeof NOT_RETRIED;
 
@@ -208,6 +211,8 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   }
   const waitedUntil = Date.parse(String(action.evidence?.providerLimitResetAt ?? ""));
   if (reset && now.getTime() - Math.max(reset.resetAt.getTime(), waitedUntil || 0) > STALE_RESET_MS) return done("reset_stale", { resetAt: reset.resetAt.toISOString() });
+  const latest = reset && providerLimitResumeDeadline(reset.observedAt);
+  if (latest && now > latest) return done("wait_limit_reached");
   const issueId = action.sourceIssueId;
   const [issue] = await db.select({ status: issues.status, assigneeAgentId: issues.assigneeAgentId }).from(issues)
     .where(and(eq(issues.companyId, run.companyId), eq(issues.id, issueId)));
@@ -215,6 +220,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   const actorId = await accountableUser(db, run);
   if (!actorId) return done("no_accountable_user");
   const limitedUntil = reset ? await input.limitedUntil?.() ?? null : null;
+  if (latest && limitedUntil && limitedUntil > latest) return done("wait_limit_reached");
   if (limitedUntil && limitedUntil > now) {
     if (action.evidence?.providerLimitResetAt !== limitedUntil.toISOString()) await db.update(issueRecoveryActions).set({
       nextAction: providerLimitNextAction({ automatic: true, resetAt: limitedUntil, actorId }),

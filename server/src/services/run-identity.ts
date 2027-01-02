@@ -235,9 +235,9 @@ export function runIdentityRequest(input: {
   };
 }
 
-async function originIdentityId(executor: Pick<Db, "select">, input: RunIdentityRequest, retryOrigin: string | null) {
+async function originIdentity(executor: Pick<Db, "select">, input: RunIdentityRequest, retryOrigin: string | null) {
   const [parent] = input.parentRunId
-    ? await executor.select({ activeIdentityContextId: heartbeatRuns.activeIdentityContextId }).from(heartbeatRuns)
+    ? await executor.select({ activeIdentityContextId: heartbeatRuns.activeIdentityContextId, errorCode: heartbeatRuns.errorCode }).from(heartbeatRuns)
       .where(and(eq(heartbeatRuns.id, input.parentRunId), eq(heartbeatRuns.companyId, input.companyId)))
     : [];
   const [interaction] = input.interactionId && input.issueId
@@ -245,7 +245,11 @@ async function originIdentityId(executor: Pick<Db, "select">, input: RunIdentity
       .where(and(eq(issueThreadInteractions.id, input.interactionId), eq(issueThreadInteractions.companyId, input.companyId),
         eq(issueThreadInteractions.issueId, input.issueId)))
     : [];
-  return retryOrigin ?? interaction?.sourceIdentityContextId ?? input.parentContextId ?? parent?.activeIdentityContextId ?? null;
+  const waitedIdentityId = parent?.errorCode === "provider_limit_wait" ? parent.activeIdentityContextId : null;
+  return {
+    id: retryOrigin ?? waitedIdentityId ?? interaction?.sourceIdentityContextId ?? input.parentContextId ?? parent?.activeIdentityContextId ?? null,
+    keepsCause: retryOrigin === null && waitedIdentityId !== null,
+  };
 }
 
 async function acceptedIdentity(executor: Pick<Db, "select">, companyId: string, id: string) {
@@ -275,15 +279,15 @@ export async function previewRunIdentityUser(db: Db, input: RunIdentityRequest):
   }
   const operator = await explicitOperatorRunIdentity(db, run);
   if (operator) return operator.actorId;
-  const author = (await identityMessages(db, input)).at(-1)?.authorUserId;
-  if (author) return author;
   const retryId = run.contextSnapshot?.taskRetryRequestId;
   const [receipt] = typeof retryId === "string" ? await db.select({ payload: agentWakeupRequests.payload }).from(agentWakeupRequests)
     .where(and(eq(agentWakeupRequests.id, retryId), eq(agentWakeupRequests.companyId, input.companyId), eq(agentWakeupRequests.agentId, run.agentId))) : [];
-  const retryOrigin = readTaskRetryIntent(receipt?.payload)?.boardMessageOrigin?.identityContextId ?? null;
-  if (run.contextSnapshot?.boardMessageRetry === true && !retryOrigin) return undefined;
-  const originId = await originIdentityId(db, input, retryOrigin);
-  return originId ? (await acceptedIdentity(db, input.companyId, originId))?.responsibleUserId : input.responsibleUserId;
+  if (run.contextSnapshot?.boardMessageRetry === true || readTaskRetryIntent(receipt?.payload)?.boardMessageOrigin) return undefined;
+  const { id } = await originIdentity(db, input, null);
+  const origin = id ? await acceptedIdentity(db, input.companyId, id) : null;
+  if (origin === undefined) return undefined;
+  const author = (await identityMessages(db, input)).at(-1)?.authorUserId;
+  return author ?? (origin ? origin.responsibleUserId : input.responsibleUserId);
 }
 
 /** Called only for newly dispatched runs. Historical rows are never backfilled. */
@@ -342,7 +346,7 @@ export async function initializeRunIdentity(db: Db, input: RunIdentityRequest) {
         retryOrigin = origin.identityContextId;
       }
     }
-    const parentId = operatorIdentity ? null : await originIdentityId(tx, input, retryOrigin);
+    const { id: parentId, keepsCause } = operatorIdentity ? { id: null, keepsCause: false } : await originIdentity(tx, input, retryOrigin);
     const origin = parentId ? await acceptedIdentity(tx, input.companyId, parentId) : undefined;
     if (parentId && !origin)
       throw forbidden("Originating execution identity is unavailable");
@@ -352,7 +356,7 @@ export async function initializeRunIdentity(db: Db, input: RunIdentityRequest) {
       responsibleUserId: operatorIdentity?.actorId ?? (origin ? origin.responsibleUserId : input.responsibleUserId),
       parentContextId: origin?.id ?? null,
       cause:
-        operatorIdentity ? operatorIdentity.cause : origin?.cause === "company_default" ? "company_default" : input.cause,
+        operatorIdentity ? operatorIdentity.cause : origin && (keepsCause || origin.cause === "company_default") ? origin.cause : input.cause,
       correlationId: "dispatch",
     });
     for (const { id, authorUserId } of await identityMessages(tx, input)) {

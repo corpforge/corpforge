@@ -18,7 +18,7 @@ import { registerIssueRecoveryWork } from "./recovery/work.js";
 import { registerRunDispatchWork } from "./heartbeat/dispatch-work.js";
 import { NATIVE_RETAINED_OWNER_WAIT } from "./native-runtime/native-controller-recovery.js";
 import { describeFailedAttachment } from "./native-runtime/remote-warm-session-recovery.js";
-import { createProviderLimitWait } from "./heartbeat/provider-limit-wait.js";
+import { createProviderLimitWait, requestRecoveryIfAccountChanged } from "./heartbeat/provider-limit-wait.js";
 import { createProviderLimitCheck } from "./heartbeat/provider-limit-check.js";
 import { createActivityHoursWait } from "./heartbeat/activity-hours-wait.js";
 import { externalConversationSettlementWork } from "./external-conversation-settlement-work.js";
@@ -176,6 +176,7 @@ import {
   CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY,
   CORPFORGE_HARNESS_CHECKOUT_KEY,
   attestReviewedExternalChatRun,
+  isAcceptedPlanContinuationWake,
   resolveAcceptedPlanWakeRoutingDecision,
   clearInteractionContinuationWakeContext,
   CORPFORGE_WAKE_PAYLOAD_KEY,
@@ -916,6 +917,7 @@ export function heartbeatService(
     resolveResponsibleUserIdForRunSeed,
     resolveResponsibleUserIdForRun,
     previewResponsibleUserId,
+    recordIdentityBeforeWait,
     resolveResponsibleUserIdForRunContext,
   } = createHeartbeatRunPreparation(db);
   let shutdownInProgress = false;
@@ -1909,16 +1911,20 @@ export function heartbeatService(
   ) {
     let releaseClaim = captureClaimedLegacyController(runId);
     const onClaimed = () => { releaseClaim = captureClaimedLegacyController(runId); };
+    let startedWith: typeof agents.$inferSelect | undefined;
+    const onAgentRead = (agent: typeof agents.$inferSelect) => { startedWith = agent; };
     try {
-      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed)));
+      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed, onAgentRead)));
     } finally {
       releaseClaim();
+      if (startedWith) await requestRecoveryIfAccountChanged(db, startedWith);
     }
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
     previewResponsibleUserId,
+    recordIdentityBeforeWait,
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
@@ -1960,6 +1966,7 @@ export function heartbeatService(
     runId: string,
     runOptions: { nativeLeaseOwner?: string; nativeRestartRecovery?: NativeRestartRecoveryClaim; onNativeExecutionLeaseAcquired?: () => Promise<void> },
     onClaimed: () => void,
+    onAgentRead: (agent: typeof agents.$inferSelect) => void,
   ) {
     const attemptStartedAtMs = Date.now();
     let attestedQuestionResponseAtMs: number | null = null;
@@ -2207,6 +2214,7 @@ export function heartbeatService(
         if (failedRun) await releaseIssueExecutionAndPromote(failedRun);
         return;
       }
+      onAgentRead(loadedAgent);
       let agent = loadedAgent;
 
       // The claimed adapter identity is immutable recovery evidence. Do not
@@ -2514,14 +2522,7 @@ export function heartbeatService(
       }
       const workspaceProjectContext = externalProvider ? null : executionProjectId === taskProjectId
         ? taskProjectContext : await loadProjectContext(executionProjectId);
-      const acceptedPlanContinuationWake = issueContext && !isConversation(issueContext)
-        ? readNonEmptyString(context.workspaceRefreshReason) ===
-            "accepted_plan_confirmation" ||
-          (issueContext.workMode === "planning" &&
-            readNonEmptyString(context.interactionKind) ===
-              "request_confirmation" &&
-            readNonEmptyString(context.interactionStatus) === "accepted")
-        : false;
+      const acceptedPlanContinuationWake = isAcceptedPlanContinuationWake(issueContext, context);
       const acceptedPlanWakeRoutingDecision = issueContext
         ? await timePreparation("plan_wake_routing", () => resolveAcceptedPlanWakeRoutingDecision({
             db,

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { agents, heartbeatRuns, type Db } from "@corpforge/db";
 import { readProviderFailure, type ProviderFailure } from "@corpforge/shared";
 import { logger } from "../../middleware/logger.js";
@@ -59,6 +59,17 @@ const reportedProviderLimit = () => and(
   ),
 );
 
+const reportedReset = sql<string | null>`${heartbeatRuns.resultJson} #>> '{providerFailure,retryAt}'`;
+const retryNotBefore = sql<string | null>`${heartbeatRuns.resultJson} ->> 'retryNotBefore'`;
+const hasProviderFailure = sql`jsonb_typeof(${heartbeatRuns.resultJson} -> 'providerFailure') = 'object'`;
+const resetEnded = (now: Date) => {
+  const ended = (reset: typeof reportedReset) =>
+    sql`(${reset} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$' and ${reset} collate "C" <= ${now.toISOString()})`;
+  return sql`coalesce(case when ${hasProviderFailure}
+    then ${ended(reportedReset)} and (${retryNotBefore} is null or ${ended(retryNotBefore)})
+    else ${ended(retryNotBefore)} end, false)`;
+};
+
 export async function hasRecentProviderLimit(db: Db, scope: ProviderLimitEvidenceScope): Promise<boolean> {
   const [limited] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
     recentCompanyRuns(db, scope), reportedProviderLimit(),
@@ -91,19 +102,19 @@ export async function agentProviderLimitCooldown(db: Db, input: {
       errorCode: heartbeatRuns.errorCode,
       observedAt: sql<Date>`${observedAt}`.mapWith(heartbeatRuns.updatedAt),
       providerFailure: sql<unknown>`${heartbeatRuns.resultJson} -> 'providerFailure'`,
-      retryNotBefore: sql<string | null>`${heartbeatRuns.resultJson} ->> 'retryNotBefore'`,
+      retryNotBefore,
       identity: recordedIdentity,
     })
     .from(heartbeatRuns)
     .where(and(
       recentCompanyRuns(db, input),
       reportedProviderLimit(),
+      not(resetEnded(input.now)),
       or(
         account ? and(ownRun, or(isNull(recordedAccount), eq(recordedAccount, account))) : ownRun,
         input.identity ? and(eq(recordedAccount, input.identity.account), eq(recordedModel, input.identity.model)) : undefined,
       ),
-    ))
-    .orderBy(desc(observedAt));
+    ));
   const limitedAccounts = [...new Set(rows.flatMap(row => readProviderLimitAccount(row.identity) ?? []))];
   const successes = rows.length ? await db.select({ agentId: heartbeatRuns.agentId, identity: recordedIdentity,
     startedAt: sql<Date>`max(${heartbeatRuns.startedAt})`.mapWith(heartbeatRuns.startedAt),

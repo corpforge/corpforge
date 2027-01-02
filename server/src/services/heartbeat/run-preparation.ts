@@ -13,7 +13,8 @@ import { boundRunIssueIdSql } from "../run-task-binding.js";
 import { isBrowserUseConnection } from "../browser-use-client.js";
 import { restConnectorFor } from "../connectors/rest-registry.js";
 import { nativeProviderCatalogFor } from "../native-provider-catalogs.js";
-import { explicitOperatorRunIdentity, previewRunIdentityUser, runIdentityRequest } from "../run-identity.js";
+import { isConversation } from "../agent-conversations.js";
+import { explicitOperatorRunIdentity, initializeRunIdentity, previewRunIdentityUser, runIdentityRequest } from "../run-identity.js";
 import { logger } from "../../middleware/logger.js";
 import {
   type DurableChatWakeupRequest,
@@ -1789,6 +1790,17 @@ type AcceptedPlanWakeRoutingDecision = {
   suppressAcceptedContinuation: boolean;
 };
 
+export function isAcceptedPlanContinuationWake(
+  issueContext: { conversationAgentId: string | null; conversationUserId: string | null; workMode: string } | null,
+  context: Record<string, unknown>,
+) {
+  return issueContext !== null && !isConversation(issueContext) && (
+    readNonEmptyString(context.workspaceRefreshReason) === "accepted_plan_confirmation" ||
+    (issueContext.workMode === "planning" && readNonEmptyString(context.interactionKind) === "request_confirmation" &&
+      readNonEmptyString(context.interactionStatus) === "accepted")
+  );
+}
+
 export async function resolveAcceptedPlanWakeRoutingDecision(args: {
   db: Db;
   companyId: string;
@@ -3328,15 +3340,35 @@ export function createHeartbeatRunPreparation(db: Db) {
     });
   }
 
-  async function previewResponsibleUserId(run: typeof heartbeatRuns.$inferSelect): Promise<string | null | undefined> {
+  type IdentityIssueContext = Awaited<ReturnType<typeof getIssueExecutionContext>> | null;
+
+  async function readIdentityContext(run: typeof heartbeatRuns.$inferSelect) {
     const context = { ...parseObject(run.contextSnapshot) };
-    if (Object.hasOwn(context, "chatFailedRunRetry")) return undefined;
+    const issueId = readNonEmptyString(context.issueId);
+    return { context, issueContext: issueId ? await getIssueExecutionContext(run.companyId, issueId) : null };
+  }
+
+  async function identityRequestBeforeDispatch(run: typeof heartbeatRuns.$inferSelect, context: Record<string, unknown>, issueContext: IdentityIssueContext) {
+    const wakeCommentId = deriveCommentId(context, null);
+    const responsibleUserId = await resolveResponsibleUserIdForRun({ run, contextSnapshot: context, issueContext,
+      routineEnvContext: await getRoutineEnvForExecutionIssue(run.companyId, issueContext) });
+    return runIdentityRequest({ run, context, issueContext, responsibleUserId, wakeCommentId, replaysMessages: false });
+  }
+
+  async function recordIdentityBeforeWait(run: typeof heartbeatRuns.$inferSelect) {
+    const { context, issueContext } = await readIdentityContext(run);
+    if (Object.hasOwn(context, "chatFailedRunRetry")) throw new Error("A chat retry is authorized only when it starts");
+    const routing = await resolveAcceptedPlanWakeRoutingDecision({ db, companyId: run.companyId, agentId: run.agentId, issueId: issueContext?.id ?? null,
+      acceptedPlanContinuationWake: isAcceptedPlanContinuationWake(issueContext, context), contextSnapshot: context });
+    if (routing?.suppressAcceptedContinuation) clearInteractionContinuationWakeContext(context);
+    return initializeRunIdentity(db, await identityRequestBeforeDispatch(run, context, issueContext));
+  }
+
+  async function previewResponsibleUserId(run: typeof heartbeatRuns.$inferSelect): Promise<string | null | undefined> {
+    if (Object.hasOwn(parseObject(run.contextSnapshot), "chatFailedRunRetry")) return undefined;
     try {
-      const issueId = readNonEmptyString(context.issueId);
-      const issueContext = issueId ? await getIssueExecutionContext(run.companyId, issueId) : null;
-      const responsibleUserId = await resolveResponsibleUserIdForRun({ run, contextSnapshot: context, issueContext,
-        routineEnvContext: await getRoutineEnvForExecutionIssue(run.companyId, issueContext) });
-      const request = runIdentityRequest({ run, context, issueContext, responsibleUserId, wakeCommentId: deriveCommentId(context, null), replaysMessages: false });
+      const { context, issueContext } = await readIdentityContext(run);
+      const request = await identityRequestBeforeDispatch(run, context, issueContext);
       const userId = await previewRunIdentityUser(db, request);
       const mayDropInteraction = request.interactionId && context.interactionKind === "request_confirmation" && context.interactionStatus === "accepted";
       if (!mayDropInteraction) return userId;
@@ -3349,6 +3381,7 @@ export function createHeartbeatRunPreparation(db: Db) {
 
   return {
     previewResponsibleUserId,
+    recordIdentityBeforeWait,
     toAgentOrgRow,
     listCompanyAgentOrgRows,
     groupAgentOrgRowsByCompany,

@@ -3357,9 +3357,17 @@ failure from the last day that can affect the agent. It uses the same data as th
 run that will start: the task's project, or the project of a run without a task,
 and the person who will be responsible for the run. This person can be different
 from the person of the task, for example in a continuation of work that another
-person requested. A wait keeps this person for its retry. When CorpForge cannot
+person requested. When CorpForge cannot
 know the person and the account depends on the person, the account is not known.
 It never uses the personal secret of another person.
+
+Before CorpForge cancels a run to wait for a limit, it records the execution
+identity of that run, as it does for a run that starts. The retry inherits the
+person and the cause of that identity, also after several waits. Thus a wait does
+not change what the work can use: a person selected by `company_default` still
+gives no personal consent, and work without a responsible person does not get the
+person of the task. When CorpForge cannot record the identity, the run does not
+wait. It starts, and the usual identity checks accept or refuse it.
 
 When a person or an agent saves a change of the adapter, its configuration, the
 AI connection or the default environment of an agent, the same transaction
@@ -3374,9 +3382,18 @@ When that limit is still active, the task shows the new reset and its automatic
 Retry waits for it. When the agent returns to an account whose limit ended, the
 Retry starts immediately.
 
+The automatic Retry of a blocked native task never waits more than eight days
+after the failure that blocked the task, also when new limits follow one another.
+When a limit ends after that time, or the time has passed, CorpForge closes the
+automatic Retry as not requested and the task says why. Neither recovery nor the
+reset deadline schedules it again. After the eight days, an account change does
+not start the task either. A person can still use Retry or check the usage limit.
+
 The same recovery runs when an agent can work again after a pause or another hold,
-because its account can change while it cannot work. It also runs when the
-account configuration changed while CorpForge was saving a wait.
+because its account can change while it cannot work. It also runs when a run ends
+and the account configuration of its agent changed after the run started, and when
+a native run blocks its task because of a usage limit. Thus a run that fails with
+the limit of the earlier account does not hold the task.
 
 For a blocked native task, CorpForge requests at most three Retries for account
 changes without a successful run between them. A repeated request for the same

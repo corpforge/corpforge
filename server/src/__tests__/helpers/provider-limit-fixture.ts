@@ -27,9 +27,10 @@ export function useProviderLimitFixture(name: string) {
   let heartbeat: ReturnType<typeof heartbeatService>;
   const adapterTypes: AdapterType[] = [adapterType, "claude_local", "gemini_local", "kimi_local"];
   const dispatched = new Set<string>();
+  const executions: string[] = [];
   type Setup = { model: string | null; key: string | null };
   const probe = { checks: available, calls: 0, models: [] as Array<string | null>, keys: [] as Array<string | null>, before: async () => {}, limited: (_setup: Setup) => false };
-  const provider = { resetAt: null as Date | null };
+  const provider = { resetAt: null as Date | null, during: async (_runId: string) => {} };
   const setupOf = (config: Record<string, unknown>): Setup => ({
     model: typeof config.model === "string" ? config.model
       : Object.values(modelVariables).map(name => (config.env as Record<string, unknown> | undefined)?.[name]).find((value): value is string => typeof value === "string") ?? null,
@@ -49,6 +50,8 @@ export function useProviderLimitFixture(name: string) {
       ...findActiveServerAdapter(type)!, type, supportsLocalAgentJwt: false,
       execute: async input => {
         contexts.push(input.context);
+        executions.push(input.runId);
+        await provider.during(input.runId);
         if (provider.resetAt) {
           return { exitCode: 1, signal: null, timedOut: false, errorCode: "provider_quota", errorFamily: "provider_quota",
             errorMessage: "Usage limit reached", retryNotBefore: provider.resetAt.toISOString() };
@@ -78,6 +81,7 @@ export function useProviderLimitFixture(name: string) {
     probe.before = async () => {};
     probe.limited = () => false;
     provider.resetAt = null;
+    provider.during = async () => {};
   });
 
   afterEach(async () => {
@@ -195,7 +199,7 @@ export function useProviderLimitFixture(name: string) {
   return {
     get db() { return db; },
     get heartbeat() { return heartbeat; },
-    dispatched, probe, provider, contexts, seedCompany, addPerson, limitFailure, seedAgent, wake, reachLimit, addTask, configure, scheduledRetry,
+    dispatched, executions, probe, provider, contexts, seedCompany, addPerson, limitFailure, seedAgent, wake, reachLimit, addTask, configure, scheduledRetry,
     waitingAgent, check, settle, read, expectUntouched, whileListening,
   };
 }
