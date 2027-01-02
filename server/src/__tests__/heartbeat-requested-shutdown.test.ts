@@ -176,7 +176,7 @@ suite("server shutdowns and the failure retry budget", () => {
     expect((await heartbeat.getRun(f.runId))?.resultJson).toMatchObject({ truncated: true, serverShutdownCause: "requested" });
   }, 60_000);
 
-  it.each(["server_error", "signal", "host_lost", undefined] as const)(
+  it.each(["server_error", "signal", undefined] as const)(
     "spends the failure budget when the shutdown cause is %s", async cause => {
       const f = await seed();
       let runId = f.runId;

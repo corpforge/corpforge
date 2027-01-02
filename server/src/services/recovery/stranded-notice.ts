@@ -8,6 +8,7 @@ import {
   type NoticeMetadataSection,
 } from "./notice-format.js";
 import { PROVIDER_UNREACHABLE_NEXT_ACTION } from "../provider-connection-wait.js";
+import { SERVER_OUTAGE_RETRY_MAX_ATTEMPTS } from "../server-shutdown-cause.js";
 
 /** The saved version is unchanged by a failed restore; the run names the failed step. */
 export const REMOTE_WORKSPACE_RESTORE_NEXT_ACTION =
@@ -107,6 +108,23 @@ export function buildProviderUnreachableRecoveryNoticeSeed(): StrandedRecoveryNo
     body: "CorpForge could not reach the AI provider and has stopped retrying after about 12 hours of attempts. "
       + `The last run was cut off by a network failure, so the task is not finished. ${PROVIDER_UNREACHABLE_NEXT_ACTION}`,
     nextAction: PROVIDER_UNREACHABLE_NEXT_ACTION,
+    tone: "danger",
+  };
+}
+
+export const SERVER_OUTAGE_NEXT_ACTION =
+  "Find out why CorpForge or the computer stopped, and check whether this task causes it. Then retry the task.";
+
+export const SERVER_OUTAGE_LIMIT_REASON = "server_outage_limit";
+export const SERVER_OUTAGE_LIMIT_MESSAGE =
+  `CorpForge stopped too many times during this task, so automatic retries ended. ${SERVER_OUTAGE_NEXT_ACTION}`;
+
+export function buildServerOutageLimitNoticeSeed(): StrandedRecoveryNoticeSeed {
+  return {
+    title: "CorpForge stopped too many times during this task",
+    body: `CorpForge stopped suddenly while this task was running, and resumed it ${SERVER_OUTAGE_RETRY_MAX_ATTEMPTS} times in a row. `
+      + `The next run was cut off too, so automatic retries ended. These stops do not count as failures of the task. ${SERVER_OUTAGE_NEXT_ACTION}`,
+    nextAction: SERVER_OUTAGE_NEXT_ACTION,
     tone: "danger",
   };
 }
