@@ -646,8 +646,9 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
     inArray(issueRecoveryActions.status, ["active", "escalated"]),
     inArray(sql`${issueRecoveryActions.evidence}->>'latestRunId'`, runIds),
   )) : [];
-  const outageRunIds = runs.filter(run => ["process_lost", SERVER_SHUTDOWN_INTERRUPTED_CODE].includes(run.errorCode ?? "")).map(run => run.id);
-  const blockedOutageRuns = outageRunIds.length ? await db.select({ issueId: issueRecoveryActions.sourceIssueId, id: heartbeatRuns.id,
+  const outageIssueIds = runs.filter(run => ["process_lost", SERVER_SHUTDOWN_INTERRUPTED_CODE].includes(run.errorCode ?? "")
+    || run.status === "cancelled" && !run.startedAt).map(run => run.issueId);
+  const blockedOutageRuns = outageIssueIds.length ? await db.select({ issueId: issueRecoveryActions.sourceIssueId, id: heartbeatRuns.id,
     status: heartbeatRuns.status, errorCode: heartbeatRuns.errorCode, scheduledRetryAttempt: heartbeatRuns.scheduledRetryAttempt,
     scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
     resultJson: sql<Record<string, unknown>>`jsonb_build_object(${SERVER_SHUTDOWN_CAUSE_KEY}::text,
@@ -656,11 +657,14 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       ${heartbeatRuns.contextSnapshot}->'executionRetryAccounting')`,
   }).from(issueRecoveryActions).innerJoin(heartbeatRuns, and(eq(heartbeatRuns.companyId, issueRecoveryActions.companyId),
     sql`${heartbeatRuns.id}::text = ${issueRecoveryActions.evidence}->>'latestRunId'`)).where(and(
-    eq(issueRecoveryActions.companyId, companyId), inArray(issueRecoveryActions.sourceIssueId, ids),
+    eq(issueRecoveryActions.companyId, companyId), inArray(issueRecoveryActions.sourceIssueId, outageIssueIds),
     eq(issueRecoveryActions.ownerType, "board"), inArray(issueRecoveryActions.status, ["active", "escalated"]),
-    inArray(heartbeatRuns.id, outageRunIds),
+    sql`not exists (select 1 from ${heartbeatRuns} later_run where later_run.company_id = ${heartbeatRuns.companyId}
+      and later_run.context_snapshot->>'issueId' = ${issueRecoveryActions.sourceIssueId}::text
+      and (later_run.created_at, later_run.id) > (${heartbeatRuns.createdAt}, ${heartbeatRuns.id})
+      and not (later_run.status = 'cancelled' and later_run.started_at is null))`,
   )) : [];
-  const serverOutageLimitReached = new Set(blockedOutageRuns.filter(isServerOutageLimitReached).map(row => `${row.issueId}:${row.id}`));
+  const serverOutageLimitReached = new Set(blockedOutageRuns.filter(isServerOutageLimitReached).map(row => row.issueId));
   const providerUnreachable = new Set(unreachableProviders.map(row => `${row.issueId}:${row.runId}`));
   const ownerStopRequired = new Set(ownerStops.map(row => `${row.issueId}:${row.runId}`));
   const byIssue = <T extends { issueId: string }>(rows: T[]) => new Map(rows.map(row => [row.issueId, row]));
@@ -761,7 +765,7 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       company: companyRows[0], paused: pauses.has(issue.id), approval: approvalsSet.has(issue.id),
       ownerStopRequired: ownerStopRequired.has(`${issue.id}:${facts.run?.id}`),
       providerUnreachable: providerUnreachable.has(`${issue.id}:${facts.run?.id}`),
-      serverOutageLimitReached: serverOutageLimitReached.has(`${issue.id}:${facts.run?.id}`),
+      serverOutageLimitReached: serverOutageLimitReached.has(issue.id),
       unidentifiedLaunchConfirmable: confirmableLaunches.has(issue.id),
       admissionWait: admissionWaitMap.get(issue.id),
       retryDependencies: retryDependencyMap.get(issue.id),

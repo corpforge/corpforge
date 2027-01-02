@@ -23,6 +23,7 @@ export const RUNNER_REVISION_WAIT_RETRY_REASON = "runner_revision_wait";
 export const STORAGE_UNAVAILABLE_WAIT_RETRY_REASON = "storage_unavailable_wait";
 export const PROVIDER_CONNECTION_WAIT_RETRY_REASON = "provider_connection_wait";
 export const AGENT_PAUSE_LIFTED_RETRY_REASON = "agent_pause_lifted";
+export const SERVER_OUTAGE_RETRY_REASON = "server_outage";
 export const PAUSED_RETRY_REASON_KEY = "pausedRetryReason";
 
 export function resumesMaxTurnContinuation(run: { retryReason: string | null; scheduledRetryReason: string | null | undefined;
@@ -221,7 +222,8 @@ export function isResolvedInteractionContinuationWakeContext(contextSnapshot: un
     (mutation === "interaction" && (retryReason === RUNNER_REVISION_WAIT_RETRY_REASON
       || retryReason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON
       || retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
-      || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON)) ||
+      || retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON
+      || retryReason === SERVER_OUTAGE_RETRY_REASON)) ||
     (mutation === "interaction" && context.dependencyBlockedInteraction === true && retryReason !== null
       && RESOLVED_INTERACTION_RESOURCE_WAIT_REASONS.has(retryReason)) ||
     wakeReason === INTERACTION_CONTINUATION_INFRA_WAKE_REASON ||

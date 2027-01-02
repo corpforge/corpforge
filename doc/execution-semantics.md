@@ -3970,9 +3970,10 @@ The reason is saved on each interrupted run, in `resultJson.serverShutdownCause`
 | `server_lost` | The server disappeared before it could finish the run: a power cut, a killed server, or a shutdown that was cut short. The next server saves this cause when it ends the run as `process_lost` | No, it is a server outage |
 
 A missing cause spends a retry. This includes runs that an older release saved.
-An interruption during certified preparation is an exception for every cause. It
-uses the `interrupted_preparation` lane, which has its own limit, and spends no
-failure retry.
+An interruption during certified preparation is an exception for every cause: it
+spends no failure retry. After a requested shutdown, it uses the
+`requested_shutdown_preparation` lane described below. For every other cause, it
+uses the `interrupted_preparation` lane, which has its own limit.
 The desktop application sends the cause in its shutdown message. A failed start
 sends `server_error`. A message with no cause, or with an unknown one, is saved as
 `signal` and spends a retry.

@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   agents,
+  agentWakeupRequests,
   authUsers,
   companies,
   companyMemberships,
@@ -14,12 +15,12 @@ import {
   issues,
   issueThreadInteractions,
 } from "@corpforge/db";
-import { createRunDispatch } from "../modules/run-dispatch/index.js";
+import { createRunDispatch, isResolvedInteractionContinuationWakeContext } from "../modules/run-dispatch/index.js";
 import { currentProcessSpaceHash } from "../services/controller-process-identity.js";
 import { executionFailureRetryCount, executionRetryAccounting } from "../services/execution-recovery-attempt.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import * as hotRestart from "../services/hot-restart.js";
-import { legacyControllerBootId } from "../services/legacy-controller-lease.js";
+import * as controllerLease from "../services/legacy-controller-lease.js";
 import { recoveryService } from "../services/recovery/service.js";
 import type { ServerShutdownCause } from "../services/server-shutdown-cause.js";
 import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
@@ -97,7 +98,7 @@ suite("server outages and the outage limit of a task", () => {
 
   async function startWork(f: Fixture, runId: string) {
     await db.update(heartbeatRuns).set({ status: "running", startedAt: STARTED_AT, updatedAt: STARTED_AT,
-      executionStage: "dispatching", controllerBootId: legacyControllerBootId,
+      executionStage: "dispatching", controllerBootId: controllerLease.legacyControllerBootId,
       controllerLeaseExpiresAt: sql`clock_timestamp() + interval '45 seconds'`,
       processPid: DEAD_CHILD_PID, processStartedAt: STARTED_AT, processHostHash: currentProcessSpaceHash(),
       runnerProfileJson: { adapterDispatch: { adapterType: f.adapterType } } }).where(eq(heartbeatRuns.id, runId));
@@ -328,7 +329,7 @@ suite("server outages and the outage limit of a task", () => {
     await loseServer(f.runId);
     await seeAgentAlive(f.runId);
     const { resultJson } = await readRun(f.runId);
-    expect(resultJson).toMatchObject({ processSurvivedToServerBootId: legacyControllerBootId });
+    expect(resultJson).toMatchObject({ processSurvivedToServerBootId: controllerLease.legacyControllerBootId });
     await saveResult(f.runId, { ...resultJson, processSurvivedToServerBootId: randomUUID() });
     await endAgent(f.runId);
     expect(await onlySuccessor(f.runId)).toMatchObject({ scheduledRetryReason: "transient_failure", scheduledRetryAttempt: 1 });
@@ -702,7 +703,117 @@ suite("server outages and the outage limit of a task", () => {
       await recover();
       expect(await runsOf(f)).toEqual([]);
       await expectBlockedByOutages(f);
+      expect((await shownFor(f))?.retryWait?.message).toBe(OUTAGE_LIMIT_MESSAGE);
     }, 60_000);
+
+  it.each([
+    { later: "cancelled before it started", startedAt: null, shown: true },
+    { later: "cancelled after it started", startedAt: new Date(), shown: false },
+  ])("shows the outage limit only until another run starts: $later", async ({ startedAt, shown }) => {
+    const f = await seed({ accounting: AT_LIMIT });
+    await endedAsOutage(f.runId, "server_lost");
+    await expectBlockedByOutages(f);
+    for (const startedFirst of [startedAt, null]) {
+      await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, scopeKind: "issue",
+        issueId: f.issueId, status: "cancelled", errorCode: "issue_reassigned", startedAt: startedFirst, finishedAt: new Date(),
+        contextSnapshot: { issueId: f.issueId } });
+      expect((await shownFor(f))?.retryWait?.message).toBe(shown ? OUTAGE_LIMIT_MESSAGE : undefined);
+    }
+  }, 60_000);
+
+  it("does not report a failed review start while a saved review request waits at the outage limit", async () => {
+    const worker = await seed({ accounting: AT_LIMIT });
+    const f = await handOverToReviewer(worker);
+    await pauseByPerson(f);
+    await endedAsOutage(worker.runId, "server_lost");
+    await resumeByPerson(f);
+    expect(await reviewStartOf(f)).toBe("failed");
+    await db.insert(agentWakeupRequests).values({ companyId: f.companyId, agentId: f.agentId, source: "automation",
+      status: "queued", payload: { issueId: f.issueId } });
+    expect(await reviewStartOf(f)).toBe("waits");
+  }, 60_000);
+
+  it.each([
+    { cause: "server_lost", holds: ["manual", "budget"], firstReview: false },
+    { cause: "host_lost", holds: ["manual", "budget"], firstReview: false },
+    { cause: "server_lost", holds: ["manual", "company_paused"], firstReview: false },
+    { cause: "server_lost", holds: ["manual", "budget"], firstReview: true },
+  ] as const)("blocks at the sixth outage when the reviewer is paused by $holds ($cause, first review: $firstReview)",
+    async ({ cause, holds, firstReview }) => {
+      const source = await seed({ review: !firstReview, accounting: AT_LIMIT });
+      const f = firstReview ? await handOverToReviewer(source) : source;
+      await db.update(agents).set({ status: "paused", lifecycleState: "paused", lifecycleHolds: [...holds],
+        pauseReason: "manual", pausedAt: new Date() }).where(eq(agents.id, f.agentId));
+      expect(await endedAsOutage(source.runId, cause)).toBeNull();
+      await expectBlockedByOutages(f);
+    }, 60_000);
+
+  const ANSWERED_CARD = { mutation: "interaction", interactionId: randomUUID(), interactionKind: "ask_user_questions",
+    interactionStatus: "answered", continuationPolicy: "wake_assignee", wakeReason: "issue_commented" };
+
+  async function expectKeepsAnswer(run: Awaited<ReturnType<typeof readRun>> | null, retryReason: string) {
+    const { wakeReason: _, ...answer } = ANSWERED_CARD;
+    expect(run).toMatchObject({ status: "scheduled_retry", scheduledRetryReason: retryReason, contextSnapshot: answer });
+    expect(isResolvedInteractionContinuationWakeContext(run!.contextSnapshot)).toBe(true);
+    const [wake] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, run!.wakeupRequestId!));
+    expect(wake!.payload).toMatchObject({ ...answer, retryReason });
+  }
+
+  it.each(["server_lost", "host_lost"] as const)("keeps the answer to a card through outages and a pause (%s)", async cause => {
+    const f = await seed({ context: ANSWERED_CARD });
+    const first = await endedAsOutage(f.runId, cause);
+    await expectKeepsAnswer(first, "server_outage");
+    await startAgain(f, first!.id);
+    const second = await endedAsOutage(first!.id, cause);
+    await expectKeepsAnswer(second, "server_outage");
+    await stopWaitingRun(f, second!.id);
+    await resumeByPerson(f);
+    await recover();
+    await expectKeepsAnswer(await onlySuccessor(second!.id), "agent_pause_lifted");
+  }, 120_000);
+
+  it("keeps the answer to a card when a person pauses and resumes the wait after the first outage", async () => {
+    const f = await seed({ context: ANSWERED_CARD });
+    const wait = await cutAndReturn(f.runId);
+    await stopWaitingRun(f, wait!.id);
+    await resumeByPerson(f);
+    await recover();
+    await expectKeepsAnswer(await onlySuccessor(wait!.id), "agent_pause_lifted");
+  }, 60_000);
+
+  it("does not continue an answered card after an outage when a person blocked the task", async () => {
+    const f = await seed({ context: ANSWERED_CARD });
+    const wait = await cutAndReturn(f.runId);
+    await createRunDispatch(db).promoteDueScheduledRetries({ now: new Date(Date.now() + 60 * 60_000), cutoff: null });
+    await db.update(issues).set({ status: "blocked" }).where(eq(issues.id, f.issueId));
+    expect(await createRunDispatch(db).cancelStaleQueuedRun({ runId: wait!.id, companyId: f.companyId, expectedStatus: "queued" }))
+      .toMatchObject({ outcome: "cancelled" });
+    expect(await readRun(wait!.id)).toMatchObject({ status: "cancelled", errorCode: "issue_not_in_progress" });
+    expect((await readIssue(f)).status).toBe("blocked");
+  }, 60_000);
+
+  it("charges a process that another sweep saw alive just before this sweep ended its run", async () => {
+    const f = await seed();
+    await loseServer(f.runId);
+    const original = controllerLease.revokeExpiredLegacyControllerWithState;
+    const revoke = vi.spyOn(controllerLease, "revokeExpiredLegacyControllerWithState").mockImplementationOnce(async (...args) => {
+      const state = await original(...args);
+      await saveResult(f.runId, { processSurvivedToServerBootId: controllerLease.legacyControllerBootId });
+      return state;
+    });
+    try {
+      await heartbeatService(db).reapOrphanedRuns();
+      expect(revoke).toHaveBeenCalled();
+    } finally {
+      revoke.mockRestore();
+    }
+    expect((await readRun(f.runId)).resultJson).toMatchObject({
+      processSurvivedToServerBootId: controllerLease.legacyControllerBootId });
+    await db.update(heartbeatRuns).set({ controllerLeaseExpiresAt: sql`clock_timestamp() - interval '1 second'` })
+      .where(eq(heartbeatRuns.id, f.runId));
+    await recover();
+    expect(await onlySuccessor(f.runId)).toMatchObject({ scheduledRetryReason: "transient_failure", scheduledRetryAttempt: 1 });
+  }, 60_000);
 
   it("starts a first review when the worker had fewer outages than the limit", async () => {
     const worker = await seed({ accounting: { ...AT_LIMIT, serverOutages: 4 } });

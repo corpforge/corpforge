@@ -4780,7 +4780,7 @@ export function recoveryService(
         ? "failed"
         : "waits";
     }
-    if (await readOutageLimitBeforeReview(issue)) return "failed";
+    if (await readOutageLimitBeforeReview(issue) && !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId))) return "failed";
     if (issue.originKind === "chat_channel" || issue.conversationAgentId || isStrandedIssueRecoveryIssue(issue)) return "waits";
     const agent = await getAgent(agentId);
     if (!agent || agent.companyId !== issue.companyId || isAgentAwaitingSetup(agent) || !(await isAgentInvokable(agent))) return "waits";
@@ -4804,7 +4804,8 @@ export function recoveryService(
     run: NonNullable<LatestIssueRun>,
     onDeferredDeadline?: (at: number) => void,
   ): Promise<"escalated" | "skipped"> {
-    if (agent?.status === "paused" && isAgentPausedByPerson(agent)) return "skipped";
+    if (agent && (issue.status === "in_review" ? isAgentPausedOnlyByPerson(agent)
+      : agent.status === "paused" && isAgentPausedByPerson(agent))) return "skipped";
     if (await hasQueuedIssueWake(issue.companyId, issue.id, agent?.id ?? run.agentId)) return "skipped";
     const answered = await getLatestAcceptedContinuationInteraction(issue.companyId, issue.id);
     const answeredAt = (answered?.resolvedAt ?? answered?.updatedAt)?.getTime() ?? 0;

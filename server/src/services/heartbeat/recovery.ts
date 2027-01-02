@@ -67,6 +67,7 @@ import {
   ne,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import {
@@ -167,7 +168,7 @@ export interface HeartbeatRecoveryDependencies extends Pick<HeartbeatRetryDepend
   }) => Promise<void>;
   setRunStatus: (runId: string, status: string, patch?: Partial<typeof heartbeatRuns.$inferInsert>) => Promise<HeartbeatRun | null>;
   setRunStatusFromLive: (runId: string, status: string, fromStatuses: string[], patch?: Partial<typeof heartbeatRuns.$inferInsert>,
-    failureReport?: undefined, cancellationCondition?: undefined, options?: { onlyWhileNativeLeaseLapsed?: true }) => Promise<{
+    failureReport?: undefined, cancellationCondition?: SQL, options?: { onlyWhileNativeLeaseLapsed?: true }) => Promise<{
     updated: boolean;
     run: HeartbeatRun | null;
   }>;
@@ -339,6 +340,11 @@ function wasSeenAliveByLaterServer(run: Pick<typeof heartbeatRuns.$inferSelect, 
   const survivedToBootId = readNonEmptyString(parseObject(run.resultJson)[SURVIVED_SERVER_BOOT_KEY]);
   return readHotRestartAdoptionMetadata(run.resultJson) !== null
     || survivedToBootId !== null && survivedToBootId !== readControllerProcess(run.controllerProcess)?.bootId;
+}
+
+function survivalUnchangedCondition(run: Pick<typeof heartbeatRuns.$inferSelect, "resultJson">) {
+  return sql`${heartbeatRuns.resultJson}->>${SURVIVED_SERVER_BOOT_KEY} is not distinct from
+    ${readNonEmptyString(parseObject(run.resultJson)[SURVIVED_SERVER_BOOT_KEY])}::text`;
 }
 
 async function wasLostWithItsServer(run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
@@ -2750,8 +2756,13 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
             return result;
           })(),
         },
+        undefined,
+        SERVER_SHUTDOWN_CAUSE_KEY in serverOutageCause ? survivalUnchangedCondition(run) : undefined,
       );
-      if (!failureWrite.updated || !failureWrite.run) continue;
+      if (!failureWrite.updated || !failureWrite.run) {
+        if (failureWrite.run?.status === "running") scope.onDeferredDeadline?.(Date.now() + 1_000);
+        continue;
+      }
       // Counted by the release that removes the pre-#19871 fallback. It never
       // holds the settle back.
       if (legacyProcessProof?.legacyHostFallback) {
