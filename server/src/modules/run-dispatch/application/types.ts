@@ -42,6 +42,7 @@ export type PromoteScheduledRetryOutcome =
       reason: string;
       errorCode: ScheduledRetryGateErrorCode;
     }
+  | ({ outcome: "returned_to_wait"; postCommitEffects: PostCommitEffect[] } & RetryStartObstacle)
   | { outcome: "not_promoted" };
 
 export type RetryStartObstacle = {
@@ -52,7 +53,7 @@ export type RetryStartObstacle = {
 
 export type StartWaitingRetryOutcome =
   | { outcome: "promoted"; postCommitEffects: PostCommitEffect[] }
-  | { outcome: "waiting_for_cleanup" }
+  | { outcome: "waiting_for_cleanup"; postCommitEffects: PostCommitEffect[] }
   | ({ outcome: "blocked" } & RetryStartObstacle)
   | { outcome: "not_waiting" };
 

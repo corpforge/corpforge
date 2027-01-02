@@ -76,6 +76,8 @@ import type {
 } from "../domain/policy.js";
 import {
   AGENT_PAUSE_LIFTED_RETRY_REASON,
+  AI_CONNECTION_POOL_WAIT_RETRY_REASON,
+  WORKSPACE_BUSY_WAIT_KEY,
   resumesMaxTurnContinuation,
   PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
@@ -145,7 +147,15 @@ type CancelSuppressedRetryInput = {
 };
 type CancelSuppressedRetryResult = { applied: true; run: HeartbeatRun } | { applied: false };
 
+export type ReadRequestedStart = (tx: Db, run: HeartbeatRun, now: Date) => Promise<{
+  scheduledRetryAt: Date;
+  requestPayloadKey: string;
+  wakeReason: string;
+  recordReturn: (obstacle: RetryStartObstacle, publications: ActivityPublication[]) => Promise<unknown>;
+} | null>;
+
 const RESUMABLE_START_OBSTACLES = new Set([
+  "daily_cap",
   "agent_not_invokable",
   "heartbeat_wake_on_demand_disabled",
   "budget_blocked",
@@ -213,6 +223,7 @@ function statusEffect(run: HeartbeatRun, previousStatus: string | null): PostCom
 
 export function createPostgresRunDispatchAdapter(
   db: Db,
+  readRequestedStart: ReadRequestedStart = async () => null,
 ): ScheduledRetryReader & RunDispatchWriter {
   const budgets = budgetService(db);
   const treeControlSvc = issueTreeControlService(db);
@@ -959,6 +970,8 @@ export function createPostgresRunDispatchAdapter(
         factsResult.facts.retryReasonKind !== "native_safe_replacement";
 
       if (!gate.allowed && !isLegacyMissingIssueException) {
+        const returned = await returnStartToWaitInTx(tx, run, gate, now, publications);
+        if (returned) return { outcome: { ...returned, outcome: "returned_to_wait" as const }, telemetryRun: null };
         const cancelled = await cancelSuppressedRetryInTx(tx as unknown as Db, {
           runId: input.runId,
           companyId: input.companyId,
@@ -1051,9 +1064,10 @@ export function createPostgresRunDispatchAdapter(
     return withIssueThenRunLocks<StartWaitingRetryOutcome>(input, () => ({ outcome: "not_waiting" }), async (tx, run, publications) => {
       if (run.status !== "scheduled_retry" || run.resultJson?.startupCancellation || !run.wakeupRequestId
         || run.scheduledRetryAt?.getTime() !== input.expectedScheduledRetryAt.getTime()) return { outcome: "not_waiting" };
-      const obstacle = await findStartObstacleInTx(tx, run, input.now, publications);
+      const obstacle = input.obstacle ?? await findStartObstacleInTx(tx, run, input.now, publications);
       if (obstacle) return { outcome: "blocked", ...obstacle };
 
+      await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
       const [advanced] = await tx.update(heartbeatRuns).set({
         scheduledRetryAt: input.now,
         contextSnapshot: { ...parseObject(run.contextSnapshot), scheduledRetryAt: input.now.toISOString() },
@@ -1064,47 +1078,65 @@ export function createPostgresRunDispatchAdapter(
           ...input.requestPayload, scheduledRetryAt: input.now.toISOString() })}::jsonb`,
         updatedAt: input.now,
       }).where(and(eq(agentWakeupRequests.id, run.wakeupRequestId), eq(agentWakeupRequests.companyId, run.companyId)));
-      await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
 
       const issueId = readNonEmptyString(parseObject(run.contextSnapshot).issueId);
-      if (issueId && await deferRetryForCleanupInTx(tx, advanced!, issueId, input.now)) return { outcome: "waiting_for_cleanup" };
+      const deferred = issueId ? await deferRetryForCleanupInTx(tx, advanced!, issueId, input.now) : null;
+      if (deferred) return { outcome: "waiting_for_cleanup", postCommitEffects: deferred.postCommitEffects };
       const promoted = await promoteDueRetryInTx(tx, input, issueId);
       if (!promoted.applied) throw new Error(`run-dispatch: retry ${run.id} changed while its start held the run lock`);
       return { outcome: "promoted", postCommitEffects: promoted.postCommitEffects };
     });
   }
 
+  async function returnStartToWaitInTx(
+    tx: Db, run: HeartbeatRun, cause: RetryStartObstacle, now: Date, publications: ActivityPublication[],
+  ) {
+    if (!["queued", "scheduled_retry"].includes(run.status) || run.startedAt || !run.wakeupRequestId
+      || !RESUMABLE_START_OBSTACLES.has(cause.errorCode)) return null;
+    const start = await readRequestedStart(tx, run, now);
+    if (!start) return null;
+    const obstacle: RetryStartObstacle = { reason: cause.reason, errorCode: cause.errorCode, details: cause.details };
+    const context = parseObject(run.contextSnapshot);
+    const issueId = readNonEmptyString(context.issueId);
+    const retryAt = { retryReason: AI_CONNECTION_POOL_WAIT_RETRY_REASON, scheduledRetryAt: start.scheduledRetryAt.toISOString() };
+    const waitingContext: Record<string, unknown> = { ...context, ...retryAt, wakeReason: start.wakeReason };
+    delete waitingContext[WORKSPACE_BUSY_WAIT_KEY];
+    await notifyScheduledRetryCancellation(tx, { companyId: run.companyId, runId: run.id });
+    await notifyUnsafeWorkspaceExportRecovery(tx, { companyId: run.companyId, issueId: issueId ?? undefined });
+    await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
+    const [waiting] = await tx.update(heartbeatRuns).set({
+      status: "scheduled_retry",
+      scheduledRetryAt: start.scheduledRetryAt,
+      scheduledRetryReason: AI_CONNECTION_POOL_WAIT_RETRY_REASON,
+      contextSnapshot: waitingContext,
+      resultJson: sql`${heartbeatRuns.resultJson} - 'executionWait'`,
+      updatedAt: now,
+    }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId))).returning();
+    await tx.update(agentWakeupRequests).set({
+      reason: start.wakeReason,
+      payload: sql`(${agentWakeupRequests.payload} - ${start.requestPayloadKey}::text) || ${JSON.stringify(retryAt)}::jsonb`,
+      updatedAt: now,
+    }).where(and(eq(agentWakeupRequests.id, run.wakeupRequestId), eq(agentWakeupRequests.companyId, run.companyId)));
+    await appendHeartbeatRunEvent(tx, {
+      companyId: run.companyId, runId: run.id, agentId: run.agentId,
+      eventType: "lifecycle", stream: "system", level: "warn",
+      message: `This work could not start and waits for its scheduled time again: ${obstacle.reason}`,
+      payload: { ...obstacle.details, errorCode: obstacle.errorCode, scheduledRetryAt: retryAt.scheduledRetryAt },
+    });
+    await start.recordReturn(obstacle, publications);
+    return { ...obstacle, postCommitEffects: [statusEffect(waiting!, run.status)] };
+  }
+
   async function returnQueuedRetryToWait(input: ReturnQueuedRetryToWaitInput): Promise<ReturnQueuedRetryToWaitOutcome> {
     return withIssueThenRunLocks<ReturnQueuedRetryToWaitOutcome>(input, () => ({ outcome: "unchanged" }), async (tx, run, publications) => {
-      if (run.status !== "queued" || run.startedAt || !run.wakeupRequestId) return { outcome: "unchanged" };
+      if (run.status !== "queued") return { outcome: "unchanged" };
       const obstacle = input.obstacle ?? await findStartObstacleInTx(tx, run, input.now, publications);
-      if (!obstacle || (!input.obstacle && !RESUMABLE_START_OBSTACLES.has(obstacle.errorCode))) return { outcome: "unchanged" };
+      if (!obstacle) return { outcome: "unchanged" };
       const { scopeType, scopeId } = obstacle.details;
       if (obstacle.errorCode === "budget_blocked" && typeof scopeType === "string" && typeof scopeId === "string"
         && !await isBoardOwnedBudgetBlock(tx, run.companyId, { scopeType, scopeId })) return { outcome: "unchanged" };
-
-      const issueId = readNonEmptyString(parseObject(run.contextSnapshot).issueId);
-      await notifyScheduledRetryCancellation(tx, { companyId: run.companyId, runId: run.id });
-      await notifyUnsafeWorkspaceExportRecovery(tx, { companyId: run.companyId, issueId: issueId ?? undefined });
-      await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });
-      const [waiting] = await tx.update(heartbeatRuns).set({
-        status: "scheduled_retry",
-        scheduledRetryAt: input.scheduledRetryAt,
-        contextSnapshot: { ...parseObject(run.contextSnapshot), scheduledRetryAt: input.scheduledRetryAt.toISOString() },
-        updatedAt: input.now,
-      }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, run.companyId))).returning();
-      await tx.update(agentWakeupRequests).set({
-        payload: sql`(${agentWakeupRequests.payload} - ${input.removeRequestPayloadKey}::text)
-          || ${JSON.stringify({ scheduledRetryAt: input.scheduledRetryAt.toISOString() })}::jsonb`,
-        updatedAt: input.now,
-      }).where(and(eq(agentWakeupRequests.id, run.wakeupRequestId), eq(agentWakeupRequests.companyId, run.companyId)));
-      await appendHeartbeatRunEvent(tx, {
-        companyId: run.companyId, runId: run.id, agentId: run.agentId,
-        eventType: "lifecycle", stream: "system", level: "warn",
-        message: `This work could not start and waits for its scheduled time again: ${obstacle.reason}`,
-        payload: { errorCode: obstacle.errorCode, ...obstacle.details, scheduledRetryAt: input.scheduledRetryAt.toISOString() },
-      });
-      return { outcome: "returned", ...obstacle, postCommitEffects: [statusEffect(waiting!, run.status)] };
+      const returned = await returnStartToWaitInTx(tx, run, obstacle, input.now, publications);
+      return returned ? { outcome: "returned", ...returned } : { outcome: "unchanged" };
     });
   }
 
@@ -1488,6 +1520,8 @@ export function createPostgresRunDispatchAdapter(
         const deferred = await deferRetryForCleanupInTx(tx, run, issueId, input.now, executionBlocker);
         if (deferred) return deferred;
       }
+      const returned = await returnStartToWaitInTx(tx, run, decision, input.now, publications);
+      if (returned) return { outcome: "deferred" as const, postCommitEffects: returned.postCommitEffects };
       return cancelStaleRunInTx(tx, run, issueId, decision, input.expectedStatus, input.now);
     };
 

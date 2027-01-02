@@ -6,14 +6,18 @@ import express from "express";
 import request from "supertest";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { activityLog, agents, agentWakeupRequests, authUsers, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRuns, issueComments, issueRelations, issues, issueTreeHolds } from "@corpforge/db";
+import { activityLog, agents, agentWakeupRequests, authUsers, budgetIncidents, budgetPolicies, companies, companyMemberships, costEvents, createDb, heartbeatRuns, issueComments, issueRelations, issues, issueTreeHolds } from "@corpforge/db";
 import type { ActivityOutsideHoursMode, CompanyActivitySchedule } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { errorHandler } from "../middleware/index.js";
+import { issueTreeControlRoutes } from "../routes/issue-tree-control.js";
 import { issueRoutes } from "../routes/issues.js";
 import { buildOpenApiDocument } from "../routes/openapi.js";
 import { createLifecycleDriver } from "../services/agent-lifecycle-driver.js";
 import { configureAgentLifecycle, createAgentLifecycle } from "../services/agent-lifecycle.js";
+import { deliverBudgetResumeContinuations } from "../services/budget-resume-continuation.js";
+import { budgetService, deliverBudgetEnforcement, flushBudgetEvaluationWork } from "../services/budgets.js";
+import { CONVERSATION_CONTINUATION_POLICY } from "../services/conversation-continuation.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
@@ -107,6 +111,7 @@ describePostgres("start work that waits for the activity hours", () => {
     server.use(express.json());
     server.use((req, _res, next) => { req.actor = actor; next(); });
     server.use("/api", issueRoutes(db, {} as never));
+    server.use("/api", issueTreeControlRoutes(db));
     server.use(errorHandler);
     return server;
   }
@@ -188,6 +193,8 @@ describePostgres("start work that waits for the activity hours", () => {
   const obstacles: Record<string, { code: string; message: string; apply: (f: Fixture) => Promise<unknown> }> = {
     "a paused agent": { code: "agent_not_invokable", message: "the agent is paused",
       apply: f => db.update(agents).set({ status: "paused" }).where(eq(agents.id, f.agentId)) },
+    "an agent without approval": { code: "agent_not_invokable", message: "the agent cannot work now",
+      apply: f => db.update(agents).set({ status: "pending_approval" }).where(eq(agents.id, f.agentId)) },
     "a paused task": { code: "issue_paused", message: "the task is paused",
       apply: f => db.insert(issueTreeHolds).values({ companyId: f.companyId, rootIssueId: f.issueId, mode: "pause", status: "active",
         reason: "manual pause", releasePolicy: { strategy: "manual" } }) },
@@ -220,7 +227,18 @@ describePostgres("start work that waits for the activity hours", () => {
     expect(detail.body.scheduledRetry).toMatchObject({ startBlockedMessage: res.body.message, canStartNow: true });
   }, 90_000);
 
-  it.each(["a daily limit", "a reached budget", "an unfinished blocker"])("returns to the same wait when %s appears before the run is claimed", async name => {
+  async function expectSameWait(f: Fixture & { wait: typeof heartbeatRuns.$inferSelect }, runId = f.wait.id) {
+    const run = await readRun(runId);
+    expect(run).toMatchObject({ status: "scheduled_retry", scheduledRetryAt: f.wait.scheduledRetryAt, errorCode: null,
+      scheduledRetryReason: "ai_connection_pool_wait", contextSnapshot: { wakeReason: "activity_hours_retry", retryReason: "ai_connection_pool_wait",
+        scheduledRetryAt: f.wait.scheduledRetryAt!.toISOString() } });
+    expect(run.resultJson ?? {}).not.toHaveProperty("executionWait");
+    expect(await readPayload(run)).not.toHaveProperty("activityHoursStart");
+    expect((await db.select().from(issues).where(eq(issues.id, f.issueId)))[0]!.executionRunId).toBe(runId);
+    expect(startsOf(f.issueId)).toHaveLength(0);
+  }
+
+  it.each(Object.keys(obstacles))("returns to the same wait when %s appears before the run is claimed", async name => {
     const f = await waiting();
     const release = await occupyAgent(f);
     expect((await press(f)).body).toMatchObject({ outcome: "started" });
@@ -228,16 +246,155 @@ describePostgres("start work that waits for the activity hours", () => {
     await obstacles[name]!.apply(f);
     await release();
     await settle();
-    expect(await readRun(f.wait.id)).toMatchObject({ status: "scheduled_retry", scheduledRetryAt: f.wait.scheduledRetryAt, errorCode: null });
-    expect(await readPayload(f.wait)).not.toHaveProperty("activityHoursStart");
-    expect((await db.select().from(issues).where(eq(issues.id, f.issueId)))[0]!.executionRunId).toBe(f.wait.id);
-    expect(startsOf(f.issueId)).toHaveLength(0);
+    await expectSameWait(f);
     expect((await readActivity(f)).map(row => [row.actorId, row.details?.outcome]).sort()).toEqual([[f.userId, "blocked"], [f.userId, "started"]]);
     await db.update(activityLog).set({ createdAt: new Date(Date.now() + 60_000) }).where(and(eq(activityLog.runId, f.wait.id),
       sql`${activityLog.details} ->> 'outcome' = 'started'`));
     const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
     expect(detail.body.scheduledRetry).toMatchObject({ runId: f.wait.id, canStartNow: true,
       startBlockedMessage: expect.stringContaining(obstacles[name]!.message) });
+  }, 90_000);
+
+  it("returns to the same wait when a person pauses the task through the API before the run is claimed", async () => {
+    const f = await waiting();
+    const release = await occupyAgent(f);
+    expect((await press(f)).body).toMatchObject({ outcome: "started" });
+    const held = await request(app(board(f))).post(`/api/issues/${f.issueId}/tree-holds`).send({ mode: "pause", reason: "manual pause" });
+    expect(held.status, JSON.stringify(held.body)).toBe(201);
+    await release();
+    await settle();
+    await expectSameWait(f);
+    expect((await readActivity(f)).map(row => row.details?.reason ?? row.details?.outcome).sort()).toEqual(["issue_paused", "started"]);
+  }, 90_000);
+
+  it("still starts outside the hours when the agent is in error or its manager is paused", async () => {
+    for (const change of [
+      (f: Fixture) => db.update(agents).set({ status: "error" }).where(eq(agents.id, f.agentId)),
+      async (f: Fixture) => {
+        const [manager] = await db.insert(agents).values({ companyId: f.companyId, name: "Manager", adapterType, status: "paused",
+          lifecycleState: "ready", adapterConfig: {}, runtimeConfig: {} }).returning();
+        await db.update(agents).set({ reportsTo: manager!.id }).where(eq(agents.id, f.agentId));
+      },
+    ]) {
+      const f = await waiting();
+      const release = await occupyAgent(f);
+      await press(f);
+      await change(f);
+      await release();
+      await finished(f.wait.id);
+      expect(startsOf(f.issueId).map(entry => entry.runId)).toEqual([f.wait.id]);
+    }
+  }, 120_000);
+
+  it.each([false, true])("a real budget stop ends the wait and nothing starts when the agent returns (pressed: %s)", async pressed => {
+    const f = await waiting();
+    const release = await occupyAgent(f);
+    if (pressed) expect((await press(f)).body).toMatchObject({ outcome: "started" });
+    await release();
+    const budgets = budgetService(db, { cancelWorkForScope: heartbeat.cancelBudgetScopeWork });
+    await budgets.upsertPolicy(f.companyId, { scopeType: "agent", scopeId: f.agentId, metric: "billed_cents",
+      windowKind: "calendar_month_utc", amount: 1, hardStopEnabled: true, isActive: true }, f.userId);
+    const [event] = await db.insert(costEvents).values({ companyId: f.companyId, agentId: f.agentId, issueId: f.issueId, provider: "test",
+      biller: "test", billingType: "tokens", model: "test-model", costCents: 1, occurredAt: new Date() }).returning();
+    await budgets.evaluateCostEvent(event!);
+    await flushBudgetEvaluationWork(db, { companyId: f.companyId });
+    await deliverBudgetEnforcement(db, { cancelWorkForScope: heartbeat.cancelBudgetScopeWork }, f.companyId);
+    await settle();
+    expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]).toMatchObject({ pauseReason: "budget" });
+    expect(await readRun(f.wait.id)).toMatchObject({ status: "cancelled" });
+    const [incident] = await db.select().from(budgetIncidents).where(and(eq(budgetIncidents.companyId, f.companyId), eq(budgetIncidents.thresholdType, "hard")));
+    await budgets.resolveIncident(f.companyId, incident!.id, { action: "raise_budget_and_resume", amount: 500 }, f.userId, "session");
+    await deliverBudgetResumeContinuations(db);
+    expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]).toMatchObject({ pauseReason: null });
+    await settle();
+    await heartbeat.promoteDueScheduledRetries(new Date());
+    await settle();
+    expect(startsOf(f.issueId)).toHaveLength(0);
+    for (const run of (await readRuns(f.agentId)).filter(row => row.id !== f.wait.id && row.wakeupRequestId))
+      expect(await readPayload(run)).not.toHaveProperty("activityHoursStart");
+  }, 90_000);
+
+  async function closing() {
+    const f = await waiting();
+    await db.update(heartbeatRuns).set({ resultJson: { conversationContinuation: CONVERSATION_CONTINUATION_POLICY } }).where(eq(heartbeatRuns.id, f.wait.id));
+    const [previous] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, invocationSource: "automation",
+      triggerDetail: "system", status: "interrupted", runtimeMode: "legacy", finishedAt: new Date(), contextSnapshot: { issueId: f.issueId },
+      processPid: process.pid, runnerProfileJson: { adapterDispatch: { adapterType } } }).returning();
+    const close = () => db.update(heartbeatRuns).set({ processPid: null }).where(eq(heartbeatRuns.id, previous!.id));
+    return { ...f, close };
+  }
+
+  it("waits for the previous run to close and then starts outside the hours", async () => {
+    const f = await closing();
+    expect((await press(f)).body).toMatchObject({ outcome: "waiting_for_cleanup", runId: f.wait.id });
+    const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
+    expect(detail.body.scheduledRetry).toMatchObject({ waitKind: "activity_hours", canStartNow: false, startsAfterCleanup: true });
+    await f.close();
+    await heartbeat.promoteDueScheduledRetries(new Date(Date.now() + 31_000));
+    await finished(f.wait.id);
+    expect(startsOf(f.issueId)).toHaveLength(1);
+  }, 90_000);
+
+  it.each(Object.keys(obstacles))("returns to the same wait when %s appears while the previous run closes", async name => {
+    const f = await closing();
+    expect((await press(f)).body).toMatchObject({ outcome: "waiting_for_cleanup" });
+    await obstacles[name]!.apply(f);
+    await f.close();
+    await heartbeat.promoteDueScheduledRetries(new Date(Date.now() + 31_000));
+    await settle();
+    await expectSameWait(f);
+    const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
+    expect(detail.body.scheduledRetry).toMatchObject({ runId: f.wait.id, canStartNow: true,
+      startBlockedMessage: expect.stringContaining(obstacles[name]!.message) });
+    expect(detail.body.scheduledRetry).not.toHaveProperty("startsAfterCleanup", true);
+  }, 90_000);
+
+  async function busySuccessor(f: Fixture & { wait: typeof heartbeatRuns.$inferSelect }, retryReason: string) {
+    await db.update(heartbeatRuns).set({ status: "cancelled", finishedAt: new Date(), errorCode: retryReason,
+      resultJson: { executionRecovery: { kind: retryReason === "workspace_busy" ? "workspace_wait" : "ai_connection_wait", providerWorkStarted: false } },
+    }).where(eq(heartbeatRuns.id, f.wait.id));
+    expect(await heartbeat.scheduleBoundedRetry(f.wait.id, { retryReason, wakeReason: `${retryReason}_retry`, maxAttempts: 99, delayMs: 0 }))
+      .toMatchObject({ outcome: "scheduled" });
+    return (await readRuns(f.agentId)).find(run => run.retryOfRunId === f.wait.id)!;
+  }
+
+  it.each(["workspace_busy", "ai_connection_busy"].flatMap(reason => Object.keys(obstacles).map(name => [reason, name] as const)))(
+    "returns a %s start to the activity hours wait when it meets %s", async (retryReason, name) => {
+      const f = await waiting();
+      const release = await occupyAgent(f);
+      await press(f);
+      const retry = await busySuccessor(f, retryReason);
+      await obstacles[name]!.apply(f);
+      await release();
+      await heartbeat.promoteDueScheduledRetries(new Date(Date.now() + 1_000));
+      await settle();
+      await expectSameWait(f, retry.id);
+      const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
+      expect(detail.body.scheduledRetry).toMatchObject({ runId: retry.id, waitKind: "activity_hours", canStartNow: true,
+        startBlockedMessage: expect.stringContaining(obstacles[name]!.message) });
+    }, 90_000);
+
+  it("lets the ordinary controls decide once the original time has passed", async () => {
+    const f = await waiting();
+    const release = await occupyAgent(f);
+    await press(f);
+    await db.update(agentWakeupRequests).set({ payload: sql`jsonb_set(${agentWakeupRequests.payload}, '{activityHoursStart,waitUntil}',
+      ${JSON.stringify(new Date(Date.now() - 60_000).toISOString())}::jsonb)` }).where(eq(agentWakeupRequests.id, f.wait.wakeupRequestId!));
+    await release();
+    await settle();
+    expect(startsOf(f.issueId)).toHaveLength(0);
+    expect(await readRun(f.wait.id)).toMatchObject({ status: "cancelled", errorCode: "activity_hours_wait" });
+    expect((await readRuns(f.agentId)).filter(run => run.status === "scheduled_retry")).toMatchObject([{ retryOfRunId: f.wait.id }]);
+  }, 90_000);
+
+  it("says the work already started when the start itself used the daily limit", async () => {
+    const f = await waiting();
+    const target = (await heartbeat.findActivityHoursWait({ companyId: f.companyId, issueId: f.issueId }))!;
+    await occupyAgent(f);
+    await press(f);
+    await obstacles["a daily limit"]!.apply(f);
+    expect(await heartbeat.startActivityHoursWait({ companyId: f.companyId, issueId: f.issueId, wait: target, userId: f.userId }))
+      .toMatchObject({ outcome: "already_started", runId: f.wait.id });
   }, 90_000);
 
   it("starts after the blocker that returned it to the wait is done", async () => {
@@ -373,6 +530,7 @@ describePostgres("start work that waits for the activity hours", () => {
     const before = await readRun(f.wait.id);
     expect((await press(f)).body).toMatchObject({ outcome: "not_waiting", runId: null });
     expect(await readRun(f.wait.id)).toEqual(before);
+    expect(await readActivity(f)).toMatchObject([{ actorType: "user", actorId: f.userId, runId: null, details: { outcome: "not_waiting" } }]);
     const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
     expect(detail.body.scheduledRetry).not.toHaveProperty("canStartNow");
   }, 90_000);

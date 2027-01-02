@@ -2040,7 +2040,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
       companyId: updated.companyId,
       now,
     });
-    if (promotion.outcome === "promoted") {
+    if (promotion.outcome === "promoted" || promotion.outcome === "returned_to_wait") {
       applyRunDispatchPostCommitEffects(promotion.postCommitEffects);
     }
     return { runId: updated.id, promotion };

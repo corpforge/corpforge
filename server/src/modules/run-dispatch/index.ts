@@ -1,5 +1,5 @@
 import type { Db } from "@corpforge/db";
-import { createPostgresRunDispatchAdapter } from "./adapters/postgres.js";
+import { createPostgresRunDispatchAdapter, type ReadRequestedStart } from "./adapters/postgres.js";
 import {
   createCancelStaleQueuedRun,
   createDispatchResolvedInteractionIfCurrent,
@@ -62,6 +62,7 @@ export type {
 } from "./application/types.js";
 export { RunDispatchApplicationError } from "./application/types.js";
 
+export type { ReadRequestedStart } from "./adapters/postgres.js";
 export type { WorkspaceBusyWait } from "./domain/wake-context.js";
 export { listStartableScheduledRetries, type StartableScheduledRetry } from "./adapters/startable-retries.js";
 export { wakeWorkspaceBusyWaitersInTx } from "./adapters/workspace-busy-wait.js";
@@ -69,6 +70,7 @@ export { wakeWorkspaceBusyWaitersInTx } from "./adapters/workspace-busy-wait.js"
 export type RunDispatchDeps = {
   /** Overrides the Postgres adapter; a test builds its module against a fake instead. */
   adapter?: ScheduledRetryReader & RunDispatchWriter;
+  readRequestedStart?: ReadRequestedStart;
 };
 
 /**
@@ -78,7 +80,7 @@ export type RunDispatchDeps = {
  * the queued-run staleness gate to it.
  */
 export function createRunDispatch(db: Db, deps: RunDispatchDeps = {}) {
-  const adapter = deps.adapter ?? createPostgresRunDispatchAdapter(db);
+  const adapter = deps.adapter ?? createPostgresRunDispatchAdapter(db, deps.readRequestedStart);
 
   const promoteScheduledRetry = createPromoteScheduledRetry({
     writer: adapter,

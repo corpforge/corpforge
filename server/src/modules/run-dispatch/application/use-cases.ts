@@ -39,8 +39,8 @@ export function createPromoteDueScheduledRetries(deps: {
 
     for (const dueRun of dueRuns) {
       const result = await deps.promoteScheduledRetry({ ...dueRun, now });
-      if (result.outcome !== "promoted") continue;
-      runIds.push(dueRun.runId);
+      if (result.outcome !== "promoted" && result.outcome !== "returned_to_wait") continue;
+      if (result.outcome === "promoted") runIds.push(dueRun.runId);
       postCommitEffects.push(...result.postCommitEffects);
     }
 

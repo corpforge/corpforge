@@ -191,6 +191,7 @@ export function issueTreeControlRoutes(
       for (const heartbeatRunId of interruptedRunIds) {
         const cancellationTask = (async () => {
           try {
+            if (result.hold.mode === "pause" && await heartbeat.returnActivityHoursStartToWait(heartbeatRunId)) return;
             // This board-only operation is an intentional interruption, just
             // like composer Stop. Preserve its actor so verified native stops
             // do not manufacture recovery incidents while the hold is active.

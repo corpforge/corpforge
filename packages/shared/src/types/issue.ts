@@ -706,6 +706,7 @@ export interface IssueScheduledRetry {
   scheduledRetryReason: string | null;
   waitKind?: ScheduledRetryWaitKind | null;
   canStartNow?: boolean;
+  startsAfterCleanup?: boolean;
   startBlockedMessage?: string | null;
   retryExhaustedReason?: string | null;
   error?: string | null;

@@ -14237,7 +14237,8 @@ export function issueRoutes(
     ]);
     const startable = Boolean(wait && !wait.started);
     return { ...scheduledRetry, startBlockedMessage: startable ? startBlockedMessage : null,
-      canStartNow: startable && mutate.allowed && wake.allowed };
+      canStartNow: startable && mutate.allowed && wake.allowed,
+      ...(wait?.startsAfterCleanup ? { startsAfterCleanup: true } : {}) };
   }
 
   router.post("/issues/:id/activity-hours/start-now", validate(startActivityHoursWaitSchema), async (req, res) => {

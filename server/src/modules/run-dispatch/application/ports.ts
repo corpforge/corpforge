@@ -41,11 +41,10 @@ export type PromoteOrCancelDueRetryInput = {
 export type StartWaitingRetryInput = PromoteOrCancelDueRetryInput & {
   expectedScheduledRetryAt: Date;
   requestPayload: Record<string, unknown>;
+  obstacle: RetryStartObstacle | null;
 };
 
 export type ReturnQueuedRetryToWaitInput = PromoteOrCancelDueRetryInput & {
-  scheduledRetryAt: Date;
-  removeRequestPayloadKey: string;
   obstacle: RetryStartObstacle | null;
 };
 

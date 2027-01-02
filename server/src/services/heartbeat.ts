@@ -20,7 +20,7 @@ import { NATIVE_RETAINED_OWNER_WAIT } from "./native-runtime/native-controller-r
 import { describeFailedAttachment } from "./native-runtime/remote-warm-session-recovery.js";
 import { createProviderLimitWait } from "./heartbeat/provider-limit-wait.js";
 import { createProviderLimitCheck } from "./heartbeat/provider-limit-check.js";
-import { createActivityHoursWait } from "./heartbeat/activity-hours-wait.js";
+import { createActivityHoursWait, readRequestedActivityHoursStart } from "./heartbeat/activity-hours-wait.js";
 import { externalConversationSettlementWork } from "./external-conversation-settlement-work.js";
 import { nativeRecoveryNoticeWork } from "./native-runtime/native-recovery-notice-work.js";
 import { nativeRunProjectionWork } from "./native-runtime/native-run-projection-work.js";
@@ -1056,7 +1056,7 @@ export function heartbeatService(
     // attempt cannot be retried again through this lane.
     transientRetryBudgetSpent: failedRunRetryBudgetSpent,
   });
-  const runDispatch = createRunDispatch(db);
+  const runDispatch = createRunDispatch(db, { readRequestedStart: readRequestedActivityHoursStart });
   const {
     scheduleBoundedRetryForRun,
     timerClaimWasFirstHeartbeat,
@@ -1328,6 +1328,7 @@ export function heartbeatService(
 
   const heartbeatQueue = createHeartbeatQueue(db, {
     returnBlockedStartToWait: run => returnBlockedStartToWait(run),
+    returnBlockedAgentStartsToWait: agentId => returnBlockedAgentStartsToWait(agentId),
     canStartNewExternalBotWork: async agent => {
       if (agent.adapterType !== "corpforge_runner" || agent.adapterConfig.provider !== "grok_bot") return true;
       const aiConnection = aiRuntimeConnectionBindingSchema.safeParse(agent.runtimeConfig?.aiConnection);
@@ -1948,7 +1949,7 @@ export function heartbeatService(
       && !(issueId && await treeControlSvc.getActivePauseHoldGate(agent.companyId, issueId)),
   });
 
-  const { deferRunOutsideActivityHours, findActivityHoursWait, startActivityHoursWait, returnBlockedStartToWait, readBlockedStartMessage } = createActivityHoursWait(db, {
+  const { deferRunOutsideActivityHours, findActivityHoursWait, startActivityHoursWait, returnBlockedStartToWait, returnBlockedAgentStartsToWait, readBlockedStartMessage } = createActivityHoursWait(db, {
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
@@ -4651,6 +4652,10 @@ export function heartbeatService(
     retryScheduledRetryNow,
     findActivityHoursWait,
     startActivityHoursWait,
+    returnActivityHoursStartToWait: async (runId: string) => {
+      const run = await getRun(runId);
+      return run ? returnBlockedStartToWait(run) : false;
+    },
     readActivityHoursStartBlock: readBlockedStartMessage,
     checkProviderLimit,
     agentProviderLimitWait,
