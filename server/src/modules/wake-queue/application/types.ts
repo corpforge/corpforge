@@ -23,7 +23,9 @@ export type RunSnapshot = {
   configurationIncompletePayload: Record<string, unknown> | null;
   /** The host schedules failed conversation turns with its durable retry budget. */
   conversationContinuation?: boolean;
-  requestedShutdown?: boolean;
+  unchargedServerInterruption?: boolean;
+  serverOutageLimitReached?: boolean;
+  retryAccounting?: Record<string, unknown>;
   /**
    * True when a person deliberately stopped this run: the board cancel route
    * (`resultJson.cancelledByActorType` of `user`/`board`), an operator interrupt,

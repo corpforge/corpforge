@@ -19,7 +19,8 @@ import { ENVIRONMENT_PROVIDER_UNAVAILABLE_CODE } from "../environment-provider-u
 import { RUNNER_REVISION_MISMATCH_CODE } from "../runner-revision-mismatch.js";
 import { recoveryRunContextColumn, recoveryRunVersionColumn } from "./run-context-read.js";
 import { recoveryRunResultColumn } from "./run-result-read.js";
-import { isRequestedShutdownInterruption } from "../server-shutdown-cause.js";
+import { isUnchargedServerInterruption } from "../server-shutdown-cause.js";
+import { isServerOutageLimitReached } from "../execution-recovery-attempt.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
 import { isAgentAwaitingSetup, isAgentPausedByPerson, isAgentPausedOnlyByPerson } from "../../modules/agent-lifecycle/index.js";
 import { AGENT_PAUSE_LIFTED_RETRY_REASON, resumesMaxTurnContinuation } from "../../modules/run-dispatch/index.js";
@@ -179,6 +180,8 @@ import {
   buildExecutionReviewParticipantRecoveryNoticeSeed,
   buildExecutionReviewParticipantUnavailableNoticeSeed,
   buildProviderUnreachableRecoveryNoticeSeed,
+  buildServerOutageLimitNoticeSeed,
+  SERVER_OUTAGE_NEXT_ACTION,
   buildStrandedRecoveryEscalationNotice,
   type StrandedRecoveryNoticeSeed,
 } from "./stranded-notice.js";
@@ -531,7 +534,8 @@ function didAutomaticRecoveryFail(
     | "issue_continuation_needed"
     | typeof EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON,
 ) {
-  if (!latestRun || isRequestedShutdownInterruption(latestRun)) return false;
+  if (!latestRun) return false;
+  if (isUnchargedServerInterruption(latestRun)) return false;
 
   const latestContext = parseObject(latestRun.contextSnapshot);
   const latestRetryReason = readNonEmptyString(latestContext.retryReason);
@@ -985,6 +989,7 @@ export function recoveryService(
   async function getLatestIssueRun(
     companyId: string,
     issueId: string,
+    options: { startedOnly?: boolean } = {},
   ): Promise<LatestIssueRun> {
     return db
       .select({
@@ -1005,6 +1010,7 @@ export function recoveryService(
         and(
           eq(heartbeatRuns.companyId, companyId),
           sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${issueId}`,
+          options.startedOnly ? isNotNull(heartbeatRuns.startedAt) : undefined,
         ),
       )
       .orderBy(desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
@@ -2684,6 +2690,8 @@ export function recoveryService(
     const isProviderQuotaWait = recoveryCause === "provider_quota";
     const now = new Date();
     const actions = database === db ? recoveryActionsSvc : issueRecoveryActionService(database);
+    const endsAgentOwnedRecovery = Boolean(input.latestRun && isServerOutageLimitReached(input.latestRun))
+      && (await actions.getActiveForIssue(input.issue.companyId, input.issue.id))?.ownerType === "agent";
     const action = await actions.upsertSourceScoped({
       companyId: input.issue.companyId,
       sourceIssueId: input.issue.id,
@@ -2691,7 +2699,7 @@ export function recoveryService(
       // (for example the unresolved workspace base ref). A different ref is a
       // distinct blocker, so it must get a new recovery action and notify the
       // operator, not overwrite the active action of the prior ref.
-      supersedeOnIdentityChange: recoveryCause === "configuration_incomplete",
+      supersedeOnIdentityChange: recoveryCause === "configuration_incomplete" || endsAgentOwnedRecovery,
       preserveExistingOwner: true,
       kind: strandedRecoveryActionKind(recoveryCause),
       ownerType: isProviderQuotaWait ? "system" : "board",
@@ -2720,7 +2728,9 @@ export function recoveryService(
         ? {}
         : { routingPolicy: STRANDED_BOARD_ESCALATION_POLICY },
       nextAction:
-        recoveryCause === SUCCESSFUL_RUN_MISSING_STATE_REASON
+        input.latestRun && isServerOutageLimitReached(input.latestRun)
+          ? SERVER_OUTAGE_NEXT_ACTION
+          : recoveryCause === SUCCESSFUL_RUN_MISSING_STATE_REASON
           ? "Board operator: inspect the run evidence, then explicitly choose a valid issue disposition, retry the original owner, reassign, or intentionally resolve the task."
           : recoveryCause === "process_lost"
             ? "Board operator: inspect the retry history, then explicitly retry the original owner, reassign, or intentionally resolve the task."
@@ -4037,6 +4047,7 @@ export function recoveryService(
     latestRun: LatestIssueRun,
     options: { historicalAttemptCount?: number; legacyEpisode?: LegacyDispositionEpisode } = {},
   ): Promise<"queued" | "escalated" | "covered" | "skipped"> {
+    if (latestRun && isServerOutageLimitReached(latestRun)) return "skipped";
     const current = await db
       .select()
       .from(issues)
@@ -4339,7 +4350,8 @@ export function recoveryService(
       });
     }
     const escalationNotice = buildStrandedRecoveryEscalationNotice({
-      seed: input.notice,
+      seed: input.latestRun && isServerOutageLimitReached(input.latestRun)
+        ? buildServerOutageLimitNoticeSeed() : input.notice,
       fallbackBody: input.comment,
       recoveryCause,
       recoveryActionId: recoveryAction.id,
@@ -4750,6 +4762,11 @@ export function recoveryService(
       : run;
   }
 
+  async function readOutageLimitBeforeReview(issue: Pick<RecoveryIssue, "id" | "companyId">) {
+    const run = await getLatestIssueRun(issue.companyId, issue.id, { startedOnly: true });
+    return run && isServerOutageLimitReached(run) ? run : null;
+  }
+
   async function readPendingReviewStart(scope: { companyId: string; issueId: string }): Promise<"starts" | "waits" | "failed"> {
     const [issue] = await db.select(recoveryIssueFields).from(issues).where(strandedAssignedIssueCondition(scope));
     const state = issue?.status === "in_review" ? parseIssueExecutionState(issue.executionState) : null;
@@ -4763,6 +4780,7 @@ export function recoveryService(
         ? "failed"
         : "waits";
     }
+    if (await readOutageLimitBeforeReview(issue) && !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId))) return "failed";
     if (issue.originKind === "chat_channel" || issue.conversationAgentId || isStrandedIssueRecoveryIssue(issue)) return "waits";
     const agent = await getAgent(agentId);
     if (!agent || agent.companyId !== issue.companyId || isAgentAwaitingSetup(agent) || !(await isAgentInvokable(agent))) return "waits";
@@ -4778,6 +4796,31 @@ export function recoveryService(
       (await isInvocationBudgetBlocked(issue, agentId)) ||
       (await isFirstDispatchHeld(issue, agent));
     return held ? "waits" : "starts";
+  }
+
+  async function blockAtServerOutageLimit(
+    issue: RecoveryIssue,
+    agent: typeof agents.$inferSelect | null,
+    run: NonNullable<LatestIssueRun>,
+    onDeferredDeadline?: (at: number) => void,
+  ): Promise<"escalated" | "skipped"> {
+    if (agent && (issue.status === "in_review" ? isAgentPausedOnlyByPerson(agent)
+      : agent.status === "paused" && isAgentPausedByPerson(agent))) return "skipped";
+    if (await hasQueuedIssueWake(issue.companyId, issue.id, agent?.id ?? run.agentId)) return "skipped";
+    const answered = await getLatestAcceptedContinuationInteraction(issue.companyId, issue.id);
+    const answeredAt = (answered?.resolvedAt ?? answered?.updatedAt)?.getTime() ?? 0;
+    const wakeDeadline = answeredAt + INTERACTION_CONTINUATION_RECOVERY_GRACE_MS;
+    if (answeredAt > run.createdAt.getTime() && wakeDeadline > Date.now()) {
+      onDeferredDeadline?.(wakeDeadline);
+      return "skipped";
+    }
+    const updated = await escalateStrandedAssignedIssue({
+      issue,
+      previousStatus: issue.status as StrandedPreviousStatus,
+      latestRun: run,
+      recoveryCause: issue.status === "in_review" ? EXECUTION_REVIEW_PARTICIPANT_RECOVERY_REASON : undefined,
+    });
+    return updated ? "escalated" : "skipped";
   }
 
   async function reconcileStrandedAssignedIssues(opts?: {
@@ -5004,7 +5047,7 @@ export function recoveryService(
         const classification = classifyContinuationFailure(latestRun);
         if (
           classification.kind === "deliberate_wait_without_target" ||
-          readDispositionRepairAttempt(latestRun)
+          (readDispositionRepairAttempt(latestRun) && !(latestRun && isServerOutageLimitReached(latestRun)))
         ) {
           const outcome = await reconcileDispositionRepair(issue, latestRun);
           if (outcome === "escalated") {
@@ -5130,6 +5173,20 @@ export function recoveryService(
           result.issueIds.push(issue.id);
           continue;
         }
+      }
+      const outageLimitRun = executionRecoverySource
+        ? executionRecoverySource.agentId === agentId && isServerOutageLimitReached(executionRecoverySource)
+          ? executionRecoverySource : null
+        : participantAgentId ? await readOutageLimitBeforeReview(issue) : null;
+      if (outageLimitRun) {
+        const outcome = await blockAtServerOutageLimit(issue, agent, outageLimitRun, opts?.onDeferredDeadline);
+        if (outcome === "escalated") {
+          result.escalated += 1;
+          result.issueIds.push(issue.id);
+        } else {
+          result.skipped += 1;
+        }
+        continue;
       }
       const dependencyWait =
         agentInvokable && isUnstartedDependencyWaitRun(executionRecoverySource)

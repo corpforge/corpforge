@@ -1,7 +1,13 @@
 import { RUNNER_REVISION_WAIT_RETRY_REASON } from "./runner-revision-mismatch.js";
 import { STORAGE_UNAVAILABLE_WAIT_RETRY_REASON } from "../storage/storage-unavailable.js";
 import { PROVIDER_CONNECTION_WAIT_RETRY_REASON } from "./provider-connection-wait.js";
-import { REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON, REQUESTED_SHUTDOWN_RETRY_REASON } from "./server-shutdown-cause.js";
+import {
+  isServerOutageInterruption,
+  REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON,
+  REQUESTED_SHUTDOWN_RETRY_REASON,
+  SERVER_OUTAGE_RETRY_MAX_ATTEMPTS,
+  SERVER_OUTAGE_RETRY_REASON,
+} from "./server-shutdown-cause.js";
 import { PROVIDER_ATTEMPT_CREDIT_GENERATION_LIMIT } from "./native-runtime/provider-attempt-outcome.js";
 
 /**
@@ -18,7 +24,7 @@ export const INTERRUPTED_PREPARATION_RETRY_MAX_ATTEMPTS = PROVIDER_ATTEMPT_CREDI
 const UNCHARGED_RETRY_LANES: ReadonlySet<string> = new Set([
   "workspace_busy", "ai_connection_busy", "ai_connection_pool_wait", RUNNER_REVISION_WAIT_RETRY_REASON,
   INTERRUPTED_PREPARATION_RETRY_REASON, STORAGE_UNAVAILABLE_WAIT_RETRY_REASON, PROVIDER_CONNECTION_WAIT_RETRY_REASON,
-  REQUESTED_SHUTDOWN_RETRY_REASON, REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON,
+  REQUESTED_SHUTDOWN_RETRY_REASON, REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON, SERVER_OUTAGE_RETRY_REASON,
   "agent_pause_lifted",
 ]);
 
@@ -42,6 +48,7 @@ export interface ExecutionRetryAccounting {
   /** Storage-outage waits in this chain, kept across intervening resource waits. Omitted while zero. */
   storageWaits?: number;
   connectionWaits?: number;
+  serverOutages?: number;
 }
 
 function count(value: unknown): number | null {
@@ -58,10 +65,12 @@ function savedAccounting(run: RetryRun): ExecutionRetryAccounting | null {
   const interruptedPreparations = count(saved.interruptedPreparations) ?? 0;
   const storageWaits = count(saved.storageWaits) ?? 0;
   const connectionWaits = count(saved.connectionWaits) ?? 0;
+  const serverOutages = count(saved.serverOutages) ?? 0;
   return { version: 1, failureRetries, maxTurnContinuations,
     ...(interruptedPreparations > 0 ? { interruptedPreparations } : {}),
     ...(storageWaits > 0 ? { storageWaits } : {}),
-    ...(connectionWaits > 0 ? { connectionWaits } : {}) };
+    ...(connectionWaits > 0 ? { connectionWaits } : {}),
+    ...(serverOutages > 0 ? { serverOutages } : {}) };
 }
 
 function historicalFailureCount(run: RetryRun): number {
@@ -91,6 +100,8 @@ export function executionRetryAccounting(run: RetryRun): ExecutionRetryAccountin
     reason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON ? count(run.scheduledRetryAttempt) ?? 0 : 0);
   const connectionWaits = Math.max(saved?.connectionWaits ?? 0,
     reason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ? count(run.scheduledRetryAttempt) ?? 0 : 0);
+  const serverOutages = Math.max(saved?.serverOutages ?? 0,
+    reason === SERVER_OUTAGE_RETRY_REASON ? count(run.scheduledRetryAttempt) ?? 0 : 0);
   return {
     version: 1,
     failureRetries: Math.max(saved?.failureRetries ?? 0, saved && nonFailureLane ? 0 : historicalFailureCount(run)),
@@ -99,6 +110,7 @@ export function executionRetryAccounting(run: RetryRun): ExecutionRetryAccountin
     ...(interruptedPreparations > 0 ? { interruptedPreparations } : {}),
     ...(storageWaits > 0 ? { storageWaits } : {}),
     ...(connectionWaits > 0 ? { connectionWaits } : {}),
+    ...(serverOutages > 0 ? { serverOutages } : {}),
   };
 }
 
@@ -107,10 +119,21 @@ export function executionFailureRetryCount(run: RetryRun): number {
   return executionRetryAccounting(run).failureRetries;
 }
 
+export function isServerOutageLimitReached(run: RetryRun & Parameters<typeof isServerOutageInterruption>[0]): boolean {
+  return isServerOutageInterruption(run)
+    && (executionRetryAccounting(run).serverOutages ?? 0) >= SERVER_OUTAGE_RETRY_MAX_ATTEMPTS;
+}
+
+export function accountingForQueuedRecovery(run: RetryRun & Parameters<typeof isServerOutageInterruption>[0]): ExecutionRetryAccounting {
+  const accounting = executionRetryAccounting(run);
+  return isServerOutageInterruption(run) ? { ...accounting, serverOutages: (accounting.serverOutages ?? 0) + 1 } : accounting;
+}
+
 export function executionRetryAttemptCount(run: RetryRun, reason: string): number {
   if (reason === INTERRUPTED_PREPARATION_RETRY_REASON) return executionRetryAccounting(run).interruptedPreparations ?? 0;
   if (reason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON) return executionRetryAccounting(run).storageWaits ?? 0;
   if (reason === PROVIDER_CONNECTION_WAIT_RETRY_REASON) return executionRetryAccounting(run).connectionWaits ?? 0;
+  if (reason === SERVER_OUTAGE_RETRY_REASON) return executionRetryAccounting(run).serverOutages ?? 0;
   if (UNCHARGED_RETRY_LANES.has(reason)) {
     return run.scheduledRetryReason === reason ? count(run.scheduledRetryAttempt) ?? 0 : 0;
   }
@@ -118,8 +141,10 @@ export function executionRetryAttemptCount(run: RetryRun, reason: string): numbe
   return reason === "max_turns_continuation" ? accounting.maxTurnContinuations : accounting.failureRetries;
 }
 
-export function accountingForScheduledRetry(run: RetryRun, reason: string, attempt: number): ExecutionRetryAccounting {
+export function accountingForScheduledRetry(run: RetryRun, reason: string, attempt: number,
+  options: { serverOutage?: boolean } = {}): ExecutionRetryAccounting {
   const accounting = executionRetryAccounting(run);
+  if (options.serverOutage) accounting.serverOutages = (accounting.serverOutages ?? 0) + 1;
   if (reason === "max_turns_continuation") accounting.maxTurnContinuations = attempt;
   else if (reason === INTERRUPTED_PREPARATION_RETRY_REASON) accounting.interruptedPreparations = attempt;
   else if (reason === STORAGE_UNAVAILABLE_WAIT_RETRY_REASON) accounting.storageWaits = attempt;

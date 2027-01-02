@@ -56,8 +56,8 @@ const UNSUCCESSFUL_HEARTBEAT_RUN_TERMINAL_STATUSES = new Set([
 ]);
 const STRANDED_ISSUE_RECOVERY_ORIGIN_KIND = "stranded_issue_recovery";
 
-function wasStoppedByRequestedShutdown(run: Pick<RunSnapshot, "conversationContinuation" | "requestedShutdown">): boolean {
-  return run.conversationContinuation === true && run.requestedShutdown === true;
+function wasInterruptedWithServer(run: Pick<RunSnapshot, "conversationContinuation" | "unchargedServerInterruption">): boolean {
+  return run.conversationContinuation === true && run.unchargedServerInterruption === true;
 }
 
 function isExecutionReviewParticipantRecoveryRun(run: Pick<RunSnapshot, "contextSnapshot">): boolean {
@@ -71,10 +71,10 @@ function isExecutionReviewParticipantRecoveryEligibleRun(run: Pick<RunSnapshot, 
 }
 
 function didAutomaticRecoveryFail(
-  run: Pick<RunSnapshot, "status" | "contextSnapshot" | "conversationContinuation" | "requestedShutdown">,
+  run: Pick<RunSnapshot, "status" | "contextSnapshot" | "conversationContinuation" | "unchargedServerInterruption">,
   expectedRetryReason: "assignment_recovery" | "issue_continuation_needed",
 ): boolean {
-  if (wasStoppedByRequestedShutdown(run)) return false;
+  if (wasInterruptedWithServer(run)) return false;
   const latestRetryReason = readNonEmptyString(run.contextSnapshot.retryReason);
   return latestRetryReason === expectedRetryReason && UNSUCCESSFUL_HEARTBEAT_RUN_TERMINAL_STATUSES.has(run.status);
 }
@@ -519,6 +519,7 @@ async function runReleaseRecoveryTail(
   input: ReleaseIssueExecutionInput,
   postCommitEffects: PostCommitEffect[],
 ): Promise<ReleaseTransactionResult> {
+  if (run.serverOutageLimitReached) return { outcome: { kind: "released" }, postCommitEffects };
   // A run a person deliberately stopped (board cancel, operator interrupt, agent
   // pause) is not stranded work. Re-queuing it here re-created the cancelled wake
   // within a second of the cancel (issue_continuation_needed / assignment_recovery),
@@ -616,7 +617,7 @@ async function runReleaseRecoveryTail(
     reviewParticipant: {
       applies: reviewParticipantApplies,
       isExecutionReviewParticipantRecoveryRun:
-        isExecutionReviewParticipantRecoveryRun(run) && !wasStoppedByRequestedShutdown(run),
+        isExecutionReviewParticipantRecoveryRun(run) && !wasInterruptedWithServer(run),
     },
     immediate: {
       applies: immediateApplies,
@@ -727,6 +728,7 @@ async function runReleaseRecoveryTail(
     retryReason,
     source: recoverySource,
     retryOfRunId: run.id,
+    executionRetryAccounting: run.retryAccounting,
   };
 
   const recoveryResponsibleUserId = await resolveResponsibleUserForQueuedRun(

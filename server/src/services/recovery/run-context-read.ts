@@ -9,7 +9,7 @@ const recoveryContextKeys = [
   "dispositionRepairAttempt", "dispositionRepairFingerprint", "legacyDispositionEpisode",
   "reviewPathRecoveryAttempt", "reviewPathConsumedRef", "interactionId", "approvalId",
   "clearReason", "monitorAttemptCount", "wakeCommentIds", "wakeCommentId", "commentId",
-  "externalChatContinuation", "corpforgeWake", "corpforgeWorkspace",
+  "externalChatContinuation", "corpforgeWake", "corpforgeWorkspace", "executionRetryAccounting",
 ] as const;
 
 export const recoveryRunContextColumn = sql<Record<string, unknown> | null>`

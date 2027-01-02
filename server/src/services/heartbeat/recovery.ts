@@ -22,7 +22,7 @@ import {
   pendingCleanupMetadataObjectSql,
   recoveredOrphanFirstAttemptSql,
 } from "../environment-cleanup-state.js";
-import { currentControllerProcess } from "../controller-process-identity.js";
+import { currentControllerProcess, readControllerProcess } from "../controller-process-identity.js";
 import { writeEnvironmentCleanup } from "../environment-cleanup-notifications.js";
 import { startNativeSessionExecutionLeaseRenewal, type NativeExecutionLeaseRenewal } from "../native-runtime/native-execution-lease.js";
 import type { WorkspaceWorkers } from "../plugin-workspaces.js";
@@ -67,6 +67,7 @@ import {
   ne,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import {
@@ -119,7 +120,7 @@ import { serverVersion } from "../../version.js";
 import { adapterExecutionControls, waitForAdapterStop } from "../adapter-execution-control.js";
 import { allowLegacyShutdownWorkspaceCleanup, beginLegacyShutdownWorkspaceSettlement, finishLegacyShutdownWorkspaceSettlement, maintainLegacyShutdownWorkspaceSettlement, sweepLegacyShutdownWorkspaceSettlements } from "../legacy-shutdown-workspace-settlement.js";
 
-import { SERVER_SHUTDOWN_CAUSE_KEY, type ServerShutdownCause } from "../server-shutdown-cause.js";
+import { isServerOutageInterruption, SERVER_LOST_CAUSE, SERVER_SHUTDOWN_CAUSE_KEY, type ServerShutdownCause } from "../server-shutdown-cause.js";
 import type { environmentService } from "../environments.js";
 import type { environmentRuntimeService, ProviderResourceDisposition } from "../environment-runtime.js";
 import type { agentInstructionWorkingCopyService } from "../agent-instruction-working-copies.js";
@@ -167,7 +168,7 @@ export interface HeartbeatRecoveryDependencies extends Pick<HeartbeatRetryDepend
   }) => Promise<void>;
   setRunStatus: (runId: string, status: string, patch?: Partial<typeof heartbeatRuns.$inferInsert>) => Promise<HeartbeatRun | null>;
   setRunStatusFromLive: (runId: string, status: string, fromStatuses: string[], patch?: Partial<typeof heartbeatRuns.$inferInsert>,
-    failureReport?: undefined, cancellationCondition?: undefined, options?: { onlyWhileNativeLeaseLapsed?: true }) => Promise<{
+    failureReport?: undefined, cancellationCondition?: SQL, options?: { onlyWhileNativeLeaseLapsed?: true }) => Promise<{
     updated: boolean;
     run: HeartbeatRun | null;
   }>;
@@ -331,6 +332,25 @@ function readHotRestartAdoptionMetadata(
   if (hotRestart.adopted !== true || typeof hotRestart.adoptedAt !== "string")
     return null;
   return hotRestart;
+}
+
+const SURVIVED_SERVER_BOOT_KEY = "processSurvivedToServerBootId";
+
+function wasSeenAliveByLaterServer(run: Pick<typeof heartbeatRuns.$inferSelect, "controllerProcess" | "resultJson">): boolean {
+  const survivedToBootId = readNonEmptyString(parseObject(run.resultJson)[SURVIVED_SERVER_BOOT_KEY]);
+  return readHotRestartAdoptionMetadata(run.resultJson) !== null
+    || survivedToBootId !== null && survivedToBootId !== readControllerProcess(run.controllerProcess)?.bootId;
+}
+
+function survivalUnchangedCondition(run: Pick<typeof heartbeatRuns.$inferSelect, "resultJson">) {
+  return sql`${heartbeatRuns.resultJson}->>${SURVIVED_SERVER_BOOT_KEY} is not distinct from
+    ${readNonEmptyString(parseObject(run.resultJson)[SURVIVED_SERVER_BOOT_KEY])}::text`;
+}
+
+async function wasLostWithItsServer(run: typeof heartbeatRuns.$inferSelect): Promise<boolean> {
+  const controller = readControllerProcess(run.controllerProcess);
+  return controller !== null && !wasSeenAliveByLaterServer(run)
+    && legacyControllerProvenGone({ ...run, controllerBootId: controller.bootId });
 }
 
 function mergeHotRestartAdoptionResultJson(
@@ -2606,7 +2626,8 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         continue;
       }
       if (processPidAlive || processGroupAlive) {
-        if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE) {
+        const survivedServer = legacyProcessProof?.verdict === "alive";
+        if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE || survivedServer && !wasSeenAliveByLaterServer(run)) {
           const detachedMessage = legacyProcessProof?.verdict === "unprovable"
             ? `Lost in-memory process handle, and cannot prove child pid ${run.processPid ?? run.processGroupId} stopped (${legacyProcessProof.reason}); stop the run to release it`
             : processPidAlive && legacyProcessProof?.reason !== "process_group_alive"
@@ -2617,6 +2638,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
           const detachedWrite = await setRunStatusFromLive(run.id, "running", ["running"], {
             error: detachedMessage,
             errorCode: DETACHED_PROCESS_ERROR_CODE,
+            ...(survivedServer ? { resultJson: { ...parseObject(run.resultJson), [SURVIVED_SERVER_BOOT_KEY]: legacyControllerBootId } } : {}),
           });
           const detachedRun = detachedWrite.updated ? detachedWrite.run : null;
           if (detachedRun) {
@@ -2678,6 +2700,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         !!run.controllerBootId &&
         !revokedState.processPid &&
         !revokedState.processGroupId;
+      const serverOutageCause = await wasLostWithItsServer(run) ? { [SERVER_SHUTDOWN_CAUSE_KEY]: SERVER_LOST_CAUSE } : {};
       const shouldRetry =
         !await pendingCaseHandoffForRun(db, run.id, run.companyId) &&
         // Process loss spends the durable failure retry budget that
@@ -2685,7 +2708,8 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         // "Shutdown, process loss, and provider failure"). Checking it here
         // keeps "retrying once" honest and lets an exhausted chain fall
         // through to the interaction continuation path below.
-        !failedRunRetryBudgetSpent(run) &&
+        !failedRunRetryBudgetSpent({ ...run, status: "failed", errorCode: "process_lost",
+          resultJson: { ...parseObject(run.resultJson), ...serverOutageCause } }) &&
         ((tracksLegacyLocalChild &&
           (!!run.processPid || !!run.processGroupId)) ||
           restartInterruptedBeforeDispatch ||
@@ -2718,6 +2742,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
                 resultJson: {
                   ...parseObject(run.resultJson),
                   processLossDiagnostic,
+                  ...serverOutageCause,
                   ...(restartInterruptedBeforeDispatch
                     ? { executionRecovery: { kind: "bootstrap", providerWorkStarted: false } }
                     : {}),
@@ -2731,8 +2756,13 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
             return result;
           })(),
         },
+        undefined,
+        SERVER_SHUTDOWN_CAUSE_KEY in serverOutageCause ? survivalUnchangedCondition(run) : undefined,
       );
-      if (!failureWrite.updated || !failureWrite.run) continue;
+      if (!failureWrite.updated || !failureWrite.run) {
+        if (failureWrite.run?.status === "running") scope.onDeferredDeadline?.(Date.now() + 1_000);
+        continue;
+      }
       // Counted by the release that removes the pre-#19871 fallback. It never
       // holds the settle back.
       if (legacyProcessProof?.legacyHostFallback) {
@@ -2772,7 +2802,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
             now,
           );
         }
-      } else if (retryAgent) {
+      } else if (retryAgent && !isServerOutageInterruption(finalizedRun)) {
         const scheduled =
           await scheduleInteractionContinuationInfrastructureRetryIfEligible(
             finalizedRun,
