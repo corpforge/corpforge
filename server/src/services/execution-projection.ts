@@ -12,7 +12,7 @@ import {
   nativeRunFinalizations,
   type Db,
 } from "@corpforge/db";
-import type { ExecutionProjection } from "@corpforge/shared";
+import { scheduledRetryWaitKind, type ExecutionProjection } from "@corpforge/shared";
 import { EXECUTION_CONTROL_DEADLINE_MS } from "./execution-control-deadline.js";
 import { executionFailureRetryCount } from "./execution-recovery-attempt.js";
 import { retryIdempotentDatabaseOperation } from "../database-retry.js";
@@ -45,6 +45,7 @@ const executionRunColumns = {
   contextSnapshot: sql<Record<string, unknown>>`jsonb_build_object(
     'issueId', ${heartbeatRuns.contextSnapshot}->'issueId',
     'wakeReason', ${heartbeatRuns.contextSnapshot}->'wakeReason',
+    'scheduledRetryHold', ${heartbeatRuns.contextSnapshot}->'scheduledRetryHold',
     'failureRetriesBeforeAiConnectionWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeAiConnectionWait',
     'failureRetriesBeforeWorkspaceWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeWorkspaceWait',
     'failureRetriesBeforeProviderQuotaWait', ${heartbeatRuns.contextSnapshot}->'failureRetriesBeforeProviderQuotaWait')`,
@@ -394,14 +395,16 @@ export function projectExecution(
     projection.nextAction = "Waiting for the AI subscription's current execution to finish; the scheduled check will revalidate access.";
     return set("retry_scheduled", "Waiting for AI subscription");
   }
-  if (run.status === "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait"
-      && run.contextSnapshot?.wakeReason === "provider_limit_retry") {
+  const poolWaitKind = run.status === "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait"
+    ? scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, errorFamily: null,
+        retryOfRunId: run.retryOfRunId, scheduledRetryHold: run.contextSnapshot?.scheduledRetryHold, wakeReason: run.contextSnapshot?.wakeReason })
+    : null;
+  if (poolWaitKind === "provider_limit") {
     const resetAt = run.scheduledRetryAt ? new Date(run.scheduledRetryAt).toISOString() : "its reported reset";
     projection.nextAction = `Waiting for the agent's provider usage limit to reset; the work starts at ${resetAt}. To continue sooner, restore the provider allowance or change the agent's AI connection, then start a manual run.`;
     return set("retry_scheduled", "Waiting for usage limit reset");
   }
-  if (run.status === "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait"
-      && run.contextSnapshot?.wakeReason === "activity_hours_retry") {
+  if (poolWaitKind === "activity_hours") {
     const startAt = run.scheduledRetryAt ? new Date(run.scheduledRetryAt).toISOString() : "the next window";
     projection.nextAction = `Waiting for the company's activity hours; the work starts at ${startAt}. To continue sooner, start a manual run or change the activity hours in the company settings.`;
     return set("retry_scheduled", "Waiting for activity hours");

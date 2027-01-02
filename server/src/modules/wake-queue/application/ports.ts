@@ -327,6 +327,7 @@ export type WakeAdmissionActiveExecutionRun = {
   status: string;
   contextSnapshot: unknown;
   wakeupRequestId?: string | null;
+  retryOfRunId?: string | null;
 };
 
 /** Already authorized by the heartbeat admission transaction; identity, not a grant. */
@@ -373,7 +374,10 @@ export type WakeAdmissionHeartbeatHelpers = {
   mergeCoalescedContextSnapshot(
     existingRaw: unknown,
     incoming: Record<string, unknown>,
-    options?: { preserveExistingInteractionContinuation?: boolean },
+    options?: {
+      preserveExistingInteractionContinuation?: boolean;
+      target?: Pick<WakeAdmissionActiveExecutionRun, "status" | "retryOfRunId">;
+    },
   ): Record<string, unknown>;
   /** `shouldDeferFollowupWakeForSameIssue` in `heartbeat.ts`. */
   shouldDeferFollowupWakeForSameIssue(input: {
