@@ -594,6 +594,44 @@ it("shows activity during admission and clears it when the saved follow-up enter
   expect(container.textContent).not.toContain("Working");
 });
 
+const activityHoursWait = { intentId: null, responsibility: "system" as const, state: "retry_scheduled" as const,
+  nextRetryAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString(), canRetry: false, userAction: null,
+  sourceRunIds: ["waiting-run"], observedRunId: "waiting-run",
+  retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } };
+
+it.each(["task", "legacy"] as const)("shows no turn in the %s thread while the agent waits for activity hours, and shows it when the work starts", surface => {
+  const Component = surface === "task" ? TaskChatThread : IssueChatThread;
+  const props = { comments: [], issueId: "issue", issueAssigneeAgentId: "agent", issueStatus: "in_progress", onAdd: async () => {},
+    agentMap: new Map([["agent", { id: "agent", name: "Worker", adapterType: "corpforge_runner" } as Agent]]) };
+  render(<Component {...props} interruption={activityHoursWait} />);
+  expect(container.textContent).not.toContain("Working");
+  expect(container.textContent).not.toContain("Thinking");
+  render(<Component {...props} interruption={{ ...activityHoursWait, state: "working", nextRetryAt: null, retryWait: undefined }} />);
+  expect(container.textContent).toContain("Working");
+  expect(container.textContent).toContain("Thinking");
+});
+
+it.each(["task", "legacy"] as const)("keeps the immediate activity in the %s thread when a message starts an agent that waited for activity hours", async surface => {
+  const Component = surface === "task" ? TaskChatThread : IssueChatThread;
+  const onAdd = vi.fn<ComponentProps<typeof TaskChatThread>["onAdd"]>().mockResolvedValue(undefined);
+  const props = { issueId: "issue", issueStatus: "in_progress", issueAssigneeAgentId: "agent", currentAssigneeValue: "agent:agent", onAdd,
+    agentMap: new Map([["agent", { id: "agent", name: "Worker", adapterType: "corpforge_runner" } as Agent]]) };
+  render(<Component {...props} comments={[]} interruption={activityHoursWait} />);
+  await act(async () => { editorCallbacks.change("Start now, please."); });
+  const send = surface === "task" ? container.querySelector<HTMLButtonElement>('[data-testid="task-chat-composer-send"]')
+    : [...container.querySelectorAll<HTMLButtonElement>('[data-testid="issue-chat-composer"] button')].find(button => button.textContent === "Send");
+  await act(async () => { send!.click(); });
+  expect(container.textContent).toContain("Working");
+  const saved = { id: "saved-message", companyId: "company", issueId: "issue", authorType: "user" as const,
+    authorUserId: "board", authorAgentId: null, body: "Start now, please.", presentation: null, metadata: null,
+    clientRequestId: onAdd.mock.calls[0]?.[4], createdAt: new Date(), updatedAt: new Date() };
+  render(<Component {...props} comments={[saved]} interruption={activityHoursWait} />);
+  expect(container.textContent).toContain("Working");
+  render(<Component {...props} comments={[saved]} interruption={{ ...activityHoursWait, state: "working", nextRetryAt: null,
+    observedRunId: "started-run", sourceRunIds: ["started-run"], retryWait: undefined }} />);
+  expect(container.textContent).toContain("Working");
+});
+
 it.each((["task", "legacy"] as const).flatMap(surface =>
   ([null, "failed", "resolved"] as const).map(previousState => ({ surface, previousState })),
 ))("keeps $surface admission identity through an old $previousState projection and comment acknowledgement", async ({ surface, previousState }) => {

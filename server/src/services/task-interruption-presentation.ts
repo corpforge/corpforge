@@ -8,7 +8,7 @@ import { nativeSessionCleanupBlock } from "../vendor/corpforge-runner/index.js";
 import { agents, agentWakeupRequests, approvals, chatActions, companies, environmentLeases, heartbeatRuns, issueApprovals, issueRecoveryActions,
   issues, issueTreeHoldMembers, issueTreeHolds, nativeRunFinalizations, projects, type Db } from "@corpforge/db";
 import { unionAll } from "drizzle-orm/pg-core";
-import { HEARTBEAT_RUN_STATUSES, readProviderFailure, type TaskInterruptionPresentation } from "@corpforge/shared";
+import { HEARTBEAT_RUN_STATUSES, readProviderFailure, scheduledRetryWaitKind, type TaskInterruptionPresentation } from "@corpforge/shared";
 import { captureTaskInterruptionFailure } from "../sentry.js";
 import { isAiAuthenticationBlocked } from "./ai-auth-failure.js";
 import { readSystemRecovery } from "./system-recovery-state.js";
@@ -52,6 +52,7 @@ type ProjectionRun = Pick<typeof heartbeatRuns.$inferSelect,
   "id" | "status" | "scheduledRetryAt" | "errorCode" | "livenessState" | "resultJson"> &
   Partial<Pick<typeof heartbeatRuns.$inferSelect, "agentId" | "error" | "companyId" | "nativeIssueId" | "runtimeMode" | "startedAt"
     | "scheduledRetryReason" | "createdAt" | "finishedAt" | "processPid" | "processGroupId">> & {
+  wakeReason?: string | null;
   /** Due time of the native coordinator's own same-run resume, if one is pending. */
   nativeResumeAt?: Date | null;
   /** When the native coordinator saved this run's terminal failure, if it did. */
@@ -311,8 +312,15 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
       return { ...base, state: "working", retryWait: { reason: REVIEW_START_REASON, message: REVIEW_START_MESSAGE } };
     if (run.reviewStart === "waits") return base;
   }
-  if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system)
-    return { ...base, state: "working" };
+  if (run.status === "scheduled_retry" && resourceWaitRetryReasons.has(run.scheduledRetryReason ?? "") && !system) {
+    const startsAt = run.scheduledRetryAt?.getTime() ?? 0;
+    const waitsForActivityHours = run.scheduledRetryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON
+      && scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason, wakeReason: run.wakeReason, errorFamily: null }) === "activity_hours";
+    return waitsForActivityHours && startsAt > now
+      ? { ...base, state: "retry_scheduled", nextRetryAt: new Date(startsAt).toISOString(),
+        retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } }
+      : { ...base, state: "working" };
+  }
   if (run.status === "scheduled_retry" && run.scheduledRetryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON && !system) {
     const dueAt = run.scheduledRetryAt?.getTime() ?? 0;
     const retryWait = { reason: PROVIDER_CONNECTION_WAIT_RETRY_REASON, message: PROVIDER_CONNECTION_WAIT_MESSAGE };
@@ -444,6 +452,7 @@ export async function taskInterruptionPresentations(db: Db, companyId: string, i
       rejectedModel: sql<string | null>`case when ${heartbeatRuns.errorCode} = 'native_provider_model_rejected'
         then ${boundedJsonString(sql`${heartbeatRuns.runnerProfileJson}->'nativeExecutionInput'->'provider'->'model'`, 200)} end`,
       scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
+      wakeReason: boundedJsonString(sql`${heartbeatRuns.contextSnapshot}->'wakeReason'`, 80),
       waitingAfterPause: sql<boolean>`coalesce(${unstartedPauseStopPredicate()}
         and coalesce(${heartbeatRuns.resultJson}->>'cancelledByActorType', '') not in ('user', 'board')
         and exists (select 1 from ${issues} where ${issues.id} = ${requestedUuid} and ${issues.companyId} = ${heartbeatRuns.companyId}
