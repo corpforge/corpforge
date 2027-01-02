@@ -18,7 +18,7 @@ import { registerIssueRecoveryWork } from "./recovery/work.js";
 import { registerRunDispatchWork } from "./heartbeat/dispatch-work.js";
 import { NATIVE_RETAINED_OWNER_WAIT } from "./native-runtime/native-controller-recovery.js";
 import { describeFailedAttachment } from "./native-runtime/remote-warm-session-recovery.js";
-import { createProviderLimitWait } from "./heartbeat/provider-limit-wait.js";
+import { createProviderLimitWait, requestRecoveryIfAccountChanged } from "./heartbeat/provider-limit-wait.js";
 import { createProviderLimitCheck } from "./heartbeat/provider-limit-check.js";
 import { createActivityHoursWait } from "./heartbeat/activity-hours-wait.js";
 import { externalConversationSettlementWork } from "./external-conversation-settlement-work.js";
@@ -176,6 +176,7 @@ import {
   CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY,
   CORPFORGE_HARNESS_CHECKOUT_KEY,
   attestReviewedExternalChatRun,
+  isAcceptedPlanContinuationWake,
   resolveAcceptedPlanWakeRoutingDecision,
   clearInteractionContinuationWakeContext,
   CORPFORGE_WAKE_PAYLOAD_KEY,
@@ -341,6 +342,7 @@ import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils
 
 import {
   initializeRunIdentity,
+  runIdentityRequest,
 } from "./run-identity.js";
 import {
   authorizeFailedChatRunRetryWake,
@@ -389,10 +391,6 @@ import { conflict, HttpError, notFound } from "../errors.js";
 
 import { logger } from "../middleware/logger.js";
 import { publishLiveEvent } from "./live-events.js";
-
-import {
-  queuedCommentIdsFromRunContext,
-} from "./issue-queued-comment-queue.js";
 
 import {
   dispatchNativeSessionResumptions,
@@ -570,7 +568,7 @@ import {
 
 import { resolveAndRetainRunTrustPreset } from "./run-trust-preset.js";
 
-import { effectiveProjectWorkspacePolicy, sourcelessProjectWorkspacePolicy } from "./project-workspace-provider.js";
+import { effectiveProjectWorkspacePolicy, projectHasWorkspace, sourcelessProjectWorkspacePolicy } from "./project-workspace-provider.js";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
 
 import { computeTaskDrain, applyTaskDrain, startTaskDrain, stopTaskDrain, readTaskDrain, subscribeTaskDrainChanges,
@@ -918,6 +916,8 @@ export function heartbeatService(
     getRoutineEnvForExecutionIssue,
     resolveResponsibleUserIdForRunSeed,
     resolveResponsibleUserIdForRun,
+    previewResponsibleUserId,
+    recordIdentityBeforeWait,
     resolveResponsibleUserIdForRunContext,
   } = createHeartbeatRunPreparation(db);
   let shutdownInProgress = false;
@@ -1911,15 +1911,20 @@ export function heartbeatService(
   ) {
     let releaseClaim = captureClaimedLegacyController(runId);
     const onClaimed = () => { releaseClaim = captureClaimedLegacyController(runId); };
+    let startedWith: typeof agents.$inferSelect | undefined;
+    const onAgentRead = (agent: typeof agents.$inferSelect) => { startedWith = agent; };
     try {
-      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed)));
+      return await withRunExecutionTiming(runId, () => runInOwnStorageScope(() => executeRunAttempt(runId, runOptions, onClaimed, onAgentRead)));
     } finally {
       releaseClaim();
+      if (startedWith) await requestRecoveryIfAccountChanged(db, startedWith);
     }
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
+    previewResponsibleUserId,
+    recordIdentityBeforeWait,
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
@@ -1933,8 +1938,9 @@ export function heartbeatService(
     return () => { for (const stop of unsubscribe) stop(); };
   };
 
-  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed } = createProviderLimitCheck(db, {
+  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed, holdLimitedUntil } = createProviderLimitCheck(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
+    previewResponsibleUserId,
     worktreeExecutionCutoff: getWorktreeExecutionCutoff,
     pluginWorkerManager: options.pluginWorkerManager,
     runDispatch,
@@ -1960,6 +1966,7 @@ export function heartbeatService(
     runId: string,
     runOptions: { nativeLeaseOwner?: string; nativeRestartRecovery?: NativeRestartRecoveryClaim; onNativeExecutionLeaseAcquired?: () => Promise<void> },
     onClaimed: () => void,
+    onAgentRead: (agent: typeof agents.$inferSelect) => void,
   ) {
     const attemptStartedAtMs = Date.now();
     let attestedQuestionResponseAtMs: number | null = null;
@@ -2207,6 +2214,7 @@ export function heartbeatService(
         if (failedRun) await releaseIssueExecutionAndPromote(failedRun);
         return;
       }
+      onAgentRead(loadedAgent);
       let agent = loadedAgent;
 
       // The claimed adapter identity is immutable recovery evidence. Do not
@@ -2487,16 +2495,7 @@ export function heartbeatService(
             .select({
               id: projects.id,
               executionWorkspacePolicy: projects.executionWorkspacePolicy,
-              hasWorkspace: exists(
-                db.select({ id: projectWorkspaces.id })
-                  .from(projectWorkspaces)
-                  .where(and(
-                    eq(projectWorkspaces.projectId, projects.id),
-                    eq(projectWorkspaces.companyId, agent.companyId),
-                    sql`(nullif(btrim(${projectWorkspaces.cwd}), '') is not null
-                      or nullif(btrim(${projectWorkspaces.repoUrl}), '') is not null)`,
-                  )),
-              ).mapWith(Boolean),
+              hasWorkspace: projectHasWorkspace(db, agent.companyId),
               hasGitSource: exists(db.select({ id: projectWorkspaces.id }).from(projectWorkspaces)
                 .where(and(eq(projectWorkspaces.projectId, projects.id), eq(projectWorkspaces.companyId, agent.companyId),
                   sql`nullif(btrim(${projectWorkspaces.repoUrl}), '') is not null`))).mapWith(Boolean),
@@ -2523,14 +2522,7 @@ export function heartbeatService(
       }
       const workspaceProjectContext = externalProvider ? null : executionProjectId === taskProjectId
         ? taskProjectContext : await loadProjectContext(executionProjectId);
-      const acceptedPlanContinuationWake = issueContext && !isConversation(issueContext)
-        ? readNonEmptyString(context.workspaceRefreshReason) ===
-            "accepted_plan_confirmation" ||
-          (issueContext.workMode === "planning" &&
-            readNonEmptyString(context.interactionKind) ===
-              "request_confirmation" &&
-            readNonEmptyString(context.interactionStatus) === "accepted")
-        : false;
+      const acceptedPlanContinuationWake = isAcceptedPlanContinuationWake(issueContext, context);
       const acceptedPlanWakeRoutingDecision = issueContext
         ? await timePreparation("plan_wake_routing", () => resolveAcceptedPlanWakeRoutingDecision({
             db,
@@ -2570,41 +2562,9 @@ export function heartbeatService(
           issueContext,
           routineEnvContext,
         }));
-      const identityContext = await timePreparation("run_identity", () => initializeRunIdentity(db, {
-        companyId: agent.companyId,
-        runId: run.id,
-        responsibleUserId,
-        interactionId: readNonEmptyString(context.interactionId),
-        issueId,
-        messageIds:
-          (run.retryOfRunId || context.retryOfRunId) && !isFailedChatRunRetry
-            ? []
-            : queuedCommentIdsFromRunContext(context).length
-              ? queuedCommentIdsFromRunContext(context)
-              : Array.isArray(context.wakeCommentIds)
-                ? context.wakeCommentIds.filter(
-                    (id): id is string => typeof id === "string",
-                  )
-                : wakeCommentId
-                  ? [wakeCommentId]
-                  : [],
-        parentContextId:
-          run.retryOfRunId || context.retryOfRunId
-            ? null
-            : (readNonEmptyString(context.originIdentityContextId) ??
-              (run.triggerDetail === "manual" || context.parentRunId
-                ? null
-                : (issueContext?.continuationIdentityContextId ??
-                  issueContext?.originIdentityContextId))),
-        parentRunId:
-          run.retryOfRunId ??
-          readNonEmptyString(context.retryOfRunId) ??
-          readNonEmptyString(context.parentRunId),
-        cause:
-          readNonEmptyString(context.executionIdentityCause) ??
-          readNonEmptyString(context.wakeReason) ??
-          "dispatch",
-      }));
+      const identityContext = await timePreparation("run_identity", () => initializeRunIdentity(db, runIdentityRequest({
+        run, context, issueContext, responsibleUserId, wakeCommentId, replaysMessages: isFailedChatRunRetry,
+      })));
       // Initialization has persisted the active context, including an explicit
       // absence of identity inherited from an automatic continuation.
       responsibleUserId = identityContext.responsibleUserId;
@@ -4614,6 +4574,7 @@ export function heartbeatService(
       prepareChatRetry?: () => PrepareChatRetry | undefined) =>
       registerProviderLimitResumeWork(db, coordinator, {
         resume: (companyId, requestId) => runControl.resumeTaskRetry(companyId, requestId),
+        limitedUntil: holdLimitedUntil,
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
         prepareChatRetry,
       }, () => canRun() && readTaskDrain(new Date()) === null),

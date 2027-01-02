@@ -40,6 +40,12 @@ export async function lockAgentConfigurationInteractions(tx: Db, id: string, dat
   return options;
 }
 
+const ACCOUNT_CONFIGURATION_KEYS = ["adapterType", "adapterConfig", "runtimeConfig", "defaultEnvironmentId"] as const;
+
+export const accountConfigurationChanged = (before: Pick<AgentConfigurationRecord, typeof ACCOUNT_CONFIGURATION_KEYS[number]>,
+  after: Partial<Record<typeof ACCOUNT_CONFIGURATION_KEYS[number], unknown>>) =>
+  ACCOUNT_CONFIGURATION_KEYS.some(key => after[key] !== undefined && !jsonEqual(after[key], before[key]));
+
 export async function prepareAgentConfiguration(db: Db, existing: AgentConfigurationRecord, data: AgentConfigurationPatch, options?: UpdateAgentOptions): Promise<AgentConfigurationPatch> {
   await assertAgentInteraction(db, { companyId: existing.companyId, actorAgentId: options?.recordRevision?.createdByAgentId,
     operation: "mention", texts: changedConfigurationText(data, existing) });
@@ -130,6 +136,11 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
   await notifyStrandedAgentStatus(db, { companyId: existing.companyId, agentId: existing.id });
   await notifyRunDispatch(db, { companyId: existing.companyId });
   await notifyDeferredExecutionEligibility(db, { companyId: existing.companyId });
+  if (accountConfigurationChanged(existing, normalizedPatch)) {
+    const scope = JSON.stringify({ companyId: existing.companyId });
+    await notifyDeliveryWork(db, DELIVERY_QUEUES.providerLimitConfirmation, scope);
+    await notifyDeliveryWork(db, DELIVERY_QUEUES.providerLimitResume, scope);
+  }
   if (normalizedPatch.runtimeConfig !== undefined || normalizedPatch.reportsTo !== undefined) {
     await notifyDeliveryWork(db, DELIVERY_QUEUES.agentTimers);
   }

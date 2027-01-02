@@ -139,6 +139,8 @@ describePostgres("heartbeat provider usage limit wait", () => {
       invocationSource: "automation", triggerDetail: "system", contextSnapshot: { issueId: f.issueId } }).returning();
     const deps = {
       readRoutineEnv: async () => ({ env: null, routineId: null }),
+      previewResponsibleUserId: async () => null,
+      recordIdentityBeforeWait: vi.fn(async () => undefined),
       setRunStatusIfRunning: vi.fn(async () => ({ updated: true, run: { ...run, status: "cancelled" } })),
       setWakeupStatus: vi.fn(async () => { throw new Error("wakeup write failed"); }),
       appendRunEvent: vi.fn(async () => { throw new Error("event write failed"); }),
@@ -157,6 +159,11 @@ describePostgres("heartbeat provider usage limit wait", () => {
     deps.releaseIssueExecutionAndPromote.mockClear();
     await expect(deferRunForProviderLimit(run, agent, { resumingAdmittedRun: false, conversation: false })).resolves.toBe(true);
     expect(deps.releaseIssueExecutionAndPromote).not.toHaveBeenCalled();
+
+    deps.setRunStatusIfRunning.mockClear();
+    deps.recordIdentityBeforeWait.mockRejectedValueOnce(new Error("Originating execution identity is unavailable"));
+    await expect(deferRunForProviderLimit(run, agent, { resumingAdmittedRun: false, conversation: false })).resolves.toBe(false);
+    expect(deps.setRunStatusIfRunning).not.toHaveBeenCalled();
   });
 
   it("recovers a wait whose retry was lost to a crash after its cancellation committed", async () => {

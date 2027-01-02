@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { companySecrets, environments, issues, projects, userSecretDefinitions, type agents, type Db } from "@corpforge/db";
 import { agentHarnessType, aiRuntimeConnectionBindingSchema } from "@corpforge/shared";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { findActiveServerAdapter } from "../adapters/index.js";
 import { parseObject } from "../adapters/utils.js";
 import { AI_AUTH_ENV_KEYS } from "./ai-connection-runtime.js";
@@ -11,7 +11,8 @@ import { isExecutionForcedToKubernetes } from "./execution-allowlist.js";
 import { ManagedSandboxUnavailableError, parseIssueAssigneeAdapterOverrides, parseIssueExecutionWorkspaceSettings, resolveExecutionWorkspaceEnvironmentId } from "./execution-workspace-policy.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { nativeTaskOverridesApply, resolveCorpforgeRunnerProviderProfile } from "./native-runtime/provider-profile.js";
-import { configuredProviderModel, DEFAULT_MODEL, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
+import { projectHasWorkspace } from "./project-workspace-provider.js";
+import { configuredProviderModel, DEFAULT_MODEL, providerLimitAccount, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
 import type { RuntimeSecretManifestEntry } from "./secrets.js";
 import { resolveCoreTrustPreset } from "./trust-preset-resolver.js";
 
@@ -72,8 +73,8 @@ async function pinCredentialVersions(db: Db, companyId: string, userId: string |
   const bindings = Object.values(env).map(parseObject);
   const secretIds = bindings.flatMap(binding => binding.type === "secret_ref" && typeof binding.secretId === "string" ? [binding.secretId] : []);
   const userKeys = bindings.flatMap(binding => binding.type === "user_secret_ref" && typeof binding.key === "string" ? [binding.key] : []);
-  if (!secretIds.length && !userKeys.length) return env;
-  const rows = await db.select({ id: companySecrets.id, version: companySecrets.latestVersion, userKey: userSecretDefinitions.key })
+  if (!secretIds.length && !(userKeys.length && userId)) return env;
+  const rows = await db.select({ id: companySecrets.id, version: companySecrets.latestVersion, userKey: userSecretDefinitions.key, ownerUserId: companySecrets.ownerUserId })
     .from(companySecrets).leftJoin(userSecretDefinitions, eq(userSecretDefinitions.id, companySecrets.userSecretDefinitionId))
     .where(and(eq(companySecrets.companyId, companyId), isNull(companySecrets.deletedAt), or(
       secretIds.length ? inArray(companySecrets.id, secretIds) : undefined,
@@ -81,7 +82,7 @@ async function pinCredentialVersions(db: Db, companyId: string, userId: string |
   return Object.fromEntries(Object.entries(env).map(([key, value]) => {
     const binding = parseObject(value);
     if (binding.type !== "secret_ref" && binding.type !== "user_secret_ref") return [key, value];
-    const stored = rows.find(row => binding.type === "secret_ref" ? row.id === binding.secretId : row.userKey === binding.key);
+    const stored = rows.find(row => binding.type === "secret_ref" ? row.id === binding.secretId : row.ownerUserId === userId && row.userKey === binding.key);
     return [key, { secret: stored?.id ?? binding.secretId ?? `${userId}:${String(binding.key)}`,
       version: typeof binding.version === "number" ? binding.version : stored?.version ?? null }];
   }));
@@ -93,13 +94,14 @@ export const managedProviderAccount = (companyId: string, grantId: string): Prov
 
 export async function resolveProviderAccount(db: Db, input: {
   agent: Agent;
-  responsibleUserId: string | null;
+  responsibleUserId: string | null | undefined;
   environmentId: string | null;
   environment?: ProviderEnvironment | null;
   scopedEnv?: unknown[];
   usedSecrets?: readonly UsedSecret[];
 }): Promise<ProviderAccount | null> {
   const { agent } = input;
+  const responsibleUserId = input.responsibleUserId ?? null;
   const config = parseObject(agent.adapterConfig);
   if (agent.adapterType === "corpforge_runner" && EXTERNAL_ACCOUNT_PROVIDERS.includes(String(config.provider))) return null;
   const configured = parseObject(agent.runtimeConfig).aiConnection;
@@ -107,7 +109,7 @@ export async function resolveProviderAccount(db: Db, input: {
     const binding = aiRuntimeConnectionBindingSchema.safeParse(configured);
     if (!binding.success || binding.data.mode === "router" || config.homeMode === "preconfigured") return null;
     const selected = await aiConnectionService(db).select({
-      companyId: agent.companyId, userId: input.responsibleUserId, agentId: agent.id, adapterType: agent.adapterType,
+      companyId: agent.companyId, userId: responsibleUserId, agentId: agent.id, adapterType: agent.adapterType,
       model: config.model, runnerProvider: config.provider, acpxAgent: config.acpxAgent, binding: binding.data,
     }).catch(() => null);
     const grantId = selected?.attribution.grantId;
@@ -120,11 +122,14 @@ export async function resolveProviderAccount(db: Db, input: {
   const environmentEnv = credentialEnv(environment?.envVars);
   const placement = !environment || (environment.driver === "local" && !Object.keys(accountEnv(environmentEnv)).length) ? "local" : environment.id;
   const model = typeof config.model === "string" && config.model.includes("/") ? config.model.split("/", 1)[0] : null;
-  const env = accountEnv(Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(credentialEnv)) as Record<string, unknown>);
+  const env = Object.fromEntries(Object.entries(accountEnv(
+    Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(credentialEnv)) as Record<string, unknown>,
+  )).map(([key, value]) => [key, typeof value === "string" ? { type: "plain", value } : value]));
+  if (!responsibleUserId && !input.usedSecrets && Object.values(env).some(value => parseObject(value).type === "user_secret_ref")) return null;
   const session = createHash("sha256").update(canonical({
     harness: agentHarnessType(agent.adapterType, config), model, placement,
-    env: input.usedSecrets ? pinUsedVersions(input.responsibleUserId, env, input.usedSecrets)
-      : await pinCredentialVersions(db, agent.companyId, input.responsibleUserId, env),
+    env: input.usedSecrets ? pinUsedVersions(responsibleUserId, env, input.usedSecrets)
+      : await pinCredentialVersions(db, agent.companyId, responsibleUserId, env),
     config: Object.fromEntries(SESSION_CONFIG_KEYS.flatMap(key => config[key] == null ? [] : [[key, config[key]]])),
   })).digest("hex");
   return { key: `session:${agent.companyId}:${session}` };
@@ -191,22 +196,26 @@ export type TaskProvider = {
   environmentId: string | null;
   scopedEnv: ScopedProviderEnv[];
   account: ProviderAccount | null;
+  limitAccount: string | null;
   identity: ProviderLimitIdentity | null;
 };
 
 export async function resolveTaskProvider(db: Db, input: {
-  agent: Agent; issueId: string | null; responsibleUserId: string | null; readRoutineEnv: RoutineEnvReader;
+  agent: Agent; issueId: string | null; projectId?: string | null; responsibleUserId: string | null | undefined; readRoutineEnv: RoutineEnvReader;
 }): Promise<TaskProvider> {
   const { companyId } = input.agent;
-  const [task] = input.issueId ? await db.select({ issue: issues, project: { id: projects.id, env: projects.env,
-    environmentId: projects.environmentId, policy: projects.executionWorkspacePolicy } }).from(issues)
+  const projectColumns = { id: projects.id, env: projects.env, environmentId: projects.environmentId, policy: projects.executionWorkspacePolicy };
+  const [task] = input.issueId ? await db.select({ issue: issues, project: projectColumns }).from(issues)
     .leftJoin(projects, and(eq(projects.id, issues.projectId), eq(projects.companyId, companyId)))
     .where(and(eq(issues.id, input.issueId), eq(issues.companyId, companyId))) : [];
+  const [taskless] = !task && input.projectId ? await db.select({ ...projectColumns, hasWorkspace: projectHasWorkspace(db, companyId) }).from(projects)
+    .where(and(sql`${projects.id}::text = ${input.projectId}`, eq(projects.companyId, companyId))) : [];
+  const project = task ? task.project : taskless;
   const overrides = task?.issue.assigneeAgentId === input.agent.id
     ? parseIssueAssigneeAdapterOverrides(task.issue.assigneeAdapterOverrides)?.adapterConfig : null;
   const agent = { ...input.agent, adapterConfig: taskProviderConfig(input.agent, { ...parseObject(input.agent.adapterConfig), ...overrides }) };
   const routine = await input.readRoutineEnv(companyId, task?.issue ?? null);
-  const scopedEnv = ([["project", task?.project?.id, task?.project?.env], ["routine", routine.routineId, routine.env]] as const)
+  const scopedEnv = ([["project", project?.id, project?.env], ["routine", routine.routineId, routine.env]] as const)
     .flatMap(([consumerType, consumerId, raw]) => {
       const env = providerEnv(agent.adapterType, raw);
       return consumerId && Object.keys(env).length ? [{ consumerType, consumerId, env }] : [];
@@ -216,10 +225,10 @@ export async function resolveTaskProvider(db: Db, input: {
     issue: { companyId, executionPolicy: task.issue.executionPolicy } } as Parameters<typeof resolveCoreTrustPreset>[0]).kind === "low_trust_review";
   const { available, environmentId } = await selectRunEnvironmentId(db, agent, {
     lowTrustIssueEnvironmentId: lowTrust ? parseIssueExecutionWorkspaceSettings(task.issue.executionWorkspaceSettings, { includeEnvironmentId: true })?.environmentId : null,
-    projectEnvironmentId: task?.project?.environmentId,
+    projectEnvironmentId: taskless && !taskless.hasWorkspace ? null : project?.environmentId,
   });
-  if (!available) return { agent, environmentId, scopedEnv, account: null, identity: null };
+  if (!available) return { agent, environmentId, scopedEnv, account: null, limitAccount: null, identity: null };
   const provider = { agent, environmentId, scopedEnv: scopedEnv.map(scope => scope.env) };
   const account = await resolveProviderAccount(db, { ...provider, responsibleUserId: input.responsibleUserId });
-  return { agent, environmentId, scopedEnv, account, identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };
+  return { agent, environmentId, scopedEnv, account, limitAccount: providerLimitAccount(account?.key), identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };
 }

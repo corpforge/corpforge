@@ -1,8 +1,11 @@
 import type { Db } from "@corpforge/db";
 import { agents, heartbeatRuns } from "@corpforge/db";
+import { and, eq } from "drizzle-orm";
+import { accountConfigurationChanged } from "../agent-configuration.js";
+import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import { logger } from "../../middleware/logger.js";
 import { AI_CONNECTION_POOL_WAIT_RETRY_REASON } from "../../modules/run-dispatch/index.js";
-import { agentProviderLimitCooldown } from "../native-runtime/native-startup-retry.js";
+import { agentProviderLimitCooldown, hasRecentProviderLimit } from "../native-runtime/native-startup-retry.js";
 import { resolveTaskProvider, type RoutineEnvReader } from "../provider-account.js";
 import { parseObject } from "../../adapters/utils.js";
 
@@ -11,6 +14,8 @@ type Agent = typeof agents.$inferSelect;
 
 export interface ProviderLimitWaitDependencies {
   readRoutineEnv: RoutineEnvReader;
+  previewResponsibleUserId: (run: HeartbeatRun) => Promise<string | null | undefined>;
+  recordIdentityBeforeWait: (run: HeartbeatRun) => Promise<unknown>;
   setRunStatusIfRunning: (runId: string, status: "cancelled", patch: {
     error: string; errorCode: string; finishedAt: Date; resultJson: Record<string, unknown>;
   }) => Promise<{ updated: boolean; run?: HeartbeatRun | null }>;
@@ -23,6 +28,14 @@ export interface ProviderLimitWaitDependencies {
   }) => Promise<{ outcome: string }>;
   releaseIssueExecutionAndPromote: (run: HeartbeatRun) => Promise<unknown>;
   finalizeAgentStatus: (agentId: string, outcome: "cancelled") => Promise<unknown>;
+}
+
+export async function requestRecoveryIfAccountChanged(db: Db, agent: Agent) {
+  await db.transaction(async tx => {
+    const [current] = await tx.select().from(agents).where(and(eq(agents.companyId, agent.companyId), eq(agents.id, agent.id)));
+    if (current && accountConfigurationChanged(agent, current))
+      await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, JSON.stringify({ companyId: agent.companyId }));
+  }).catch((err: unknown) => logger.warn({ err, agentId: agent.id }, "failed to check the account after a run ended"));
 }
 
 /** Holds new work while the agent's provider account is out of allowance. */
@@ -49,23 +62,29 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
     if (parseObject(parseObject(agent.runtimeConfig).aiConnection).mode === "router") return false;
     const now = new Date();
     const evidence = { companyId: run.companyId, agentId: run.agentId, runId: run.id, now };
-    const issueId = parseObject(run.contextSnapshot).issueId;
-    const cooldown = await agentProviderLimitCooldown(db, evidence).then(async (limit) => {
-      if (!limit) return null;
+    const { issueId, projectId } = parseObject(run.contextSnapshot);
+    const cooldown = await hasRecentProviderLimit(db, evidence).then(async (limited) => {
+      if (!limited) return null;
+      const responsibleUserId = await deps.previewResponsibleUserId(run);
       const provider = await resolveTaskProvider(db, { agent, issueId: typeof issueId === "string" ? issueId : null,
-        responsibleUserId: run.responsibleUserId, readRoutineEnv: deps.readRoutineEnv }).catch((err: unknown) => {
+        projectId: typeof projectId === "string" ? projectId : null, responsibleUserId, readRoutineEnv: deps.readRoutineEnv }).catch((err: unknown) => {
         logger.warn({ err, runId: run.id }, "provider account unavailable before dispatch");
         return null;
       });
-      return provider?.identity ? agentProviderLimitCooldown(db, { ...evidence, identity: provider.identity }) : limit;
+      return agentProviderLimitCooldown(db, { ...evidence, account: provider?.limitAccount, identity: provider?.identity });
     }).catch((err: unknown) => {
       // Missing evidence must not stop work; the provider still reports its own limit.
       logger.warn({ err, runId: run.id }, "provider limit evidence unavailable before dispatch");
       return null;
     });
     if (!cooldown) return false;
+    const identified = await deps.recordIdentityBeforeWait(run).then(() => true, (err: unknown) => {
+      logger.warn({ err, runId: run.id }, "run identity unavailable before the provider limit wait");
+      return false;
+    });
+    if (!identified) return false;
     const resetAt = cooldown.resetAt.toISOString();
-    const message = `The provider usage limit for this agent is expected to reset at ${resetAt}${
+    const message = `The provider usage limit for this agent's account is expected to reset at ${resetAt}${
       cooldown.resetReported ? "" : " (no reset time was reported, so CorpForge waits one hour)"
     }. CorpForge will start this work then.`;
     const cancelled = await setRunStatusIfRunning(run.id, "cancelled", {
