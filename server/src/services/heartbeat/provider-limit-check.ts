@@ -1,5 +1,5 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
-import { agentRuntimeState, agents, agentWakeupRequests, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@corpforge/db";
+import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { agentRuntimeState, agents, agentWakeupRequests, companies, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@corpforge/db";
 import type { AdapterEnvironmentCheck, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
 import {
   agentHarnessType,
@@ -14,7 +14,7 @@ import { parseObject } from "../../adapters/utils.js";
 import { HttpError, isRetryableHttpError } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import type { RunDispatch } from "../../modules/run-dispatch/index.js";
-import { PROVIDER_USAGE_CONFIRMED_STATE_KEY, readProviderUsageConfirmations, recordProviderUsageConfirmed } from "../agent-provider-rate-limits.js";
+import { companyProviderUsageConfirmations, hasProviderUsageConfirmation, recordProviderUsageConfirmed } from "../agent-provider-rate-limits.js";
 import { readAiConnectionConfigurationFailure } from "../ai-connection-configuration-failure.js";
 import { agentHarnessTestService, assertHarnessTestPassed } from "../agent-harness-verification.js";
 import {
@@ -26,7 +26,7 @@ import {
 import { requestProviderLimitResumeRetry, type PrepareChatRetry } from "../native-runtime/provider-limit-resume.js";
 import type { PluginWorkerManager } from "../plugin-worker-manager.js";
 import { managedProviderAccount, resolveProviderAccount, resolveProviderModel, resolveTaskProvider, type RoutineEnvReader, type TaskProvider } from "../provider-account.js";
-import { describeProviderModel, PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity, providerLimitIdentityKey, readProviderLimitIdentity } from "../provider-limit-identity.js";
+import { describeProviderModel, PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity, providerLimitIdentityKey, readProviderLimitAccount, readProviderLimitIdentity } from "../provider-limit-identity.js";
 
 type Agent = typeof agents.$inferSelect;
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
@@ -41,7 +41,7 @@ type LimitWait = {
   responsibleUserId: string | null;
   resetAt: Date | null;
 };
-type ResolvedWait = LimitWait & { provider: TaskProvider; key: string | null; limitedKey: string | null; limitedAt: Date | null };
+type ResolvedWait = LimitWait & { provider: TaskProvider; key: string | null; limitedKey: string | null; limitedAccount: string | null; limitedAt: Date | null };
 type CheckableWait = ResolvedWait & { key: string; limitedKey: string };
 type WaitGroup = { model: string; waits: CheckableWait[] };
 
@@ -49,6 +49,7 @@ type UsageProbe =
   | { outcome: "available" }
   | { outcome: "limited" }
   | { outcome: "failed"; reason: string; notSent?: "account_changed" | "wait_ended" };
+type ResumeReason = "usage_confirmed" | "account_changed";
 type ResumeResult = "started" | "pending" | "stopped";
 
 export interface ProviderLimitCheckDependencies {
@@ -213,15 +214,19 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const provider = await resolveTaskProvider(db, { agent, issueId: wait.issueId, responsibleUserId: wait.responsibleUserId,
         readRoutineEnv: deps.readRoutineEnv });
       resolved.push({ ...wait, provider, key: providerLimitIdentityKey(provider.identity),
-        limitedKey: providerLimitIdentityKey(readProviderLimitIdentity(source?.identity)), limitedAt: source?.limitedAt ?? null });
+        limitedKey: providerLimitIdentityKey(readProviderLimitIdentity(source?.identity)),
+        limitedAccount: readProviderLimitAccount(source?.identity), limitedAt: source?.limitedAt ?? null });
     }
     return resolved;
   }
 
   const isCheckable = (wait: ResolvedWait): wait is CheckableWait => wait.key !== null && wait.limitedKey !== null;
 
-  const stillLimited = async (companyId: string, wait: ResolvedWait) => Boolean(await agentProviderLimitCooldown(db, {
-    companyId, agentId: wait.agentId, identity: wait.provider.identity, now: new Date() }));
+  const hasChangedAccount = ({ limitedAccount, provider }: ResolvedWait) =>
+    limitedAccount !== null && provider.limitAccount !== null && limitedAccount !== provider.limitAccount;
+
+  const currentLimit = (companyId: string, wait: ResolvedWait) => agentProviderLimitCooldown(db, {
+    companyId, agentId: wait.agentId, account: wait.provider.limitAccount, identity: wait.provider.identity, now: new Date() });
 
   const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
 
@@ -304,7 +309,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return Boolean(current && hasStarted(current));
   }
 
-  async function resumeWait(companyId: string, wait: ResolvedWait, actor: Actor, since: Date, prepareChatRetry?: PrepareChatRetry): Promise<ResumeResult> {
+  async function resumeWait(companyId: string, wait: ResolvedWait, reason: ResumeReason, actor: Actor, since: Date, prepareChatRetry?: PrepareChatRetry): Promise<ResumeResult> {
     const settled = (started: boolean): ResumeResult => started ? "started" : "stopped";
     if (wait.kind === "scheduled_retry") return settled(await startScheduledRetry(companyId, wait.id, actor));
     if (!await deps.canStartWork(wait.provider.agent, wait.issueId)) return "stopped";
@@ -327,7 +332,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       if (refused && !successor) throw refused;
       return settled(Boolean(successor && await startScheduledRetry(companyId, successor.id, actor)));
     }
-    const requested = await requestProviderLimitResumeRetry(db, { companyId, actionId: wait.id, prepareChatRetry, usageConfirmed: true });
+    const requested = await requestProviderLimitResumeRetry(db, { companyId, actionId: wait.id, prepareChatRetry, beforeReset: reason });
     if (!requested.requested) return "stopped";
     await deps.resumeTaskRetry(companyId, requested.requestId).catch((error: unknown) =>
       logger.warn({ err: error, actionId: wait.id }, "provider limit Retry remains queued"));
@@ -338,14 +343,20 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return retry && ["queued", "claimed", "deferred_issue_execution"].includes(retry.status) ? "pending" : "stopped";
   }
 
-  async function resumeWaits(companyId: string, waits: ResolvedWait[], actor: Actor, since: Date, prepareChatRetry?: PrepareChatRetry) {
+  async function resumeWaits(companyId: string, waits: ResolvedWait[], reason: ResumeReason, actor: Actor, since: Date, prepareChatRetry?: PrepareChatRetry) {
+    const limits: number[] = [];
     const counts = { started: 0, pending: 0, stopped: 0, failed: 0 };
     const order = { monitor: 0, scheduled_retry: 1, hold: 2, evidence: 3 };
     for (const wait of [...waits].sort((a, b) => order[a.kind] - order[b.kind])) {
       const result = await (async () => {
         const [current] = await resolveWaits(companyId, [wait]);
-        if (!current || current.key !== wait.key || await stillLimited(companyId, current)) return "stopped";
-        return resumeWait(companyId, current, actor, since, prepareChatRetry);
+        if (!current || current.key !== wait.key || current.provider.limitAccount !== wait.provider.limitAccount) return "stopped";
+        const limit = await currentLimit(companyId, current);
+        if (limit) {
+          limits.push(limit.resetAt.getTime());
+          return "stopped";
+        }
+        return resumeWait(companyId, current, reason, actor, since, prepareChatRetry);
       })()
         .catch((error: unknown) => {
           logger.warn({ err: error, waitKind: wait.kind, waitId: wait.id }, "provider limit wait could not resume");
@@ -353,7 +364,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         });
       counts[result] += 1;
     }
-    return counts;
+    return { ...counts, limitedUntil: limits.length ? new Date(Math.min(...limits)) : null };
   }
 
   async function confirmUsage(companyId: string, key: string, confirmedAt: Date) {
@@ -399,7 +410,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
             logger.warn({ err: error, companyId }, "provider usage confirmation was not saved");
             return null;
           });
-          return saved && { saved, result: await resumeWaits(companyId, saved.confirmed, input.actor, startedAt, input.prepareChatRetry) };
+          return saved && { saved, result: await resumeWaits(companyId, saved.confirmed, "usage_confirmed", input.actor, startedAt, input.prepareChatRetry) };
         });
         if (!settled) {
           limited += waiting;
@@ -482,24 +493,32 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return tracked;
   }
 
-  const hasConfirmation = sql`jsonb_exists(${agentRuntimeState.stateJson}, ${PROVIDER_USAGE_CONFIRMED_STATE_KEY})`;
-
-  const listConfirmedCompanies = async () => (await db.selectDistinct({ companyId: agentRuntimeState.companyId })
-    .from(agentRuntimeState).where(hasConfirmation)).map(row => row.companyId);
+  const listConfirmedCompanies = async (companyId?: string) => (await db.select({ id: companies.id }).from(companies).where(and(
+    companyId ? eq(companies.id, companyId) : undefined,
+    or(
+      exists(db.select({ id: agentRuntimeState.agentId }).from(agentRuntimeState)
+        .where(and(eq(agentRuntimeState.companyId, companies.id), hasProviderUsageConfirmation))),
+      exists(db.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
+        .where(and(eq(heartbeatRuns.companyId, companies.id), eq(heartbeatRuns.status, "scheduled_retry")))),
+      exists(db.select({ id: issues.id }).from(issues).where(and(eq(issues.companyId, companies.id), isNotNull(issues.monitorNextCheckAt),
+        sql`${issues.executionPolicy} #>> '{monitor,serviceName}' = ${PROVIDER_QUOTA_MONITOR_SERVICE_NAME}`))),
+      exists(db.select({ id: issueRecoveryActions.id }).from(issueRecoveryActions).where(and(eq(issueRecoveryActions.companyId, companies.id),
+        eq(issueRecoveryActions.status, "active"), eq(issueRecoveryActions.cause, NATIVE_PROVIDER_USAGE_LIMIT_CAUSE)))),
+    )))).map(row => row.id);
 
   const resumeConfirmed = (companyId: string, prepareChatRetry?: PrepareChatRetry) =>
     resumeInTurn(companyId, () => resumeConfirmedWaits(companyId, prepareChatRetry));
 
   async function resumeConfirmedWaits(companyId: string, prepareChatRetry?: PrepareChatRetry) {
     const startedAt = new Date();
-    const states = await db.select({ agentId: agentRuntimeState.agentId, stateJson: agentRuntimeState.stateJson })
-      .from(agentRuntimeState).where(and(eq(agentRuntimeState.companyId, companyId), hasConfirmation));
-    const confirmations = new Map(states.map(state => [state.agentId, readProviderUsageConfirmations(state.stateJson)]));
+    const actor: Actor = { actorType: "system", actorId: "provider-limit-recovery" };
+    const confirmations = await companyProviderUsageConfirmations(db, companyId);
     const cutoff = await deps.worktreeExecutionCutoff();
-    const waits = (await findWaits(companyId)).filter(wait => confirmations.has(wait.agentId));
-    const confirmed = (await resolveWaits(companyId, waits)).filter(wait => isCheckable(wait) && wait.limitedAt && (!cutoff || wait.limitedAt >= cutoff)
-      && (confirmations.get(wait.agentId)?.[wait.key] ?? 0) >= wait.limitedAt.getTime());
-    return resumeWaits(companyId, confirmed, { actorType: "system", actorId: "provider-limit-recovery" }, startedAt, prepareChatRetry);
+    const waits = (await resolveWaits(companyId, await findWaits(companyId))).filter(wait => wait.limitedAt && (!cutoff || wait.limitedAt >= cutoff));
+    const isConfirmed = (wait: ResolvedWait) => isCheckable(wait) && (confirmations[wait.key] ?? 0) >= wait.limitedAt!.getTime();
+    const confirmed = await resumeWaits(companyId, waits.filter(wait => isConfirmed(wait) && !hasChangedAccount(wait)), "usage_confirmed", actor, startedAt, prepareChatRetry);
+    const moved = await resumeWaits(companyId, waits.filter(hasChangedAccount), "account_changed", actor, startedAt, prepareChatRetry);
+    return { failed: confirmed.failed + moved.failed, limitedUntil: moved.limitedUntil };
   }
 
   async function agentProviderLimitWait(companyId: string, agentId: string): Promise<AgentProviderLimitWait> {

@@ -11,7 +11,7 @@ import { isExecutionForcedToKubernetes } from "./execution-allowlist.js";
 import { ManagedSandboxUnavailableError, parseIssueAssigneeAdapterOverrides, parseIssueExecutionWorkspaceSettings, resolveExecutionWorkspaceEnvironmentId } from "./execution-workspace-policy.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { nativeTaskOverridesApply, resolveCorpforgeRunnerProviderProfile } from "./native-runtime/provider-profile.js";
-import { configuredProviderModel, DEFAULT_MODEL, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
+import { configuredProviderModel, DEFAULT_MODEL, providerLimitAccount, providerLimitIdentity, type ProviderLimitIdentity } from "./provider-limit-identity.js";
 import type { RuntimeSecretManifestEntry } from "./secrets.js";
 import { resolveCoreTrustPreset } from "./trust-preset-resolver.js";
 
@@ -120,7 +120,9 @@ export async function resolveProviderAccount(db: Db, input: {
   const environmentEnv = credentialEnv(environment?.envVars);
   const placement = !environment || (environment.driver === "local" && !Object.keys(accountEnv(environmentEnv)).length) ? "local" : environment.id;
   const model = typeof config.model === "string" && config.model.includes("/") ? config.model.split("/", 1)[0] : null;
-  const env = accountEnv(Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(credentialEnv)) as Record<string, unknown>);
+  const env = Object.fromEntries(Object.entries(accountEnv(
+    Object.assign({}, environmentEnv, ...[config.env, ...(input.scopedEnv ?? [])].map(credentialEnv)) as Record<string, unknown>,
+  )).map(([key, value]) => [key, typeof value === "string" ? { type: "plain", value } : value]));
   const session = createHash("sha256").update(canonical({
     harness: agentHarnessType(agent.adapterType, config), model, placement,
     env: input.usedSecrets ? pinUsedVersions(input.responsibleUserId, env, input.usedSecrets)
@@ -191,6 +193,7 @@ export type TaskProvider = {
   environmentId: string | null;
   scopedEnv: ScopedProviderEnv[];
   account: ProviderAccount | null;
+  limitAccount: string | null;
   identity: ProviderLimitIdentity | null;
 };
 
@@ -218,8 +221,8 @@ export async function resolveTaskProvider(db: Db, input: {
     lowTrustIssueEnvironmentId: lowTrust ? parseIssueExecutionWorkspaceSettings(task.issue.executionWorkspaceSettings, { includeEnvironmentId: true })?.environmentId : null,
     projectEnvironmentId: task?.project?.environmentId,
   });
-  if (!available) return { agent, environmentId, scopedEnv, account: null, identity: null };
+  if (!available) return { agent, environmentId, scopedEnv, account: null, limitAccount: null, identity: null };
   const provider = { agent, environmentId, scopedEnv: scopedEnv.map(scope => scope.env) };
   const account = await resolveProviderAccount(db, { ...provider, responsibleUserId: input.responsibleUserId });
-  return { agent, environmentId, scopedEnv, account, identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };
+  return { agent, environmentId, scopedEnv, account, limitAccount: providerLimitAccount(account?.key), identity: providerLimitIdentity(account?.key, await resolveProviderModel(db, provider)) };
 }

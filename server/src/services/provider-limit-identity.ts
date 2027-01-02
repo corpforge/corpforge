@@ -17,10 +17,20 @@ export function describeProviderModel(model: string): string {
   return model === DEFAULT_MODEL ? "the default model" : model;
 }
 
-export function providerLimitIdentity(accountKey: string | null | undefined, model: string | null): ProviderLimitIdentity | null {
-  if (!accountKey || !model) return null;
+export function providerLimitAccount(accountKey: string | null | undefined): string | null {
+  if (!accountKey) return null;
   const digest = createHmac("sha256", resolveDecisionSigningSecret()).update("provider-account-v1:").update(accountKey).digest("hex");
-  return { account: `v1:hmac-sha256:${digest}`, model };
+  return `v1:hmac-sha256:${digest}`;
+}
+
+export function providerLimitIdentity(accountKey: string | null | undefined, model: string | null): ProviderLimitIdentity | null {
+  const account = providerLimitAccount(accountKey);
+  return account && model ? { account, model } : null;
+}
+
+export function readProviderLimitAccount(value: unknown): string | null {
+  const account = value && typeof value === "object" ? (value as Record<string, unknown>).account : null;
+  return typeof account === "string" && account ? account : null;
 }
 
 export function readProviderLimitIdentity(value: unknown): ProviderLimitIdentity | null {

@@ -36,6 +36,7 @@ const STALE_RESET_MS = 24 * 60 * 60_000;
 const MAX_AUTOMATIC_RESUMES = 3;
 export const PROVIDER_LIMIT_RESUME_KEY_PREFIX = "provider-limit-reset:";
 export const PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX = "provider-limit-confirmed:";
+export const PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX = "provider-limit-account-changed:";
 const LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -152,18 +153,20 @@ type NotRetriedReason = keyof typeof NOT_RETRIED;
  * prevent a second request.
  */
 export async function requestProviderLimitResumeRetry(db: Db, input: {
-  companyId: string; actionId: string; prepareChatRetry?: PrepareChatRetry; usageConfirmed?: boolean;
+  companyId: string; actionId: string; prepareChatRetry?: PrepareChatRetry; beforeReset?: "usage_confirmed" | "account_changed";
 }, now = new Date()): Promise<Outcome> {
+  const keyPrefix = input.beforeReset === "usage_confirmed" ? PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX
+    : input.beforeReset === "account_changed" ? PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX : PROVIDER_LIMIT_RESUME_KEY_PREFIX;
   const [action] = await db.select().from(issueRecoveryActions).where(and(
     eq(issueRecoveryActions.companyId, input.companyId), eq(issueRecoveryActions.id, input.actionId)));
   if (!action || action.status !== "active" || action.kind !== "active_run_watchdog" || action.cause !== NATIVE_PROVIDER_USAGE_LIMIT
     || (action.evidence?.providerLimitResume
-      && (!input.usageConfirmed || asRecord(action.evidence.providerLimitResume).state === "requested"))) return { requested: false, reason: "not_waiting" };
+      && (!input.beforeReset || asRecord(action.evidence.providerLimitResume).state === "requested"))) return { requested: false, reason: "not_waiting" };
   const runId = typeof action.evidence?.runId === "string" ? action.evidence.runId : null;
   const [run] = runId ? await db.select().from(heartbeatRuns).where(and(
     eq(heartbeatRuns.companyId, action.companyId), sql`${heartbeatRuns.id}::text = ${runId}`)) : [];
   const done = async (reason: NotRetriedReason, extra: Record<string, unknown> = {}) => {
-    if (input.usageConfirmed) return { requested: false as const, reason };
+    if (input.beforeReset) return { requested: false as const, reason };
     // Replace a promise to retry with what the user can do now.
     const nextAction = action.evidence?.providerLimitResetAt
       ? `CorpForge did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
@@ -175,8 +178,8 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   if (run && ["queued", "running"].includes(run.status)) return { requested: false, waitUntil: new Date(now.getTime() + 60_000) };
   if (!run || run.runtimeMode !== "native" || run.status !== "failed" || run.errorCode !== NATIVE_PROVIDER_USAGE_LIMIT)
     return done("source_run_mismatch");
-  const reset = input.usageConfirmed ? null : await readNativeUsageLimitReset(db, run);
-  if (!reset && !input.usageConfirmed) return done("reset_unknown");
+  const reset = input.beforeReset ? null : await readNativeUsageLimitReset(db, run);
+  if (!reset && !input.beforeReset) return done("reset_unknown");
   if (reset && !reset.withinAutomaticWait) {
     // Too far out to wait by itself: the hold names the reset and leaves the
     // Retry to the user; it never promised an automatic one.
@@ -216,23 +219,23 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   )).orderBy(desc(heartbeatRuns.finishedAt)).limit(1);
   const earlier = await db.select({ id: agentWakeupRequests.id }).from(agentWakeupRequests).where(and(
     eq(agentWakeupRequests.companyId, run.companyId), eq(agentWakeupRequests.agentId, run.agentId),
-    like(agentWakeupRequests.idempotencyKey, `task-retry:${PROVIDER_LIMIT_RESUME_KEY_PREFIX}%`),
+    like(agentWakeupRequests.idempotencyKey, `task-retry:${keyPrefix}%`),
     sql`${agentWakeupRequests.payload}->>'issueId' = ${issueId}`,
     lastSuccess?.finishedAt ? gt(agentWakeupRequests.requestedAt, lastSuccess.finishedAt) : undefined,
   )).limit(MAX_AUTOMATIC_RESUMES);
-  if (!input.usageConfirmed && earlier.length >= MAX_AUTOMATIC_RESUMES) return done("automatic_retry_budget_used");
+  if (input.beforeReset !== "usage_confirmed" && earlier.length >= MAX_AUTOMATIC_RESUMES) return done("automatic_retry_budget_used");
   try {
     const receipt = await requestTaskRetry({ db, companyId: run.companyId, issueId, actorId,
       actorSource: actorId === "local-board" ? "local_implicit" : "session",
-      idempotencyKey: `${input.usageConfirmed ? PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX : PROVIDER_LIMIT_RESUME_KEY_PREFIX}${run.id}`, observedRunId: run.id,
+      idempotencyKey: `${keyPrefix}${run.id}`, observedRunId: run.id,
       initiatedBy: "provider_limit_reset", prepareChatRetry: input.prepareChatRetry });
     if (!receipt.accepted || !receipt.requestId) return done("retry_stale");
     await settle(db, action.id, { state: "requested", requestId: receipt.requestId,
-      ...(reset ? { resetAt: reset.resetAt.toISOString() } : {}), requestedAt: now.toISOString() }, undefined, input.usageConfirmed);
+      ...(reset ? { resetAt: reset.resetAt.toISOString() } : {}), requestedAt: now.toISOString() }, undefined, input.beforeReset !== undefined);
     return { requested: true, requestId: receipt.requestId };
   } catch (error) {
     // Authority or conversation checks refused it; the visible Retry remains.
-    if (!(error instanceof HttpError) || (input.usageConfirmed && isRetryableHttpError(error))) throw error;
+    if (!(error instanceof HttpError) || (input.beforeReset && isRetryableHttpError(error))) throw error;
     logger.info({ runId: run.id, status: error.status }, "provider limit reset left for an explicit Retry");
     return done("retry_refused", { status: error.status });
   }

@@ -130,6 +130,10 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
   await notifyStrandedAgentStatus(db, { companyId: existing.companyId, agentId: existing.id });
   await notifyRunDispatch(db, { companyId: existing.companyId });
   await notifyDeferredExecutionEligibility(db, { companyId: existing.companyId });
+  if ((["adapterType", "adapterConfig", "runtimeConfig", "defaultEnvironmentId"] as const).some(key =>
+    normalizedPatch[key] !== undefined && !jsonEqual(normalizedPatch[key], existing[key]))) {
+    await notifyDeliveryWork(db, DELIVERY_QUEUES.providerLimitConfirmation, JSON.stringify({ companyId: existing.companyId }));
+  }
   if (normalizedPatch.runtimeConfig !== undefined || normalizedPatch.reportsTo !== undefined) {
     await notifyDeliveryWork(db, DELIVERY_QUEUES.agentTimers);
   }

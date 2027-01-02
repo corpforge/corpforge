@@ -148,6 +148,13 @@ describePostgres("provider account identity", () => {
     expect(await key({ model: "model-one", model_provider: "azure" })).not.toBe(await key({ model: "model-one" }));
   });
 
+  it("keeps the account when a saved credential only changes its format", async () => {
+    const { account } = await seedCompany();
+    const key = async (value: unknown) => (await account({ adapterConfig: { env: { OPENAI_API_KEY: value } } }))!.key;
+    expect(await key("key")).toBe(await key({ type: "plain", value: "key" }));
+    expect(await key("key")).not.toBe(await key("other"));
+  });
+
   it("separates sessions by harness, credential and company", async () => {
     const [company, other] = [await seedCompany(), await seedCompany()];
     const session = (await company.account())!.key;

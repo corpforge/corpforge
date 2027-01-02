@@ -76,6 +76,20 @@ export function readProviderUsageConfirmations(stateJson: Record<string, unknown
   }));
 }
 
+export const hasProviderUsageConfirmation = sql`jsonb_exists(${agentRuntimeState.stateJson}, ${PROVIDER_USAGE_CONFIRMED_STATE_KEY})`;
+
+export async function companyProviderUsageConfirmations(db: Db, companyId: string): Promise<Record<string, number>> {
+  const rows = await db.select({ confirmed: sql<unknown>`${agentRuntimeState.stateJson} -> ${PROVIDER_USAGE_CONFIRMED_STATE_KEY}::text` })
+    .from(agentRuntimeState).where(and(eq(agentRuntimeState.companyId, companyId), hasProviderUsageConfirmation));
+  const latest: Record<string, number> = {};
+  for (const { confirmed } of rows) {
+    for (const [key, at] of Object.entries(readProviderUsageConfirmations({ [PROVIDER_USAGE_CONFIRMED_STATE_KEY]: confirmed }))) {
+      latest[key] = Math.max(latest[key] ?? 0, at);
+    }
+  }
+  return latest;
+}
+
 export async function recordProviderUsageConfirmed(db: Db, input: {
   companyId: string; confirmedAt: Date; identityKey: string; agentIds: Iterable<string>;
 }): Promise<void> {
