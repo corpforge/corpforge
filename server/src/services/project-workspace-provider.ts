@@ -1,5 +1,5 @@
-import { and, eq, notInArray } from "drizzle-orm";
-import { pluginCompanySettings, plugins, type Db } from "@corpforge/db";
+import { and, eq, exists, notInArray, sql } from "drizzle-orm";
+import { pluginCompanySettings, plugins, projects, projectWorkspaces, type Db } from "@corpforge/db";
 import type { Environment, CorpforgePluginManifestV1, ProjectExecutionWorkspacePolicy, ProjectWorkspaceProviderConfiguration } from "@corpforge/shared";
 import { parseProjectExecutionWorkspacePolicy } from "./execution-workspace-policy.js";
 import { conflict } from "../errors.js";
@@ -10,6 +10,17 @@ export function isWorkspaceProvider(manifest: CorpforgePluginManifestV1) {
 }
 
 type ProviderDb = Pick<Db, "select">;
+
+export const projectHasWorkspace = (db: ProviderDb, companyId: string) => exists(
+  db.select({ id: projectWorkspaces.id })
+    .from(projectWorkspaces)
+    .where(and(
+      eq(projectWorkspaces.projectId, projects.id),
+      eq(projectWorkspaces.companyId, companyId),
+      sql`(nullif(btrim(${projectWorkspaces.cwd}), '') is not null
+        or nullif(btrim(${projectWorkspaces.repoUrl}), '') is not null)`,
+    )),
+).mapWith(Boolean);
 
 export async function listProjectWorkspaceProviders(db: ProviderDb, companyId: string) {
   const rows = await db.select({ plugin: plugins, enabled: pluginCompanySettings.enabled })

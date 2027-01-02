@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, environments } from "@corpforge/db";
+import { agents, authUsers, companies, companyMemberships, companySecrets, createDb, environments } from "@corpforge/db";
 import { aiConnectionService } from "../services/ai-connections.js";
 import { environmentService } from "../services/environments.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { resolveProviderAccount, resolveProviderModel, resolveTaskProvider } from "../services/provider-account.js";
+import { secretService } from "../services/secrets.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -153,6 +154,28 @@ describePostgres("provider account identity", () => {
     const key = async (value: unknown) => (await account({ adapterConfig: { env: { OPENAI_API_KEY: value } } }))!.key;
     expect(await key("key")).toBe(await key({ type: "plain", value: "key" }));
     expect(await key("key")).not.toBe(await key("other"));
+  });
+
+  it("never uses the personal secret of another person", async () => {
+    const { companyId } = await seedCompany();
+    const vault = secretService(db);
+    const definition = await vault.createUserSecretDefinition(companyId, { key: "openai_key", name: "OpenAI key", provider: "local_encrypted" }, { userId: "owner" });
+    const [owned] = await db.insert(companySecrets).values({ companyId, key: `owned-${companyId}`, name: "Owned", provider: "local_encrypted", scope: "user", ownerUserId: "owner",
+      userSecretDefinitionId: definition.id, latestVersion: 1 }).returning();
+    const personal = { OPENAI_API_KEY: { type: "user_secret_ref", key: "openai_key" } };
+    const key = async (responsibleUserId: string | null, env: Record<string, unknown>) => {
+      const [agent] = await db.insert(agents).values({ companyId, name: "Personal agent", adapterType: "codex_local", adapterConfig: { env } }).returning();
+      return (await resolveProviderAccount(db, { agent: agent!, responsibleUserId, environmentId: null }))?.key ?? null;
+    };
+    const shared = { ...personal, CODEX_ACCESS_TOKEN: { type: "secret_ref", secretId: owned!.id, version: 1 } };
+    const keys = async () => ({ owner: await key("owner", personal), other: await key("other", personal), mixed: await key("other", shared), nobody: await key(null, personal) });
+    const before = await keys();
+    expect(before.nobody).toBeNull();
+    expect(before.owner).not.toBe(before.other);
+    await db.update(companySecrets).set({ latestVersion: 2 }).where(eq(companySecrets.id, owned!.id));
+    const after = await keys();
+    expect(after.owner).not.toBe(before.owner);
+    expect(after).toMatchObject({ other: before.other, mixed: before.mixed, nobody: null });
   });
 
   it("separates sessions by harness, credential and company", async () => {

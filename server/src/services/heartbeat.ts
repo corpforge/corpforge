@@ -341,6 +341,7 @@ import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils
 
 import {
   initializeRunIdentity,
+  runIdentityRequest,
 } from "./run-identity.js";
 import {
   authorizeFailedChatRunRetryWake,
@@ -389,10 +390,6 @@ import { conflict, HttpError, notFound } from "../errors.js";
 
 import { logger } from "../middleware/logger.js";
 import { publishLiveEvent } from "./live-events.js";
-
-import {
-  queuedCommentIdsFromRunContext,
-} from "./issue-queued-comment-queue.js";
 
 import {
   dispatchNativeSessionResumptions,
@@ -570,7 +567,7 @@ import {
 
 import { resolveAndRetainRunTrustPreset } from "./run-trust-preset.js";
 
-import { effectiveProjectWorkspacePolicy, sourcelessProjectWorkspacePolicy } from "./project-workspace-provider.js";
+import { effectiveProjectWorkspacePolicy, projectHasWorkspace, sourcelessProjectWorkspacePolicy } from "./project-workspace-provider.js";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
 
 import { computeTaskDrain, applyTaskDrain, startTaskDrain, stopTaskDrain, readTaskDrain, subscribeTaskDrainChanges,
@@ -918,6 +915,7 @@ export function heartbeatService(
     getRoutineEnvForExecutionIssue,
     resolveResponsibleUserIdForRunSeed,
     resolveResponsibleUserIdForRun,
+    previewResponsibleUserId,
     resolveResponsibleUserIdForRunContext,
   } = createHeartbeatRunPreparation(db);
   let shutdownInProgress = false;
@@ -1920,6 +1918,7 @@ export function heartbeatService(
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
+    previewResponsibleUserId,
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
@@ -1933,8 +1932,9 @@ export function heartbeatService(
     return () => { for (const stop of unsubscribe) stop(); };
   };
 
-  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed } = createProviderLimitCheck(db, {
+  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed, holdLimitedUntil } = createProviderLimitCheck(db, {
     readRoutineEnv: getRoutineEnvForExecutionIssue,
+    previewResponsibleUserId,
     worktreeExecutionCutoff: getWorktreeExecutionCutoff,
     pluginWorkerManager: options.pluginWorkerManager,
     runDispatch,
@@ -2487,16 +2487,7 @@ export function heartbeatService(
             .select({
               id: projects.id,
               executionWorkspacePolicy: projects.executionWorkspacePolicy,
-              hasWorkspace: exists(
-                db.select({ id: projectWorkspaces.id })
-                  .from(projectWorkspaces)
-                  .where(and(
-                    eq(projectWorkspaces.projectId, projects.id),
-                    eq(projectWorkspaces.companyId, agent.companyId),
-                    sql`(nullif(btrim(${projectWorkspaces.cwd}), '') is not null
-                      or nullif(btrim(${projectWorkspaces.repoUrl}), '') is not null)`,
-                  )),
-              ).mapWith(Boolean),
+              hasWorkspace: projectHasWorkspace(db, agent.companyId),
               hasGitSource: exists(db.select({ id: projectWorkspaces.id }).from(projectWorkspaces)
                 .where(and(eq(projectWorkspaces.projectId, projects.id), eq(projectWorkspaces.companyId, agent.companyId),
                   sql`nullif(btrim(${projectWorkspaces.repoUrl}), '') is not null`))).mapWith(Boolean),
@@ -2570,41 +2561,9 @@ export function heartbeatService(
           issueContext,
           routineEnvContext,
         }));
-      const identityContext = await timePreparation("run_identity", () => initializeRunIdentity(db, {
-        companyId: agent.companyId,
-        runId: run.id,
-        responsibleUserId,
-        interactionId: readNonEmptyString(context.interactionId),
-        issueId,
-        messageIds:
-          (run.retryOfRunId || context.retryOfRunId) && !isFailedChatRunRetry
-            ? []
-            : queuedCommentIdsFromRunContext(context).length
-              ? queuedCommentIdsFromRunContext(context)
-              : Array.isArray(context.wakeCommentIds)
-                ? context.wakeCommentIds.filter(
-                    (id): id is string => typeof id === "string",
-                  )
-                : wakeCommentId
-                  ? [wakeCommentId]
-                  : [],
-        parentContextId:
-          run.retryOfRunId || context.retryOfRunId
-            ? null
-            : (readNonEmptyString(context.originIdentityContextId) ??
-              (run.triggerDetail === "manual" || context.parentRunId
-                ? null
-                : (issueContext?.continuationIdentityContextId ??
-                  issueContext?.originIdentityContextId))),
-        parentRunId:
-          run.retryOfRunId ??
-          readNonEmptyString(context.retryOfRunId) ??
-          readNonEmptyString(context.parentRunId),
-        cause:
-          readNonEmptyString(context.executionIdentityCause) ??
-          readNonEmptyString(context.wakeReason) ??
-          "dispatch",
-      }));
+      const identityContext = await timePreparation("run_identity", () => initializeRunIdentity(db, runIdentityRequest({
+        run, context, issueContext, responsibleUserId, wakeCommentId, replaysMessages: isFailedChatRunRetry,
+      })));
       // Initialization has persisted the active context, including an explicit
       // absence of identity inherited from an automatic continuation.
       responsibleUserId = identityContext.responsibleUserId;
@@ -4614,6 +4573,7 @@ export function heartbeatService(
       prepareChatRetry?: () => PrepareChatRetry | undefined) =>
       registerProviderLimitResumeWork(db, coordinator, {
         resume: (companyId, requestId) => runControl.resumeTaskRetry(companyId, requestId),
+        limitedUntil: holdLimitedUntil,
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
         prepareChatRetry,
       }, () => canRun() && readTaskDrain(new Date()) === null),

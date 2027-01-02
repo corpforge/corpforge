@@ -14,7 +14,6 @@ export const PROVIDER_LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
 export const PROVIDER_LIMIT_ERROR_CODES = ["native_provider_usage_limit", "provider_quota"];
 /** Limit evidence older than this is ignored, and no limit holds a retry longer. */
 export const NATIVE_PROVIDER_LIMIT_WINDOW_MS = 24 * 60 * 60_000;
-const LIMIT_EVIDENCE_ROWS = 20;
 
 type ProviderLimitEvidence = { resetAt: number; resetReported: boolean; category: string; sourceRunId: string | null };
 
@@ -104,8 +103,7 @@ export async function agentProviderLimitCooldown(db: Db, input: {
         input.identity ? and(eq(recordedAccount, input.identity.account), eq(recordedModel, input.identity.model)) : undefined,
       ),
     ))
-    .orderBy(desc(observedAt))
-    .limit(LIMIT_EVIDENCE_ROWS);
+    .orderBy(desc(observedAt));
   const limitedAccounts = [...new Set(rows.flatMap(row => readProviderLimitAccount(row.identity) ?? []))];
   const successes = rows.length ? await db.select({ agentId: heartbeatRuns.agentId, identity: recordedIdentity,
     startedAt: sql<Date>`max(${heartbeatRuns.startedAt})`.mapWith(heartbeatRuns.startedAt),
@@ -117,13 +115,15 @@ export async function agentProviderLimitCooldown(db: Db, input: {
   const currentKey = providerLimitIdentityKey(input.identity);
   for (const row of rows) {
     const limitedKey = providerLimitIdentityKey(readProviderLimitIdentity(row.identity));
+    const limitedAccount = readProviderLimitAccount(row.identity);
     const observed = row.observedAt.getTime();
     const relevant = (key: string | null) => key !== null && (key === limitedKey || key === currentKey);
     // The provider accepted work after this point, so its allowance was restored.
     if (successes.some(success => {
       const sameAgent = success.agentId === row.agentId;
       if ((sameAgent ? success.finishedAt : success.startedAt).getTime() < observed) return false;
-      return limitedKey === null ? sameAgent : relevant(providerLimitIdentityKey(readProviderLimitIdentity(success.identity)));
+      if (limitedKey === null) return sameAgent && (limitedAccount === null || readProviderLimitAccount(success.identity) === limitedAccount);
+      return relevant(providerLimitIdentityKey(readProviderLimitIdentity(success.identity)));
     })) continue;
     if (limitedKey && Object.entries(usageConfirmedAt).some(([key, at]) => relevant(key) && at >= observed)) continue;
     let recorded = limitEvidence(readProviderFailure(row.providerFailure), row.observedAt, row.id);

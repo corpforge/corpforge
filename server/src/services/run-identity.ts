@@ -192,21 +192,102 @@ async function activate(executor: Executor, context: RunIdentityContext) {
       );
 }
 
+export type RunIdentityRequest = {
+  companyId: string;
+  runId: string;
+  responsibleUserId: string | null;
+  messageIds?: string[];
+  issueId?: string | null;
+  interactionId?: string | null;
+  parentRunId?: string | null;
+  parentContextId?: string | null;
+  cause: string;
+};
+
+const nonEmpty = (value: unknown) => typeof value === "string" && value.trim() ? value : null;
+
+export function runIdentityRequest(input: {
+  run: Pick<typeof heartbeatRuns.$inferSelect, "id" | "companyId" | "retryOfRunId" | "triggerDetail">;
+  context: Record<string, unknown>;
+  issueContext: Pick<typeof issues.$inferSelect, "continuationIdentityContextId" | "originIdentityContextId"> | null;
+  responsibleUserId: string | null;
+  wakeCommentId: string | null;
+  replaysMessages: boolean;
+}): RunIdentityRequest {
+  const { run, context, issueContext } = input;
+  const retriesRun = run.retryOfRunId || context.retryOfRunId;
+  const queuedIds = queuedCommentIdsFromRunContext(context);
+  return {
+    companyId: run.companyId,
+    runId: run.id,
+    responsibleUserId: input.responsibleUserId,
+    interactionId: nonEmpty(context.interactionId),
+    issueId: nonEmpty(context.issueId),
+    messageIds: retriesRun && !input.replaysMessages ? []
+      : queuedIds.length ? queuedIds
+      : Array.isArray(context.wakeCommentIds) ? context.wakeCommentIds.filter((id): id is string => typeof id === "string")
+      : input.wakeCommentId ? [input.wakeCommentId] : [],
+    parentContextId: retriesRun ? null
+      : nonEmpty(context.originIdentityContextId) ?? (run.triggerDetail === "manual" || context.parentRunId ? null
+        : issueContext?.continuationIdentityContextId ?? issueContext?.originIdentityContextId),
+    parentRunId: run.retryOfRunId ?? nonEmpty(context.retryOfRunId) ?? nonEmpty(context.parentRunId),
+    cause: nonEmpty(context.executionIdentityCause) ?? nonEmpty(context.wakeReason) ?? "dispatch",
+  };
+}
+
+async function originIdentityId(executor: Pick<Db, "select">, input: RunIdentityRequest, retryOrigin: string | null) {
+  const [parent] = input.parentRunId
+    ? await executor.select({ activeIdentityContextId: heartbeatRuns.activeIdentityContextId }).from(heartbeatRuns)
+      .where(and(eq(heartbeatRuns.id, input.parentRunId), eq(heartbeatRuns.companyId, input.companyId)))
+    : [];
+  const [interaction] = input.interactionId && input.issueId
+    ? await executor.select({ sourceIdentityContextId: issueThreadInteractions.sourceIdentityContextId }).from(issueThreadInteractions)
+      .where(and(eq(issueThreadInteractions.id, input.interactionId), eq(issueThreadInteractions.companyId, input.companyId),
+        eq(issueThreadInteractions.issueId, input.issueId)))
+    : [];
+  return retryOrigin ?? interaction?.sourceIdentityContextId ?? input.parentContextId ?? parent?.activeIdentityContextId ?? null;
+}
+
+async function acceptedIdentity(executor: Pick<Db, "select">, companyId: string, id: string) {
+  const [identity] = await executor.select().from(runIdentityContexts).where(and(eq(runIdentityContexts.id, id),
+    eq(runIdentityContexts.companyId, companyId), eq(runIdentityContexts.status, "accepted")));
+  return identity;
+}
+
+async function identityMessages(executor: Pick<Db, "select">, input: RunIdentityRequest) {
+  const ids = [...new Set(input.messageIds ?? [])];
+  const comments = ids.length && input.issueId
+    ? await executor.select({ id: issueComments.id, authorUserId: issueComments.authorUserId }).from(issueComments)
+      .where(and(eq(issueComments.companyId, input.companyId), eq(issueComments.issueId, input.issueId), inArray(issueComments.id, ids)))
+    : [];
+  return ids.flatMap(id => {
+    const authorUserId = comments.find(comment => comment.id === id)?.authorUserId;
+    return authorUserId ? [{ id, authorUserId }] : [];
+  });
+}
+
+export async function previewRunIdentityUser(db: Db, input: RunIdentityRequest): Promise<string | null | undefined> {
+  const [run] = await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.id, input.runId), eq(heartbeatRuns.companyId, input.companyId)));
+  if (!run) return undefined;
+  if (run.activeIdentityContextId) {
+    const [current] = await db.select().from(runIdentityContexts).where(eq(runIdentityContexts.id, run.activeIdentityContextId));
+    return current?.responsibleUserId;
+  }
+  const operator = await explicitOperatorRunIdentity(db, run);
+  if (operator) return operator.actorId;
+  const author = (await identityMessages(db, input)).at(-1)?.authorUserId;
+  if (author) return author;
+  const retryId = run.contextSnapshot?.taskRetryRequestId;
+  const [receipt] = typeof retryId === "string" ? await db.select({ payload: agentWakeupRequests.payload }).from(agentWakeupRequests)
+    .where(and(eq(agentWakeupRequests.id, retryId), eq(agentWakeupRequests.companyId, input.companyId), eq(agentWakeupRequests.agentId, run.agentId))) : [];
+  const retryOrigin = readTaskRetryIntent(receipt?.payload)?.boardMessageOrigin?.identityContextId ?? null;
+  if (run.contextSnapshot?.boardMessageRetry === true && !retryOrigin) return undefined;
+  const originId = await originIdentityId(db, input, retryOrigin);
+  return originId ? (await acceptedIdentity(db, input.companyId, originId))?.responsibleUserId : input.responsibleUserId;
+}
+
 /** Called only for newly dispatched runs. Historical rows are never backfilled. */
-export async function initializeRunIdentity(
-  db: Db,
-  input: {
-    companyId: string;
-    runId: string;
-    responsibleUserId: string | null;
-    messageIds?: string[];
-    issueId?: string | null;
-    interactionId?: string | null;
-    parentRunId?: string | null;
-    parentContextId?: string | null;
-    cause: string;
-  },
-) {
+export async function initializeRunIdentity(db: Db, input: RunIdentityRequest) {
   return db.transaction(async (tx) => {
     await lockIdentityTask(tx, input.companyId, input.runId);
     const [run] = await tx
@@ -261,45 +342,8 @@ export async function initializeRunIdentity(
         retryOrigin = origin.identityContextId;
       }
     }
-    const [parent] = input.parentRunId
-      ? await tx
-          .select()
-          .from(heartbeatRuns)
-          .where(
-            and(
-              eq(heartbeatRuns.id, input.parentRunId),
-              eq(heartbeatRuns.companyId, input.companyId),
-            ),
-          )
-      : [];
-    const [interaction] =
-      input.interactionId && input.issueId
-        ? await tx
-            .select()
-            .from(issueThreadInteractions)
-            .where(
-              and(
-                eq(issueThreadInteractions.id, input.interactionId),
-                eq(issueThreadInteractions.companyId, input.companyId),
-                eq(issueThreadInteractions.issueId, input.issueId),
-              ),
-            )
-        : [];
-    const parentId = operatorIdentity ? null : (
-      retryOrigin ?? interaction?.sourceIdentityContextId ?? input.parentContextId ?? parent?.activeIdentityContextId
-    );
-    const [origin] = parentId
-      ? await tx
-          .select()
-          .from(runIdentityContexts)
-          .where(
-            and(
-              eq(runIdentityContexts.id, parentId),
-              eq(runIdentityContexts.companyId, input.companyId),
-              eq(runIdentityContexts.status, "accepted"),
-            ),
-          )
-      : [];
+    const parentId = operatorIdentity ? null : await originIdentityId(tx, input, retryOrigin);
+    const origin = parentId ? await acceptedIdentity(tx, input.companyId, parentId) : undefined;
     if (parentId && !origin)
       throw forbidden("Originating execution identity is unavailable");
     let current = await append(tx, {
@@ -311,27 +355,11 @@ export async function initializeRunIdentity(
         operatorIdentity ? operatorIdentity.cause : origin?.cause === "company_default" ? "company_default" : input.cause,
       correlationId: "dispatch",
     });
-    const ids = [...new Set(input.messageIds ?? [])];
-    const comments =
-      ids.length && input.issueId
-        ? await tx
-            .select()
-            .from(issueComments)
-            .where(
-              and(
-                eq(issueComments.companyId, input.companyId),
-                eq(issueComments.issueId, input.issueId),
-                inArray(issueComments.id, ids),
-              ),
-            )
-        : [];
-    for (const id of ids) {
-      const comment = comments.find((c) => c.id === id);
-      if (!comment?.authorUserId) continue;
+    for (const { id, authorUserId } of await identityMessages(tx, input)) {
       current = await append(tx, {
         companyId: input.companyId,
         runId: input.runId,
-        responsibleUserId: operatorIdentity?.actorId ?? comment.authorUserId,
+        responsibleUserId: operatorIdentity?.actorId ?? authorUserId,
         messageId: id,
         parentContextId: current.id,
         cause: operatorIdentity?.cause ?? "instruction",

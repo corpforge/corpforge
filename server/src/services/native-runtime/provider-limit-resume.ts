@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, like, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, like, ne, sql } from "drizzle-orm";
 import {
   agentWakeupRequests,
   heartbeatRunEvents,
@@ -154,6 +154,7 @@ type NotRetriedReason = keyof typeof NOT_RETRIED;
  */
 export async function requestProviderLimitResumeRetry(db: Db, input: {
   companyId: string; actionId: string; prepareChatRetry?: PrepareChatRetry; beforeReset?: "usage_confirmed" | "account_changed";
+  limitedUntil?: () => Promise<Date | null>;
 }, now = new Date()): Promise<Outcome> {
   const keyPrefix = input.beforeReset === "usage_confirmed" ? PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX
     : input.beforeReset === "account_changed" ? PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX : PROVIDER_LIMIT_RESUME_KEY_PREFIX;
@@ -205,13 +206,22 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
     }
     return { requested: false, waitUntil: reset.resetAt };
   }
-  if (reset && now.getTime() - reset.resetAt.getTime() > STALE_RESET_MS) return done("reset_stale", { resetAt: reset.resetAt.toISOString() });
+  const waitedUntil = Date.parse(String(action.evidence?.providerLimitResetAt ?? ""));
+  if (reset && now.getTime() - Math.max(reset.resetAt.getTime(), waitedUntil || 0) > STALE_RESET_MS) return done("reset_stale", { resetAt: reset.resetAt.toISOString() });
   const issueId = action.sourceIssueId;
   const [issue] = await db.select({ status: issues.status, assigneeAgentId: issues.assigneeAgentId }).from(issues)
     .where(and(eq(issues.companyId, run.companyId), eq(issues.id, issueId)));
   if (!issue || issue.assigneeAgentId !== run.agentId || ["done", "cancelled"].includes(issue.status)) return done("task_changed");
   const actorId = await accountableUser(db, run);
   if (!actorId) return done("no_accountable_user");
+  const limitedUntil = reset ? await input.limitedUntil?.() ?? null : null;
+  if (limitedUntil && limitedUntil > now) {
+    if (action.evidence?.providerLimitResetAt !== limitedUntil.toISOString()) await db.update(issueRecoveryActions).set({
+      nextAction: providerLimitNextAction({ automatic: true, resetAt: limitedUntil, actorId }),
+      evidence: withResetEvidence(limitedUntil, true), updatedAt: now,
+    }).where(and(eq(issueRecoveryActions.id, action.id), eq(issueRecoveryActions.status, "active")));
+    return { requested: false, waitUntil: limitedUntil };
+  }
   // Bound a provider that keeps reporting resets that do not restore capacity.
   const [lastSuccess] = await db.select({ finishedAt: heartbeatRuns.finishedAt }).from(heartbeatRuns).where(and(
     eq(heartbeatRuns.companyId, run.companyId), eq(heartbeatRuns.agentId, run.agentId), eq(heartbeatRuns.status, "succeeded"),
@@ -220,6 +230,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   const earlier = await db.select({ id: agentWakeupRequests.id }).from(agentWakeupRequests).where(and(
     eq(agentWakeupRequests.companyId, run.companyId), eq(agentWakeupRequests.agentId, run.agentId),
     like(agentWakeupRequests.idempotencyKey, `task-retry:${keyPrefix}%`),
+    ne(agentWakeupRequests.idempotencyKey, `task-retry:${keyPrefix}${run.id}`),
     sql`${agentWakeupRequests.payload}->>'issueId' = ${issueId}`,
     lastSuccess?.finishedAt ? gt(agentWakeupRequests.requestedAt, lastSuccess.finishedAt) : undefined,
   )).limit(MAX_AUTOMATIC_RESUMES);
@@ -254,6 +265,7 @@ export function registerProviderLimitResumeWork(
   db: Db,
   coordinator: ReturnType<typeof createDeliveryWorkCoordinator>,
   owner: { resume(companyId: string, requestId: string): Promise<unknown>; schedulingSuppressed(): Promise<boolean>;
+    limitedUntil?(companyId: string, actionId: string): Promise<Date | null>;
     /** Read when a Retry is requested: the chat service registers it after startup. */
     prepareChatRetry?: () => PrepareChatRetry | undefined },
   canRun: () => boolean,
@@ -285,7 +297,11 @@ export function registerProviderLimitResumeWork(
     check: async entry => {
       if (await owner.schedulingSuppressed()) return { ...entry, dueAt: Date.now() + 5 * 60_000 };
       const outcome = await requestProviderLimitResumeRetry(db, { companyId: entry.companyId, actionId: entry.id,
-        prepareChatRetry: owner.prepareChatRetry?.() });
+        prepareChatRetry: owner.prepareChatRetry?.(),
+        limitedUntil: async () => (await owner.limitedUntil?.(entry.companyId, entry.id).catch((error: unknown) => {
+          logger.warn({ err: error, actionId: entry.id }, "provider limit of the current account unavailable before Retry");
+          return null;
+        })) ?? null });
       if ("waitUntil" in outcome) return { ...entry, dueAt: outcome.waitUntil.getTime() };
       if (outcome.requested) await owner.resume(entry.companyId, outcome.requestId).catch((error: unknown) =>
         logger.warn({ err: error, actionId: entry.id }, "provider limit Retry remains queued"));

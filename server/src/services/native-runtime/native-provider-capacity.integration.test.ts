@@ -45,6 +45,7 @@ import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
+import { resumePausedAgent } from "../../__tests__/helpers/agent-pause.js";
 import { agentService } from "../agents.js";
 import { PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX, PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX, PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -440,12 +441,16 @@ describe("native provider capacity failure persistence", () => {
     const resetAt = new Date(Date.now() + 2 * 24 * 60 * 60_000);
     const receiptsFor = (issueId: string) => db.select().from(agentWakeupRequests).where(and(eq(agentWakeupRequests.companyId, companyId),
       eq(agentWakeupRequests.reason, "task_retry"), sql`${agentWakeupRequests.payload} ->> 'issueId' = ${issueId}`));
-    async function blockedTask() {
+    const currentIdentity = async () => {
       const [agent] = await db.select().from(agents).where(eq(agents.id, agentId));
       const { limitAccount, identity } = await resolveTaskProvider(db, { agent: agent!, issueId: null, responsibleUserId: null,
         readRoutineEnv: async () => ({ routineId: null, env: null }) });
       expect(limitAccount).toEqual(expect.any(String));
-      const task = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
+      return identity!;
+    };
+    async function blockedTask(payload = weeklyLimit(resetAt)) {
+      const identity = await currentIdentity();
+      const task = await failTurn({ payload, responsibleUserId: `user-${randomUUID()}` });
       await db.update(heartbeatRuns).set({ contextSnapshot: { issueId: task.issueId, providerLimitIdentity: identity } }).where(eq(heartbeatRuns.id, task.runId));
       return task;
     }
@@ -456,6 +461,7 @@ describe("native provider capacity failure persistence", () => {
       const heartbeat = heartbeatService(db);
       try {
         await heartbeat.registerProviderLimitConfirmationWork(coordinator, () => true).ready;
+        await heartbeat.registerProviderLimitResumeWork(coordinator, () => true).ready;
         await work();
       } finally {
         await coordinator.stop();
@@ -491,6 +497,89 @@ describe("native provider capacity failure persistence", () => {
       expect(await holdFor(issueId)).toMatchObject({ nextAction: hold.nextAction, evidence: hold.evidence });
       await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, new Date(resetAt.getTime() + 1000)))
         .resolves.toMatchObject({ requested: true });
+    }, 60_000);
+
+    it("accepts the third Retry again when its first request stopped before the task recorded it", async () => {
+      const { runId, issueId } = await blockedTask();
+      const hold = await holdFor(issueId);
+      await db.insert(agentWakeupRequests).values([1, 2].map(() => ({ companyId, agentId, source: "on_demand", triggerDetail: "manual",
+        reason: "task_retry", status: "completed", idempotencyKey: `task-retry:${PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX}${randomUUID()}`,
+        requestedByActorType: "user", requestedByActorId: "user", payload: { issueId }, requestedAt: new Date(Date.now() - 60_000) })));
+      const request = () => requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, beforeReset: "account_changed" });
+      await db.execute(sql.raw(`create function refuse_marker() returns trigger language plpgsql as $$ begin raise exception 'database unavailable'; end $$;
+        create trigger refuse_marker before update on issue_recovery_actions for each row when (new.id = '${hold.id}') execute function refuse_marker();`));
+      try { await expect(request()).rejects.toThrow(); } finally { await db.execute(sql.raw("drop function refuse_marker() cascade")); }
+      const receipts = await receiptsFor(issueId);
+      expect(receipts).toHaveLength(3);
+      const accepted = receipts.find(row => row.idempotencyKey?.endsWith(runId));
+      expect(await request()).toEqual({ requested: true, requestId: accepted!.id });
+      expect(await receiptsFor(issueId)).toHaveLength(3);
+      expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested", requestId: accepted!.id });
+    }, 60_000);
+
+    async function newAccountLimitedUntil(limitedUntil: Date) {
+      const key = randomUUID();
+      await useKey(key);
+      const [run] = await db.insert(heartbeatRuns).values({ companyId, agentId, invocationSource: "automation", triggerDetail: "system", status: "failed",
+        errorCode: "provider_quota", startedAt: new Date(), finishedAt: new Date(), resultJson: { retryNotBefore: limitedUntil.toISOString() },
+        contextSnapshot: { providerLimitIdentity: await currentIdentity() } }).returning();
+      return run!;
+    }
+    const limitUntil = (reset: Date) => {
+      const payload = weeklyLimit(reset);
+      (payload.error.providerFailure as Record<string, unknown>).retryAt = reset.toISOString();
+      return payload;
+    };
+
+    it("does not retry a blocked task at the old reset while the new account has a later limit", async () => {
+      const soon = new Date(Date.now() + 8000), later = new Date(Date.now() + 3 * 60 * 60_000);
+      const { issueId } = await blockedTask(limitUntil(soon));
+      const limit = await newAccountLimitedUntil(later);
+      await whileListening(async () => {
+        await vi.waitFor(async () => expect((await holdFor(issueId)).evidence).toMatchObject({ providerLimitResetAt: later.toISOString() }), { timeout: 20_000, interval: 200 });
+        expect(Date.now()).toBeGreaterThanOrEqual(soon.getTime());
+        expect(await receiptsFor(issueId)).toEqual([]);
+        expect((await holdFor(issueId)).nextAction).toContain(later.toISOString());
+      });
+      await whileListening(async () => {});
+      expect(await receiptsFor(issueId)).toEqual([]);
+      await db.delete(heartbeatRuns).where(eq(heartbeatRuns.id, limit.id));
+      const hold = await holdFor(issueId);
+      const atReset = new Date(later.getTime() + 23 * 60 * 60_000);
+      const outcomes = await Promise.all([requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, atReset),
+        requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, beforeReset: "account_changed" }, atReset)]);
+      const accepted = new Set(outcomes.flatMap(outcome => outcome.requested ? [outcome.requestId] : []));
+      expect(accepted.size).toBe(1);
+      expect((await receiptsFor(issueId)).filter(row => row.status !== "coalesced")).toHaveLength(1);
+    }, 60_000);
+
+    it("retries a blocked task that waits for a new account when the agent returns to an account whose limit ended", async () => {
+      const original = (await db.select().from(agents).where(eq(agents.id, agentId)))[0]!.adapterConfig;
+      const soon = new Date(Date.now() + 8000), later = new Date(Date.now() + 3 * 60 * 60_000);
+      const { issueId } = await blockedTask(limitUntil(soon));
+      const limit = await newAccountLimitedUntil(later);
+      await whileListening(async () => {
+        await vi.waitFor(async () => expect((await holdFor(issueId)).evidence).toMatchObject({ providerLimitResetAt: later.toISOString() }), { timeout: 20_000, interval: 200 });
+        await agentService(db).update(agentId, { adapterConfig: original });
+        await vi.waitFor(async () => expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" }), { timeout: 15_000, interval: 200 });
+      });
+      expect(await receiptsFor(issueId)).toHaveLength(1);
+      await db.delete(heartbeatRuns).where(eq(heartbeatRuns.id, limit.id));
+    }, 60_000);
+
+    it("requests the Retry of a blocked task when its agent resumes after the account changed during the pause", async () => {
+      const { runId, issueId } = await blockedTask();
+      const [agent] = await db.select().from(agents).where(eq(agents.id, agentId));
+      await db.update(agents).set({ status: "paused", lifecycleState: "paused", lifecycleHolds: ["manual"], pauseReason: "manual" }).where(eq(agents.id, agentId));
+      await whileListening(async () => {
+        await useKey(randomUUID());
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        expect(await receiptsFor(issueId)).toEqual([]);
+        await resumePausedAgent(db, agentId);
+        await vi.waitFor(async () => expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" }), { timeout: 15_000, interval: 200 });
+      });
+      expect((await receiptsFor(issueId)).map(row => row.idempotencyKey)).toEqual([`task-retry:${PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX}${runId}`]);
+      await db.update(agents).set({ status: agent!.status, lifecycleState: agent!.lifecycleState, lifecycleHolds: agent!.lifecycleHolds, pauseReason: null }).where(eq(agents.id, agentId));
     }, 60_000);
   });
 
@@ -584,7 +673,7 @@ describe("native provider capacity failure persistence", () => {
         checks: [{ code: "codex_hello_probe_passed", level: "info", message: "Passed" }] }) });
     let recovery: Promise<unknown> | undefined;
     const limitCheck = createProviderLimitCheck(db, {
-      readRoutineEnv: async () => ({ routineId: null, env: null }),
+      previewResponsibleUserId: async run => run.responsibleUserId, readRoutineEnv: async () => ({ routineId: null, env: null }),
       runDispatch: { evaluateScheduledRetryGate: vi.fn() },
       advanceScheduledRetry: vi.fn(),
       triggerIssueMonitor: vi.fn(),

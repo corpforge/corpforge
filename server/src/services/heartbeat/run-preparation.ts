@@ -13,7 +13,8 @@ import { boundRunIssueIdSql } from "../run-task-binding.js";
 import { isBrowserUseConnection } from "../browser-use-client.js";
 import { restConnectorFor } from "../connectors/rest-registry.js";
 import { nativeProviderCatalogFor } from "../native-provider-catalogs.js";
-import { explicitOperatorRunIdentity } from "../run-identity.js";
+import { explicitOperatorRunIdentity, previewRunIdentityUser, runIdentityRequest } from "../run-identity.js";
+import { logger } from "../../middleware/logger.js";
 import {
   type DurableChatWakeupRequest,
 } from "../durable-chat-wakeup.js";
@@ -3327,7 +3328,27 @@ export function createHeartbeatRunPreparation(db: Db) {
     });
   }
 
+  async function previewResponsibleUserId(run: typeof heartbeatRuns.$inferSelect): Promise<string | null | undefined> {
+    const context = { ...parseObject(run.contextSnapshot) };
+    if (Object.hasOwn(context, "chatFailedRunRetry")) return undefined;
+    try {
+      const issueId = readNonEmptyString(context.issueId);
+      const issueContext = issueId ? await getIssueExecutionContext(run.companyId, issueId) : null;
+      const responsibleUserId = await resolveResponsibleUserIdForRun({ run, contextSnapshot: context, issueContext,
+        routineEnvContext: await getRoutineEnvForExecutionIssue(run.companyId, issueContext) });
+      const request = runIdentityRequest({ run, context, issueContext, responsibleUserId, wakeCommentId: deriveCommentId(context, null), replaysMessages: false });
+      const userId = await previewRunIdentityUser(db, request);
+      const mayDropInteraction = request.interactionId && context.interactionKind === "request_confirmation" && context.interactionStatus === "accepted";
+      if (!mayDropInteraction) return userId;
+      return await previewRunIdentityUser(db, { ...request, interactionId: null }) === userId ? userId : undefined;
+    } catch (err) {
+      logger.warn({ err, runId: run.id }, "responsible user unavailable before dispatch");
+      return undefined;
+    }
+  }
+
   return {
+    previewResponsibleUserId,
     toAgentOrgRow,
     listCompanyAgentOrgRows,
     groupAgentOrgRowsByCompany,

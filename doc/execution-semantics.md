@@ -3353,7 +3353,13 @@ new work will use:
 
 The failure of the run itself always counts. Companies never share a limit.
 CorpForge looks for the account of the new work only when the company has a limit
-failure from the last day that can affect the agent.
+failure from the last day that can affect the agent. It uses the same data as the
+run that will start: the task's project, or the project of a run without a task,
+and the person who will be responsible for the run. This person can be different
+from the person of the task, for example in a continuation of work that another
+person requested. A wait keeps this person for its retry. When CorpForge cannot
+know the person and the account depends on the person, the account is not known.
+It never uses the personal secret of another person.
 
 When a person or an agent saves a change of the adapter, its configuration, the
 AI connection or the default environment of an agent, the same transaction
@@ -3362,9 +3368,19 @@ to one known account when the work now uses another known account that has no
 limit. It uses the same paths and controls as a confirmed check, and sends no
 request to the provider. When the new account also has a limit, the wait stays and
 recovery looks again at the reset of that limit. A wait that reaches its old time
-first moves to the reset of the new account. For a blocked native task,
-CorpForge requests at most three Retries for account changes without a successful
-run between them. After that, the Retry is left to the person, and the automatic
+first moves to the reset of the new account. A blocked native task does the same: at
+the old reset, CorpForge reads the limit of the account that the agent uses now.
+When that limit is still active, the task shows the new reset and its automatic
+Retry waits for it. When the agent returns to an account whose limit ended, the
+Retry starts immediately.
+
+The same recovery runs when an agent can work again after a pause or another hold,
+because its account can change while it cannot work. It also runs when the
+account configuration changed while CorpForge was saving a wait.
+
+For a blocked native task, CorpForge requests at most three Retries for account
+changes without a successful run between them. A repeated request for the same
+failure is not a new attempt. After that, the Retry is left to the person, and the automatic
 Retry at the reset does not change. A change that keeps the account, such as the
 name, the instructions or only the model, resumes nothing. A change of the
 project's environment or of a person's default connection does not request
@@ -3384,9 +3400,11 @@ was already in progress does not prove that the allowance returned.
 
 Thus a confirmation of account B does not clear a limit of account A. When the
 agent uses account A again, its limit holds work until the reset. A failure from
-a release that did not record the account, or a failure whose model CorpForge
-could not verify, holds work until its reset or until a later successful run. A
-check does not clear it, and the message does not count it as resumed. A
+a release that did not record the account holds work until its reset or until a
+later successful run of the agent. A failure with an account whose model CorpForge
+could not verify holds work until its reset or until a later successful run of the
+agent with that account. A check does not clear these failures, and the message
+does not count their work as resumed. A
 successful run that did not record its account and model does not clear a limit
 that has them.
 
@@ -3418,7 +3436,7 @@ resumes, or the database fails after the save, recovery finds the waits whose
 limit is older than the confirmation of their account and model. It resumes them
 through the same paths and controls, without another request to the provider.
 Recovery runs at startup, after a confirmation is saved, after the account of an
-agent can have changed, and when a task drain ends.
+agent can have changed, when an agent can work again, and when a task drain ends.
 Recovery and a check of the same company take turns. After an error it tries again
 with an increasing delay. Its only other timer is the reset of the limit that
 holds work after an account change. In a worktree instance it does not

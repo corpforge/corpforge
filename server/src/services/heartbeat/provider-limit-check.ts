@@ -37,8 +37,9 @@ type LimitWait = {
   id: string;
   agentId: string;
   issueId: string | null;
+  projectId?: string | null;
   sourceRunId: string | null;
-  responsibleUserId: string | null;
+  responsibleUserId: string | null | undefined;
   resetAt: Date | null;
 };
 type ResolvedWait = LimitWait & { provider: TaskProvider; key: string | null; limitedKey: string | null; limitedAccount: string | null; limitedAt: Date | null };
@@ -55,6 +56,7 @@ type ResumeResult = "started" | "pending" | "stopped";
 export interface ProviderLimitCheckDependencies {
   pluginWorkerManager?: PluginWorkerManager;
   readRoutineEnv: RoutineEnvReader;
+  previewResponsibleUserId: (run: HeartbeatRun) => Promise<string | null | undefined>;
   runDispatch: Pick<RunDispatch, "evaluateScheduledRetryGate">;
   advanceScheduledRetry: (scheduled: { run: HeartbeatRun; agentName: string | null }, input: { actor: Actor; now: Date }) =>
     Promise<{ runId: string; promotion: { outcome: string } } | null>;
@@ -131,6 +133,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
         retryOfRunId: heartbeatRuns.retryOfRunId, scheduledRetryAt: heartbeatRuns.scheduledRetryAt,
         scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
         issueId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'issueId'`,
+        projectId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'projectId'`,
         wakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeReason'`,
         errorFamily: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'errorFamily'`,
       }).from(heartbeatRuns).leftJoin(issues, and(eq(issues.companyId, heartbeatRuns.companyId),
@@ -164,7 +167,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     }).from(heartbeatRuns).where(and(eq(heartbeatRuns.companyId, companyId), inArray(heartbeatRuns.id, parentIds))) : [])
       .map(run => [run.id, run.sourceRunId ?? run.id]));
     return [
-      ...limited.map(run => ({ kind: "scheduled_retry" as const, id: run.id, agentId: run.agentId, issueId: run.issueId,
+      ...limited.map(run => ({ kind: "scheduled_retry" as const, id: run.id, agentId: run.agentId, issueId: run.issueId, projectId: run.projectId,
         sourceRunId: run.retryOfRunId ? parents.get(run.retryOfRunId) ?? null : null,
         responsibleUserId: run.responsibleUserId, resetAt: run.scheduledRetryAt })),
       ...monitors.map(issue => ({ kind: "monitor" as const, id: issue.id, agentId: issue.agentId, issueId: issue.id,
@@ -211,9 +214,12 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
       const agent = agentById.get(wait.agentId);
       if (!agent) continue;
       const source = wait.sourceRunId ? sourceById.get(wait.sourceRunId) : undefined;
-      const provider = await resolveTaskProvider(db, { agent, issueId: wait.issueId, responsibleUserId: wait.responsibleUserId,
+      const [retry] = wait.kind === "scheduled_retry" ? await db.select().from(heartbeatRuns)
+        .where(and(eq(heartbeatRuns.companyId, companyId), eq(heartbeatRuns.id, wait.id))) : [];
+      const responsibleUserId = retry ? await deps.previewResponsibleUserId(retry) : wait.responsibleUserId;
+      const provider = await resolveTaskProvider(db, { agent, issueId: wait.issueId, projectId: wait.projectId, responsibleUserId,
         readRoutineEnv: deps.readRoutineEnv });
-      resolved.push({ ...wait, provider, key: providerLimitIdentityKey(provider.identity),
+      resolved.push({ ...wait, responsibleUserId, provider, key: providerLimitIdentityKey(provider.identity),
         limitedKey: providerLimitIdentityKey(readProviderLimitIdentity(source?.identity)),
         limitedAccount: readProviderLimitAccount(source?.identity), limitedAt: source?.limitedAt ?? null });
     }
@@ -225,8 +231,13 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
   const hasChangedAccount = ({ limitedAccount, provider }: ResolvedWait) =>
     limitedAccount !== null && provider.limitAccount !== null && limitedAccount !== provider.limitAccount;
 
-  const currentLimit = (companyId: string, wait: ResolvedWait) => agentProviderLimitCooldown(db, {
-    companyId, agentId: wait.agentId, account: wait.provider.limitAccount, identity: wait.provider.identity, now: new Date() });
+  const currentLimit = (companyId: string, wait: ResolvedWait, runId?: string) => agentProviderLimitCooldown(db, {
+    companyId, agentId: wait.agentId, runId, account: wait.provider.limitAccount, identity: wait.provider.identity, now: new Date() });
+
+  async function holdLimitedUntil(companyId: string, actionId: string): Promise<Date | null> {
+    const [hold] = await resolveWaits(companyId, (await findWaits(companyId)).filter(wait => wait.kind === "hold" && wait.id === actionId));
+    return hold ? (await currentLimit(companyId, hold, hold.sourceRunId ?? undefined))?.resetAt ?? null : null;
+  }
 
   const sameWait = (a: LimitWait, b: LimitWait) => a.kind === b.kind && a.id === b.id && a.sourceRunId === b.sourceRunId;
 
@@ -234,7 +245,7 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     const { agent } = target.provider;
     const scopedEnv = target.provider.scopedEnv.map(scope => scope.env);
     try {
-      const prepared = await harness.prepare(agent, { responsibleUserId: target.responsibleUserId, actorId: "provider-limit-check",
+      const prepared = await harness.prepare(agent, { responsibleUserId: target.responsibleUserId ?? null, actorId: "provider-limit-check",
         environmentId: target.provider.environmentId, scopedEnv: target.provider.scopedEnv });
       const { environmentId, environment } = prepared;
       const beforeTest = async (selected: { grantId: string } | null) => {
@@ -527,5 +538,5 @@ export function createProviderLimitCheck(db: Db, deps: ProviderLimitCheckDepende
     return { waiting: waits.length, resetAt: resets.length ? new Date(Math.min(...resets)).toISOString() : null };
   }
 
-  return { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed };
+  return { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed, holdLimitedUntil };
 }

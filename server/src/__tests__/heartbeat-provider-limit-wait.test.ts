@@ -139,6 +139,7 @@ describePostgres("heartbeat provider usage limit wait", () => {
       invocationSource: "automation", triggerDetail: "system", contextSnapshot: { issueId: f.issueId } }).returning();
     const deps = {
       readRoutineEnv: async () => ({ env: null, routineId: null }),
+      previewResponsibleUserId: async () => null,
       setRunStatusIfRunning: vi.fn(async () => ({ updated: true, run: { ...run, status: "cancelled" } })),
       setWakeupStatus: vi.fn(async () => { throw new Error("wakeup write failed"); }),
       appendRunEvent: vi.fn(async () => { throw new Error("event write failed"); }),

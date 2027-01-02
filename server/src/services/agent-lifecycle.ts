@@ -68,6 +68,7 @@ export function createAgentLifecycleEffects(_hooks: BudgetServiceHooks = {}): li
         await notifyDeliveryWork(tx, DELIVERY_QUEUES.issueMonitors);
       }
       if (!isAgentStatusInvokable(before) && isAgentStatusInvokable(after)) {
+        await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, JSON.stringify({ companyId }));
         await notifyNativeResponsePresentation(tx, { companyId, agentId });
         await notifyNativeReviewResponse(tx, { companyId, agentId });
         await notifyChatInboundWakeNotices(tx, { companyId });

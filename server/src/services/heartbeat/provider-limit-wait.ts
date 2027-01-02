@@ -1,5 +1,8 @@
 import type { Db } from "@corpforge/db";
 import { agents, heartbeatRuns } from "@corpforge/db";
+import { and, eq } from "drizzle-orm";
+import { accountConfigurationChanged } from "../agent-configuration.js";
+import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import { logger } from "../../middleware/logger.js";
 import { AI_CONNECTION_POOL_WAIT_RETRY_REASON } from "../../modules/run-dispatch/index.js";
 import { agentProviderLimitCooldown, hasRecentProviderLimit } from "../native-runtime/native-startup-retry.js";
@@ -11,8 +14,9 @@ type Agent = typeof agents.$inferSelect;
 
 export interface ProviderLimitWaitDependencies {
   readRoutineEnv: RoutineEnvReader;
+  previewResponsibleUserId: (run: HeartbeatRun) => Promise<string | null | undefined>;
   setRunStatusIfRunning: (runId: string, status: "cancelled", patch: {
-    error: string; errorCode: string; finishedAt: Date; resultJson: Record<string, unknown>;
+    error: string; errorCode: string; finishedAt: Date; resultJson: Record<string, unknown>; responsibleUserId?: string;
   }) => Promise<{ updated: boolean; run?: HeartbeatRun | null }>;
   setWakeupStatus: (wakeupRequestId: string | null | undefined, status: "cancelled", patch: { finishedAt: Date; error: string }) => Promise<unknown>;
   appendRunEvent: (run: HeartbeatRun, event: {
@@ -32,6 +36,12 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
     releaseIssueExecutionAndPromote, finalizeAgentStatus,
   } = deps;
 
+  const requestRecoveryIfAccountChanged = (agent: Agent) => db.transaction(async tx => {
+    const [current] = await tx.select().from(agents).where(and(eq(agents.companyId, agent.companyId), eq(agents.id, agent.id)));
+    if (current && accountConfigurationChanged(agent, current))
+      await notifyDeliveryWork(tx, DELIVERY_QUEUES.providerLimitConfirmation, JSON.stringify({ companyId: agent.companyId }));
+  });
+
   /**
    * An agent whose provider account recently reported an exhausted allowance
    * would fail new work the same way. Before any workspace or provider work,
@@ -49,11 +59,13 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
     if (parseObject(parseObject(agent.runtimeConfig).aiConnection).mode === "router") return false;
     const now = new Date();
     const evidence = { companyId: run.companyId, agentId: run.agentId, runId: run.id, now };
-    const issueId = parseObject(run.contextSnapshot).issueId;
+    const { issueId, projectId } = parseObject(run.contextSnapshot);
+    let responsibleUserId: string | null | undefined;
     const cooldown = await hasRecentProviderLimit(db, evidence).then(async (limited) => {
       if (!limited) return null;
+      responsibleUserId = await deps.previewResponsibleUserId(run);
       const provider = await resolveTaskProvider(db, { agent, issueId: typeof issueId === "string" ? issueId : null,
-        responsibleUserId: run.responsibleUserId, readRoutineEnv: deps.readRoutineEnv }).catch((err: unknown) => {
+        projectId: typeof projectId === "string" ? projectId : null, responsibleUserId, readRoutineEnv: deps.readRoutineEnv }).catch((err: unknown) => {
         logger.warn({ err, runId: run.id }, "provider account unavailable before dispatch");
         return null;
       });
@@ -69,7 +81,7 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
       cooldown.resetReported ? "" : " (no reset time was reported, so CorpForge waits one hour)"
     }. CorpForge will start this work then.`;
     const cancelled = await setRunStatusIfRunning(run.id, "cancelled", {
-      error: message, errorCode: "provider_limit_wait", finishedAt: now,
+      error: message, errorCode: "provider_limit_wait", finishedAt: now, ...(responsibleUserId ? { responsibleUserId } : {}),
       resultJson: {
         executionRecovery: { kind: "ai_connection_wait", providerWorkStarted: false },
         providerLimitWait: {
@@ -104,6 +116,8 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
           logger.warn({ err, runId: run.id, attempt }, "failed to schedule the provider limit retry");
         }
       }
+      if (scheduled) await requestRecoveryIfAccountChanged(agent)
+        .catch((err: unknown) => logger.warn({ err, runId: run.id }, "failed to check the account after the provider limit retry was scheduled"));
       await appendRunEvent(deferred, {
         eventType: "lifecycle", stream: "system", level: "warn",
         message: scheduled
