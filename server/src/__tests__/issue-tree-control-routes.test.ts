@@ -29,6 +29,7 @@ vi.mock("../services/execution-blocker.js", () => ({ getExecutionBlocker: mockEx
 const mockLogActivity = vi.hoisted(() => vi.fn());
 const mockHeartbeatService = vi.hoisted(() => ({
   cancelRun: vi.fn(),
+  returnActivityHoursStartToWait: vi.fn(async () => false),
   wakeup: vi.fn(),
 }));
 const mockAccessService = vi.hoisted(() => ({ decide: vi.fn() }));

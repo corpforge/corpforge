@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import {
+  readScheduledRetryHold,
   type BillingType,
   type CostStatus,
 } from "@corpforge/shared";
@@ -142,7 +143,7 @@ const heartbeatRunListContextRecord = sql`lateral jsonb_to_record(
   case when jsonb_typeof(${heartbeatRuns.contextSnapshot}) = 'object'
     then ${heartbeatRuns.contextSnapshot} else '{}'::jsonb end
 ) as run_context("issueId" text, "taskId" text, "taskKey" text,
-  "commentId" text, "wakeCommentId" text, "wakeReason" text,
+  "commentId" text, "wakeCommentId" text, "wakeReason" text, "scheduledRetryHold" jsonb,
   "wakeSource" text, "wakeTriggerDetail" text)`;
 
 const heartbeatRunListContextColumns = {
@@ -155,6 +156,7 @@ const heartbeatRunListContextColumns = {
   contextCommentId: sql<string | null>`run_context."commentId"`.as("contextCommentId"),
   contextWakeCommentId: sql<string | null>`run_context."wakeCommentId"`.as("contextWakeCommentId"),
   contextWakeReason: sql<string | null>`run_context."wakeReason"`.as("contextWakeReason"),
+  contextScheduledRetryHold: sql<unknown>`run_context."scheduledRetryHold"`.as("contextScheduledRetryHold"),
   contextWakeSource: sql<string | null>`run_context."wakeSource"`.as("contextWakeSource"),
   contextWakeTriggerDetail: sql<string | null>`run_context."wakeTriggerDetail"`.as("contextWakeTriggerDetail"),
 } as const;
@@ -451,6 +453,8 @@ export function summarizeHeartbeatRunContextSnapshot(
     const value = readNonEmptyString(contextSnapshot?.[key]);
     if (value) summary[key] = value;
   }
+  const hold = readScheduledRetryHold(contextSnapshot?.scheduledRetryHold);
+  if (hold) summary.scheduledRetryHold = hold;
 
   return Object.keys(summary).length > 0 ? summary : null;
 }
@@ -1858,6 +1862,7 @@ export function createHeartbeatRunState(db: Db) {
           contextCommentId,
           contextWakeCommentId,
           contextWakeReason,
+          contextScheduledRetryHold,
           contextWakeSource,
           contextWakeTriggerDetail,
           resultSummary,
@@ -1889,6 +1894,7 @@ export function createHeartbeatRunState(db: Db) {
             commentId: contextCommentId,
             wakeCommentId: contextWakeCommentId,
             wakeReason: contextWakeReason,
+            scheduledRetryHold: contextScheduledRetryHold,
             wakeSource: contextWakeSource,
             wakeTriggerDetail: contextWakeTriggerDetail,
           }),

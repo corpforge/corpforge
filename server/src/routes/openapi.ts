@@ -263,6 +263,7 @@ import {
   resolveIssueRecoveryActionSchema,
   recoverWorkspaceSchema,
   taskRetrySchema,
+  startActivityHoursWaitSchema,
   retryWorkspaceExportSchema,
   reconstructWorkspaceSchema,
   resumeWorkspaceFinalizationSchema,
@@ -1447,6 +1448,7 @@ const BOARD_ONLY_OPERATIONS = new Set([
   "POST /api/approvals/{id}/reject",
   "GET /api/agents/{id}/provider-limit",
   "POST /api/agents/{id}/provider-limit/check-now",
+  "POST /api/issues/{id}/activity-hours/start-now",
   "POST /api/issues/{id}/provider-limit/check-now",
   "GET /api/agents/{id}/project-access",
   "POST /api/agents/{id}/project-access",
@@ -11355,6 +11357,15 @@ registerCurrentRoute({
   path: "/api/issues/{id}/scheduled-retry/retry-now",
   tags: ["issues"],
   summary: "Retry a scheduled issue run now",
+});
+
+registerCurrentRoute({
+  method: "post",
+  path: "/api/issues/{id}/activity-hours/start-now",
+  tags: ["issues"],
+  summary: "Start work that waits for the company's activity hours now (board users only)",
+  body: startActivityHoursWaitSchema,
+  responses: { 200: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
 
 registerCurrentRoute({

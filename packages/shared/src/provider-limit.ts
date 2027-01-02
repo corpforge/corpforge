@@ -10,13 +10,30 @@ export function isProviderUsageLimitFailure(value: unknown): boolean {
 
 export type ScheduledRetryWaitKind = "provider_limit" | "activity_hours";
 
+export interface ScheduledRetryHold {
+  retryOfRunId: string;
+  wakeReason: string;
+}
+
+export function readScheduledRetryHold(value: unknown): ScheduledRetryHold | null {
+  if (!value || typeof value !== "object") return null;
+  const { retryOfRunId, wakeReason } = value as Record<string, unknown>;
+  return typeof retryOfRunId === "string" && retryOfRunId && typeof wakeReason === "string" && wakeReason
+    ? { retryOfRunId, wakeReason } : null;
+}
+
 export function scheduledRetryWaitKind(run: {
   scheduledRetryReason: string | null | undefined;
+  retryOfRunId: string | null | undefined;
+  scheduledRetryHold: unknown;
   wakeReason: unknown;
   errorFamily: unknown;
 }): ScheduledRetryWaitKind | null {
-  if (run.wakeReason === "activity_hours_retry") return "activity_hours";
-  if (run.scheduledRetryReason === "ai_connection_pool_wait") return run.wakeReason === "provider_limit_retry" ? "provider_limit" : null;
+  const poolWait = run.scheduledRetryReason === "ai_connection_pool_wait";
+  const hold = poolWait ? readScheduledRetryHold(run.scheduledRetryHold) : null;
+  const wakeReason = hold && hold.retryOfRunId === run.retryOfRunId ? hold.wakeReason : run.wakeReason;
+  if (wakeReason === "activity_hours_retry") return "activity_hours";
+  if (poolWait) return wakeReason === "provider_limit_retry" ? "provider_limit" : null;
   if (run.scheduledRetryReason === "provider_quota_recovery") return "provider_limit";
   return run.scheduledRetryReason === "transient_failure" && run.errorFamily === "provider_quota" ? "provider_limit" : null;
 }

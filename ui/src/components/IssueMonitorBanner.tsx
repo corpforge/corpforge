@@ -18,6 +18,7 @@ import { IssuePullRequestLinks } from "@/components/IssuePullRequestLinks";
 import { getIssuePullRequests, pullRequestNeedsReview } from "@/lib/issue-pull-requests";
 import { ProviderLimitCheckButton, ProviderLimitCheckMessage } from "@/components/ProviderLimitCheck";
 import { useProviderLimitCheck } from "@/hooks/useProviderLimitCheck";
+import type { ActivityHoursStart } from "@/hooks/useActivityHoursStart";
 import { cn } from "@/lib/utils";
 import {
   areAutomaticMonitorChecksPaused,
@@ -95,7 +96,7 @@ export interface MonitorSurfaceCopy {
   checkUnavailable?: boolean;
   executionWait?: boolean;
   activityHoursWait?: boolean;
-  action?: "monitor" | "retry" | "provider-limit";
+  action?: "monitor" | "retry" | "provider-limit" | "activity-hours";
 }
 
 function capitalize(value: string): string {
@@ -133,6 +134,7 @@ export function buildMonitorSurfaceCopy(
   issueStatus?: string,
   hasActiveRun = false,
   retryWaitKind: ScheduledRetryWaitKind | null = null,
+  startsAfterCleanup = false,
 ): MonitorSurfaceCopy | null {
   if (!isWaitingMonitorState(derived.state) || !derived.nextCheckAt) return null;
 
@@ -167,6 +169,17 @@ export function buildMonitorSurfaceCopy(
   const eta = formatMonitorEta(derived.nextCheckAt, now); // "in 2h 12m" | "due now" | "overdue by 18m"
   const absolute = formatMonitorAbsolute(derived.nextCheckAt, {}, now); // local time, e.g. "Today, 4:08 PM"
   if (derived.source === "scheduled-retry" && retryWaitKind === "provider_limit") return providerLimitCopy(derived.nextCheckAt, now);
+  if (derived.source === "scheduled-retry" && retryWaitKind === "activity_hours" && startsAfterCleanup) {
+    return {
+      bannerTitle: "Waiting for the previous run to close",
+      stripTitle: "Waiting for the previous run to close",
+      bannerMeta: ["Work starts when it finishes."],
+      stripMeta: ["Work starts when it finishes."],
+      tone: "info",
+      activityHoursWait: true,
+      executionWait: true,
+    };
+  }
   if (derived.source === "scheduled-retry" && retryWaitKind === "activity_hours") {
     return {
       bannerTitle: "Waiting for activity hours",
@@ -175,6 +188,7 @@ export function buildMonitorSurfaceCopy(
       stripMeta: [`Work starts ${eta} · ${absolute}`],
       tone: "info",
       activityHoursWait: true,
+      action: "activity-hours",
     };
   }
   const awaitingPullRequestReview = derived.source === "monitor" && derived.serviceName?.toLowerCase() === "github" && pendingPullRequestReviews > 0;
@@ -264,7 +278,7 @@ function monitorSurfaceCopy(issue: Issue, now: Date, pendingPullRequestReviews: 
     const { resetAt, automatic } = readLimitHold(issue);
     return hasActiveRun ? null : providerLimitCopy(resetAt, now, automatic);
   }
-  return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind);
+  return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind, issue.scheduledRetry?.startsAfterCleanup);
 }
 
 function useMonitorSurfaceCopy(issue: Issue, pendingPullRequestReviews: number, hasActiveRun: boolean): MonitorSurfaceCopy | null {
@@ -345,10 +359,17 @@ function CancelMonitorButton({ onCancel }: { onCancel: () => Promise<unknown> })
   );
 }
 
-function SurfaceAction({ copy, onCheckNow, checkingNow, onRetryNow, retryingNow }: {
+function SurfaceAction({ copy, issue, onCheckNow, checkingNow, onRetryNow, retryingNow, activityHoursStart }: {
   copy: MonitorSurfaceCopy;
-} & Pick<IssueMonitorSurfaceProps, "onCheckNow" | "checkingNow" | "onRetryNow" | "retryingNow">) {
+} & Pick<IssueMonitorSurfaceProps, "issue" | "onCheckNow" | "checkingNow" | "onRetryNow" | "retryingNow" | "activityHoursStart">) {
   if (copy.checkUnavailable) return null;
+  if (copy.action === "activity-hours" && activityHoursStart && issue.scheduledRetry?.canStartNow) {
+    return (
+      <Button type="button" variant="outline" size="sm" className="shrink-0 shadow-none" onClick={activityHoursStart.start} disabled={activityHoursStart.pending}>
+        {activityHoursStart.pending ? "Starting…" : "Start now"}
+      </Button>
+    );
+  }
   if (copy.action === "monitor" && onCheckNow) {
     return <CheckNowButton onCheckNow={onCheckNow} checkingNow={checkingNow ?? false} reviewRequested={copy.pullRequestReview} />;
   }
@@ -356,6 +377,15 @@ function SurfaceAction({ copy, onCheckNow, checkingNow, onRetryNow, retryingNow 
     return <CheckNowButton onCheckNow={onRetryNow} checkingNow={retryingNow ?? false} label="Retry now" />;
   }
   return null;
+}
+
+function ActivityHoursStartMessage({ copy, issue, start, className }: {
+  copy: MonitorSurfaceCopy; issue: Issue; start?: ActivityHoursStart | null; className?: string;
+}) {
+  if (copy.action !== "activity-hours" || start?.pending) return null;
+  if (start?.error) return <p role="alert" className={className}>{start.error}</p>;
+  const message = start?.message ?? issue.scheduledRetry?.startBlockedMessage;
+  return message ? <p role="status" className={className}>{message}</p> : null;
 }
 
 export interface IssueMonitorSurfaceProps {
@@ -369,6 +399,7 @@ export interface IssueMonitorSurfaceProps {
   checkError?: string | null;
   onCancelMonitor?: (() => Promise<unknown>) | null;
   canCheckProviderLimit?: boolean;
+  activityHoursStart?: ActivityHoursStart | null;
 }
 
 function ProviderLimitBanner({ copy, issue, canCheck, onCancel, className }: {
@@ -433,6 +464,7 @@ function MonitorBanner({
   retryingNow = false,
   checkError,
   onCancelMonitor,
+  activityHoursStart,
 }: IssueMonitorSurfaceProps & { copy: MonitorSurfaceCopy | null; reviews: ReturnType<typeof getIssuePullRequests> }) {
   if (!copy) return null;
 
@@ -448,12 +480,13 @@ function MonitorBanner({
       icon={Clock}
       title={copy.bannerTitle}
       className={cn("relative my-3", canCancel && "pr-12")}
-      actions={<SurfaceAction copy={copy} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />}
+      actions={<SurfaceAction copy={copy} issue={issue} activityHoursStart={activityHoursStart} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />}
     >
       {canCancel ? <CancelMonitorButton key={issue.id} onCancel={onCancelMonitor} /> : null}
       <div className="flex flex-col gap-2">
         {copy.pullRequestReview ? <IssuePullRequestLinks products={reviews} /> : null}
         <span>{copy.bannerMeta.join("  ·  ")}</span>
+        <ActivityHoursStartMessage copy={copy} issue={issue} start={activityHoursStart} />
         {checkError ? <p role="alert">{checkError}</p> : null}
       </div>
     </InlineBanner>
@@ -474,6 +507,7 @@ export function IssueMonitorComposerStrip({
   retryingNow = false,
   workProducts,
   checkError,
+  activityHoursStart,
   className,
 }: IssueMonitorSurfaceProps & { className?: string }) {
   const reviews = getIssuePullRequests(workProducts).filter(pullRequestNeedsReview);
@@ -495,7 +529,7 @@ export function IssueMonitorComposerStrip({
             <div className="text-xs text-muted-foreground">{copy.stripMeta.join(" · ")}</div>
           </div>
         </div>
-        <SurfaceAction copy={copy} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />
+        <SurfaceAction copy={copy} issue={issue} activityHoursStart={activityHoursStart} onCheckNow={onCheckNow} checkingNow={checkingNow} onRetryNow={onRetryNow} retryingNow={retryingNow} />
       </div>
       {!copy.automaticChecksPaused ? (
         <p className="mt-1.5 text-xs text-muted-foreground">
@@ -503,11 +537,14 @@ export function IssueMonitorComposerStrip({
             ? "Review on GitHub while the current run finishes saving its work."
             : copy.pullRequestReview
             ? "Review on GitHub, then check status to have the agent verify the result."
+            : copy.action === "activity-hours"
+            ? "You can keep sending instructions. The agent reads them when the work starts."
             : copy.workspaceWait || copy.executionWait
             ? "You can keep sending instructions while the agent waits."
             : "Sending a reply wakes the agent now — before the scheduled check."}
         </p>
       ) : null}
+      <ActivityHoursStartMessage copy={copy} issue={issue} start={activityHoursStart} className={cn("mt-1.5 text-sm", activityHoursStart?.error && "text-destructive")} />
       {checkError ? <p role="alert" className="text-sm text-destructive">{checkError}</p> : null}
     </div>
   );

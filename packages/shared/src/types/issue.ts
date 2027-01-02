@@ -705,6 +705,9 @@ export interface IssueScheduledRetry {
   scheduledRetryAttempt: number;
   scheduledRetryReason: string | null;
   waitKind?: ScheduledRetryWaitKind | null;
+  canStartNow?: boolean;
+  startsAfterCleanup?: boolean;
+  startBlockedMessage?: string | null;
   retryExhaustedReason?: string | null;
   error?: string | null;
   errorCode?: string | null;
@@ -721,6 +724,20 @@ export interface IssueRetryNowResponse {
   outcome: IssueRetryNowOutcome;
   message: string;
   scheduledRetry: IssueScheduledRetry | null;
+}
+
+export type ActivityHoursStartOutcome =
+  | "started"
+  | "already_started"
+  | "waiting_for_cleanup"
+  | "blocked"
+  | "not_waiting";
+
+export interface ActivityHoursStartResult {
+  outcome: ActivityHoursStartOutcome;
+  message: string;
+  runId: string | null;
+  scheduledRetryAt: string | null;
 }
 
 export interface IssueRelation {

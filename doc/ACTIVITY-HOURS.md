@@ -49,6 +49,43 @@ budget. The task keeps its status and shows "Waiting for activity hours".
 A periodic timer check only looks for work, so a skipped check has no retry. The
 next check inside a window does the same job.
 
+## Starting waiting work now
+
+A task that waits for the activity hours shows **Start now** in its banner. A
+conversation also shows it above the composer. The button appears only for a
+person who can change the task and wake its agent. Agents cannot use it.
+
+**Start now** (`POST /api/issues/:id/activity-hours/start-now`) starts the run
+that already waits. It creates no second run, so the messages that joined the
+wait reach the agent. It works in `defer_automatic` and in `defer_all`.
+
+- If a paused agent or task, a budget, a daily limit, or a blocker stops the
+  work, nothing starts. The wait keeps its time and the banner shows the reason.
+  The same happens when the obstacle appears between the press and the start,
+  also while the run waits for a busy workspace, a busy AI account, or the
+  cleanup of the previous run. The run returns to the activity hours wait with
+  its original time.
+- A hard budget stop that pauses the agent cancels the run, as it cancels a wait
+  that nobody started. The work that continues after the budget is raised does
+  not keep the permission.
+- A temporary budget hold, such as accounting that still settles, does not return
+  the run to the wait while the run is in the queue. The run stays there and
+  starts when the hold ends.
+- If the agent is terminated, or its reporting line is not valid, the run is
+  cancelled.
+- The permission ends at the original time of the wait. After that time, the
+  usual controls and the activity hours decide.
+- While the previous run closes, the banner says so and shows no start time.
+- The permission covers that start only. It stays while the run waits for a busy
+  workspace, a busy AI account, or the cleanup of the previous run. A retry after
+  a failure, a wait for a provider limit, a wait rebuilt after the agent was
+  paused, and the tasks that the agent assigns follow the activity hours again.
+- A second press, or two people who press at the same time, start one run.
+- The task activity records who pressed and the result.
+
+**Retry** and **Retry now** do not start this wait. They answer with the time at
+which the work starts and change nothing.
+
 ## Interaction with provider limits
 
 The activity hours are checked before the provider usage limit. A provider limit
@@ -57,7 +94,11 @@ that resets outside the windows waits for the next window.
 ## Code
 
 - `packages/shared/src/activity-schedule.ts`: schema, window logic and stagger.
-- `server/src/services/heartbeat/activity-hours-wait.ts`: the pre-dispatch wait.
+- `server/src/services/heartbeat/activity-hours-wait.ts`: the pre-dispatch wait and the
+  **Start now** operation.
+- `server/src/modules/run-dispatch/adapters/postgres.ts`: the transaction that
+  promotes the waiting run, and the one that returns it to the wait.
+- `ui/src/hooks/useActivityHoursStart.ts`: the button state.
 - `ui/src/components/ActivityHoursSettings.tsx`: the settings section.
 
 ## Known limits
@@ -65,4 +106,5 @@ that resets outside the windows waits for the next window.
 - The host cannot sleep while a run waits for a window. The retry scheduler
   treats a cancelled source run as unsettled, as it does for a provider limit wait.
 - A deferred run is not re-evaluated when the schedule changes. It starts at the
-  time recorded when it was deferred. Start a manual run to continue sooner.
+  time recorded when it was deferred. Use
+  **Start now** to continue sooner.

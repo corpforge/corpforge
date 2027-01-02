@@ -7338,6 +7338,7 @@ export function issueService(db: Db) {
         scheduledRetryAttempt: heartbeatRuns.scheduledRetryAttempt,
         scheduledRetryReason: heartbeatRuns.scheduledRetryReason,
         wakeReason: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeReason'`,
+        scheduledRetryHold: sql<unknown>`${heartbeatRuns.contextSnapshot} -> 'scheduledRetryHold'`,
         errorFamily: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'errorFamily'`,
         error: heartbeatRuns.error,
         errorCode: heartbeatRuns.errorCode,
@@ -7368,7 +7369,7 @@ export function issueService(db: Db) {
       );
 
     const currentByIssueId = new Map<string, IssueScheduledRetryRow>();
-    for (const { wakeReason, errorFamily, ...row } of rows) {
+    for (const { wakeReason, scheduledRetryHold, errorFamily, ...row } of rows) {
       if (currentByIssueId.has(row.issueId)) continue;
       const status = row.status;
       if (
@@ -7378,7 +7379,7 @@ export function issueService(db: Db) {
       )
         continue;
       currentByIssueId.set(row.issueId, { ...row, status,
-        waitKind: scheduledRetryWaitKind({ scheduledRetryReason: row.scheduledRetryReason, wakeReason, errorFamily }) });
+        waitKind: scheduledRetryWaitKind({ scheduledRetryReason: row.scheduledRetryReason, retryOfRunId: row.retryOfRunId, scheduledRetryHold, wakeReason, errorFamily }) });
     }
     return currentByIssueId;
   }

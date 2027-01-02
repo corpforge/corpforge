@@ -14,7 +14,7 @@ import {
   issueDocuments,
   issues,
 } from "@corpforge/db";
-import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY } from "@corpforge/shared";
+import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY, scheduledRetryWaitKind } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -322,7 +322,34 @@ describeEmbeddedPostgres("activity service", () => {
       lastUsefulActionAt: new Date("2026-04-18T19:59:00.000Z"),
       nextAction: "Review the completed output.",
     });
-    expect(runs[0]).not.toHaveProperty("contextSnapshot");
+    expect(runs[0]?.contextSnapshot).toEqual({});
+  });
+
+  it.each([
+    ["ai_connection_pool_wait", { wakeReason: "activity_hours_retry" }, "activity_hours"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "source", wakeReason: "activity_hours_retry" } }, "activity_hours"],
+    ["ai_connection_pool_wait", { wakeReason: "provider_limit_retry" }, "provider_limit"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "source", wakeReason: "provider_limit_retry" } }, "provider_limit"],
+    ["transient_failure", { wakeReason: "transient_failure_retry", errorFamily: "provider_quota" }, "provider_limit"],
+    ["ai_connection_pool_wait", { wakeReason: "ai_connection_pool_retry" }, null],
+  ])("gives the run history the cause of a %s wait from %o", async (scheduledRetryReason, cause, waitKind) => {
+    const companyId = randomUUID(), agentId = randomUUID(), issueId = randomUUID(), sourceRunId = randomUUID(), runId = randomUUID();
+    await db.insert(companies).values({ id: companyId, name: "Held wait", issuePrefix: `W${companyId.slice(0, 6)}` });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Waiting agent", adapterType: "codex_local" });
+    await db.insert(issues).values({ id: issueId, companyId, title: "Held work", assigneeAgentId: agentId });
+    const hold = "scheduledRetryHold" in cause ? { ...cause.scheduledRetryHold, retryOfRunId: sourceRunId } : undefined;
+    const expected = { ...cause, ...(hold ? { scheduledRetryHold: hold } : {}) };
+    const run = { companyId, agentId, scopeKind: "issue" as const, issueId, invocationSource: "automation" as const };
+    await db.insert(heartbeatRuns).values({ ...run, id: sourceRunId, status: "cancelled", contextSnapshot: { issueId } });
+    await db.insert(heartbeatRuns).values({ ...run, id: runId, status: "scheduled_retry", retryOfRunId: sourceRunId, scheduledRetryReason,
+      contextSnapshot: { ...expected, ...(hold ? { scheduledRetryHold: { ...hold, detail: "private" } } : {}), issueId, monitorNotes: "private" } });
+
+    const listed = (await activityService(db).runsForIssue(companyId, issueId)).find(candidate => candidate.runId === runId);
+
+    expect(scheduledRetryWaitKind({ scheduledRetryReason, retryOfRunId: listed?.retryOfRunId,
+      scheduledRetryHold: listed?.contextSnapshot?.scheduledRetryHold, wakeReason: listed?.contextSnapshot?.wakeReason,
+      errorFamily: listed?.contextSnapshot?.errorFamily })).toBe(waitKind);
+    expect(listed?.contextSnapshot).toEqual(expected);
   });
 
   it.each(["requested", "acknowledged", "pending_native", "missing_native", "wrong_run", "wrong_company",

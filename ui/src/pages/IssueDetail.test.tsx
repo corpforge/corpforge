@@ -2481,7 +2481,7 @@ describe("IssueDetail", () => {
     await waitForAssertion(() => expect(container.textContent).toMatch(/Work starts in (5h|4h 59m)/));
     expect(container.textContent!.split("Waiting for activity hours")).toHaveLength(2);
     expect(container.textContent).not.toContain("Trying again in");
-    expect([...container.querySelectorAll("button")].filter(button => /^(Retry|Retry now|Check now|Check usage limit)$/.test(button.textContent ?? ""))).toEqual([]);
+    expect([...container.querySelectorAll("button")].filter(button => /^(Retry|Retry now|Check now|Check usage limit|Start now)$/.test(button.textContent ?? ""))).toEqual([]);
   });
 
   it.each([

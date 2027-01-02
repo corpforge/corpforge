@@ -8,6 +8,7 @@ import { hasAutomaticInteractionDeliveryHold, INTERACTION_DELIVERY_DENIED, reche
 import { deferredWorkIntentWait } from "../work-intent-outbox.js";
 import { notifyIssueRecovery } from "../issue-recovery-notifications.js";
 import { createHeartbeatTimerPolicy } from "./timer-policy.js";
+import { ACTIVITY_HOURS_START_KEY } from "./activity-hours-wait.js";
 import { notifyExecutionRunWork } from "../execution-control-notifications.js";
 import { PersistedExecutionWaitRefusal, writeDeferredExecutionWait } from "../deferred-execution-wait.js";
 import { notifyDeferredExecutionWork } from "../deferred-execution-notifications.js";
@@ -237,6 +238,8 @@ export interface HeartbeatQueueDependencies extends Pick<HeartbeatRetryDependenc
   getSchedulingSuppression: () => Promise<{ suppressed: boolean; reason: "worktree_instance" | "database_restore_in_progress" | "task_drain" | null }>;
   isRunAdmissionClosed?: () => boolean;
   canStartNewExternalBotWork: (agent: typeof agents.$inferSelect) => Promise<boolean>;
+  returnBlockedStartToWait: (run: HeartbeatRun) => Promise<boolean>;
+  returnBlockedAgentStartsToWait: (agentId: string) => Promise<void>;
   executeRun: (runId: string) => Promise<void>;
   releaseIssueExecutionAndPromote: (run: Pick<HeartbeatRun, "id" | "companyId">, options?: { suppressImmediateRecovery?: boolean; resumeStrandedQueue?: boolean; deferredPostCommitEffects?: WakeQueuePostCommitEffect[] }) => Promise<unknown>;
   applyWakeQueuePostCommitEffects: (effects: WakeQueuePostCommitEffect[]) => Promise<void>;
@@ -437,6 +440,8 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     listCompanyAgentOrgRows,
     executeRun,
     canStartNewExternalBotWork,
+    returnBlockedStartToWait,
+    returnBlockedAgentStartsToWait,
     activeRunExecutionPromises,
     activeWakeupPromises,
     instanceSettings,
@@ -959,6 +964,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
       : await getAgentInvokability(agent);
     if (!invokability.invokable) {
       if (caseHandoffReceipt) return null;
+      if (await returnBlockedStartToWait(run)) return null;
       await cancelRunInternal(
         run.id,
         `Cancelled because the agent is not invokable: ${invokability.reason}`,
@@ -983,6 +989,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
       // message, Retry, or recovery it carries; keep it queued. Settling
       // accounting re-notifies run dispatch. A reached hard stop is the board's.
       if (!run.startedAt && !(await isBoardOwnedBudgetBlock(db, run.companyId, budgetBlock))) return null;
+      if (await returnBlockedStartToWait(run)) return null;
       // Record which budget stops this queued run, so Raise budget and resume
       // continues it (budget-resume-continuation.ts). Saved before the cancel
       // so a crash between them cannot lose it; the resume matches it only
@@ -1030,6 +1037,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     );
     if (dailyCapBlock) {
       if (caseHandoffReceipt) return null;
+      if (await returnBlockedStartToWait(run)) return null;
       await cancelQueuedRunForHeartbeatDailyCap(run, dailyCapBlock);
       return null;
     }
@@ -1068,6 +1076,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           contextSnapshot: context,
         }));
       if (activePauseHold && !treeHoldInteractionWake) {
+        if (await returnBlockedStartToWait(run)) return null;
         const refuse = async () => {
           // Record the covering hold so its release re-dispatches this work once.
           await cancelRunInternal(
@@ -1132,6 +1141,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
             issueId, agentId: run.agentId, context }),
         )
       ) {
+        if (await returnBlockedStartToWait(run)) return null;
         await cancelQueuedRunForBlockedDependencies(
           run,
           issueId,
@@ -2190,7 +2200,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
         if (shouldCancelRunsForNonInvokableAgent(invokability)) {
           cancellationReason = `Cancelled because the agent is not invokable: ${invokability.reason}`;
           if (isAgentPausedOnlyByPerson(agent)) cancellationErrorCode = AGENT_PAUSED_ERROR_CODE;
-        }
+        } else await returnBlockedAgentStartsToWait(agentId);
         return [];
       }
       const policy = parseHeartbeatPolicy(agent);
@@ -2379,6 +2389,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
     if (payload) {
       delete payload.queuedCommentInterrupt;
       delete payload.manualUserWake;
+      delete payload[ACTIVITY_HOURS_START_KEY];
       delete payload.taskRetry;
     }
     if (opts.manualUserWake) {
@@ -4339,6 +4350,8 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
                   status: activeExecutionRun.status,
                   contextSnapshot: activeExecutionRun.contextSnapshot,
                   wakeupRequestId: activeExecutionRun.wakeupRequestId,
+                  retryOfRunId: activeExecutionRun.retryOfRunId,
+                  scheduledRetryReason: activeExecutionRun.scheduledRetryReason,
                 },
                 allowRunCoalescing: isConversation(issue) ? false : opts.allowRunCoalescing,
                 durableReceipt: receiptRequest
@@ -4892,6 +4905,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           preserveExistingInteractionContinuation:
             coalescedTargetRun.status === "queued" ||
             coalescedTargetRun.status === "scheduled_retry",
+          target: coalescedTargetRun,
         },
       );
       const mergedRun = await db

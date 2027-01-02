@@ -132,6 +132,7 @@ import {
   retryWorkspaceExportSchema,
   recoverWorkspaceSchema,
   taskRetrySchema,
+  startActivityHoursWaitSchema,
   resumeWorkspaceFinalizationSchema,
   confirmNativeControllerStoppedSchema,
   confirmRunStoppedSchema,
@@ -9991,7 +9992,7 @@ export function issueRoutes(
       successfulRunHandoff: successfulRunHandoffStates.get(issue.id) ?? null,
       executionBlocker,
       interruption: await taskInterruptionPresentation(db, issue),
-      scheduledRetry,
+      scheduledRetry: await withActivityHoursStart(req, issue, scheduledRetry),
       activeRecoveryAction: revalidatedActiveRecoveryAction,
       // Always present, so a cleared stall replaces the cached list.
       stalledDependencies,
@@ -14216,6 +14217,43 @@ export function issueRoutes(
     });
 
     res.json(result);
+  });
+
+  async function decideActivityHoursStart(req: Request, companyId: string, agentId: string) {
+    return access.decide({ actor: req.actor, action: "agent:wake", resource: { type: "agent", companyId, agentId } });
+  }
+
+  async function withActivityHoursStart(
+    req: Request, issue: Parameters<typeof decideIssueAccess>[1],
+    scheduledRetry: Awaited<ReturnType<typeof svc.getCurrentScheduledRetry>>,
+  ) {
+    if (scheduledRetry?.status !== "scheduled_retry" || scheduledRetry.waitKind !== "activity_hours") return scheduledRetry;
+    if (req.actor.type !== "board") return { ...scheduledRetry, canStartNow: false };
+    const [startBlockedMessage, wait, mutate, wake] = await Promise.all([
+      heartbeat.readActivityHoursStartBlock({ companyId: issue.companyId, issueId: issue.id, runId: scheduledRetry.runId }),
+      heartbeat.findActivityHoursWait({ companyId: issue.companyId, issueId: issue.id, runId: scheduledRetry.runId }),
+      decideIssueAccess(req, issue, "issue:mutate"),
+      decideActivityHoursStart(req, issue.companyId, scheduledRetry.agentId),
+    ]);
+    const startable = Boolean(wait && !wait.started && !wait.startsAfterCleanup);
+    return { ...scheduledRetry, startBlockedMessage: startable ? startBlockedMessage : null,
+      canStartNow: startable && mutate.allowed && wake.allowed,
+      ...(wait?.startsAfterCleanup ? { startsAfterCleanup: true } : {}) };
+  }
+
+  router.post("/issues/:id/activity-hours/start-now", validate(startActivityHoursWaitSchema), async (req, res) => {
+    assertBoard(req);
+    const issue = await getAccessibleResource(req, res, svc.getById(req.params.id as string), "Issue not found");
+    if (!issue || !(await assertIssueReadAllowed(req, res, issue))) return;
+    const decision = await decideIssueAccess(req, issue, "issue:mutate");
+    if (!decision.allowed) throw forbidden(decision.explanation, authorizationDeniedDetails(decision));
+    const wait = await heartbeat.findActivityHoursWait({ companyId: issue.companyId, issueId: issue.id, runId: req.body.runId });
+    if (wait) {
+      const wake = await decideActivityHoursStart(req, issue.companyId, wait.agentId);
+      if (!wake.allowed) throw forbidden(wake.explanation, authorizationDeniedDetails(wake));
+    }
+    res.json(await heartbeat.startActivityHoursWait({ companyId: issue.companyId, issueId: issue.id, wait,
+      userId: getActorInfo(req).actorId }));
   });
 
   router.post("/issues/:id/provider-limit/check-now", async (req, res) => {

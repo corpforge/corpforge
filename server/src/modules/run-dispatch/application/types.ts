@@ -42,7 +42,24 @@ export type PromoteScheduledRetryOutcome =
       reason: string;
       errorCode: ScheduledRetryGateErrorCode;
     }
+  | ({ outcome: "returned_to_wait"; postCommitEffects: PostCommitEffect[] } & RetryStartObstacle)
   | { outcome: "not_promoted" };
+
+export type RetryStartObstacle = {
+  reason: string;
+  errorCode: string;
+  details: Record<string, unknown>;
+};
+
+export type StartWaitingRetryOutcome =
+  | { outcome: "promoted"; postCommitEffects: PostCommitEffect[] }
+  | { outcome: "waiting_for_cleanup"; postCommitEffects: PostCommitEffect[] }
+  | ({ outcome: "blocked" } & RetryStartObstacle)
+  | { outcome: "not_waiting" };
+
+export type ReturnQueuedRetryToWaitOutcome =
+  | ({ outcome: "returned"; postCommitEffects: PostCommitEffect[] } & RetryStartObstacle)
+  | { outcome: "unchanged" };
 
 export type CancelStaleQueuedRunOutcome =
   | { outcome: "not_stale" }

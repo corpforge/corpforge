@@ -361,3 +361,39 @@ export const BlockedTask: Story = {
     },
   },
 };
+
+export const ActivityHoursWait: Story = {
+  render: function ActivityHoursWaitStory() {
+    const [pending, setPending] = useState(false);
+    const wait = (overrides: Partial<NonNullable<Issue["scheduledRetry"]>>): Issue => ({
+      ...baseIssue, status: "todo",
+      scheduledRetry: {
+        runId: "run-activity-hours", status: "scheduled_retry", agentId: "agent-1", agentName: "Night agent",
+        retryOfRunId: null, scheduledRetryAt: inTwoHours(), scheduledRetryAttempt: 1,
+        scheduledRetryReason: "ai_connection_pool_wait", waitKind: "activity_hours", canStartNow: true, ...overrides,
+      },
+    });
+    const start = { start: () => setPending(true), pending, message: null, error: null };
+    const states: Array<[string, Issue]> = [
+      ["Waiting", wait({})],
+      ["A paused agent stopped the start", wait({ startBlockedMessage: "The work did not start because the agent is paused. It keeps waiting for the activity hours." })],
+      ["A person who cannot start it", wait({ canStartNow: false })],
+      ["Started while the previous run closes", wait({ canStartNow: false, startsAfterCleanup: true })],
+    ];
+    return <div className="space-y-8 p-6">
+      {states.map(([label, issue]) => <section key={label} className="space-y-3">
+        <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+        <IssueMonitorBanner issue={issue} activityHoursStart={start} />
+        <IssueMonitorComposerStrip issue={issue} activityHoursStart={start} />
+      </section>)}
+    </div>;
+  },
+  parameters: {
+    corpforge: {
+      capabilities: ["task-coordination/tree-control"],
+      implementation: "production",
+      boundary: "fixtures",
+      notes: "A task that waits for the company's activity hours. Clicking Start now shows the shared pending state; dispatch is simulated.",
+    },
+  },
+};

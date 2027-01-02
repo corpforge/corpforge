@@ -99,6 +99,7 @@ import type { evaluateAgentInvokabilityFromDb } from "../agent-invokability.js";
 import { currentRunFailureText } from "../native-runtime/native-exact-resume-failure.js";
 import type { createHeartbeatRunState } from "./run-state.js";
 import type { createHeartbeatRunPreparation } from "./run-preparation.js";
+import { carryActivityHoursStart, describeActivityHoursWait } from "./activity-hours-wait.js";
 import type { createRunDispatch, PostCommitEffect } from "../../modules/run-dispatch/index.js";
 
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
@@ -804,6 +805,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         failureRetriesBeforeProviderQuotaWait: providerQuotaWait ? consumedAttempts : undefined,
         retryOfRunId: run.id,
         wakeReason,
+        scheduledRetryHold: undefined,
         retryReason,
         ...(retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ? { [PAUSED_RETRY_REASON_KEY]:
           resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: run.scheduledRetryReason, contextSnapshot })
@@ -1229,6 +1231,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
                 ...(codexTransientFallbackMode
                   ? { codexTransientFallbackMode }
                   : {}),
+                ...(await carryActivityHoursStart(tx, { run, successorRunId: scheduledRunId, retryReason })),
               },
               "normal_model",
             ),
@@ -1933,7 +1936,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
   function readScheduledRetryWaitKind(run: typeof heartbeatRuns.$inferSelect) {
     const context = parseObject(run.contextSnapshot);
     return scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-      wakeReason: context.wakeReason, errorFamily: context.errorFamily });
+      retryOfRunId: run.retryOfRunId, scheduledRetryHold: context.scheduledRetryHold, wakeReason: context.wakeReason, errorFamily: context.errorFamily });
   }
 
   function summarizeIssueScheduledRetryRun(row: {
@@ -1955,6 +1958,8 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
       errorCode: row.run.errorCode,
     };
   }
+
+  const isActivityHoursWait = (run: typeof heartbeatRuns.$inferSelect) => readScheduledRetryWaitKind(run) === "activity_hours";
 
   async function advanceScheduledRetry(
     scheduled: { run: typeof heartbeatRuns.$inferSelect; agentName: string | null },
@@ -2036,7 +2041,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
       companyId: updated.companyId,
       now,
     });
-    if (promotion.outcome === "promoted") {
+    if (promotion.outcome === "promoted" || promotion.outcome === "returned_to_wait") {
       applyRunDispatchPostCommitEffects(promotion.postCommitEffects);
     }
     return { runId: updated.id, promotion };
@@ -2078,6 +2083,14 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
         outcome: "no_scheduled_retry" as const,
         message: "No live scheduled retry exists for this issue",
         scheduledRetry: null,
+      };
+    }
+
+    if (isActivityHoursWait(scheduled.run)) {
+      return {
+        outcome: "waiting" as const,
+        message: describeActivityHoursWait(scheduled.run.scheduledRetryAt),
+        scheduledRetry: summarizeIssueScheduledRetryRun(scheduled),
       };
     }
 
@@ -2170,6 +2183,7 @@ export function createHeartbeatRetries(db: Db, dependencies: HeartbeatRetryDepen
     nextScheduledRetryAt,
     retryScheduledRetryNow,
     advanceScheduledRetry,
+    isActivityHoursWait,
 
     scheduleBoundedRetry: async (
       runId: string,
