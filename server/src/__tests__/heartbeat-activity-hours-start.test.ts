@@ -130,6 +130,11 @@ describePostgres("start work that waits for the activity hours", () => {
   const readActivity = (f: Fixture) => db.select().from(activityLog).where(and(eq(activityLog.entityId, f.issueId),
     eq(activityLog.action, "issue.activity_hours_start_requested")));
 
+  const reachLifecycle = (f: Fixture, state: string) => vi.waitFor(async () => {
+    await lifecycle.process(f.agentId);
+    expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]!.lifecycleState).toBe(state);
+  }, { timeout: 30_000, interval: 100 });
+
   async function occupyAgent(f: Fixture) {
     const [busy] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, invocationSource: "automation",
       triggerDetail: "system", status: "running", startedAt: new Date(), lastOutputAt: new Date(), contextSnapshot: {} }).returning();
@@ -299,10 +304,10 @@ describePostgres("start work that waits for the activity hours", () => {
     }
   }, 120_000);
 
-  it.each([false, true])("a real budget stop ends the wait and nothing starts when the agent returns (pressed: %s)", async pressed => {
+  it("follows the hours again in the work that continues after a real budget stop", async () => {
     const f = await waiting();
     const release = await occupyAgent(f);
-    if (pressed) expect((await press(f)).body).toMatchObject({ outcome: "started" });
+    expect((await press(f)).body).toMatchObject({ outcome: "started" });
     await release();
     const budgets = budgetService(db, { cancelWorkForScope: heartbeat.cancelBudgetScopeWork });
     await budgets.upsertPolicy(f.companyId, { scopeType: "agent", scopeId: f.agentId, metric: "billed_cents",
@@ -315,16 +320,66 @@ describePostgres("start work that waits for the activity hours", () => {
     await settle();
     expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]).toMatchObject({ pauseReason: "budget" });
     expect(await readRun(f.wait.id)).toMatchObject({ status: "cancelled" });
+    await reachLifecycle(f, "paused");
     const [incident] = await db.select().from(budgetIncidents).where(and(eq(budgetIncidents.companyId, f.companyId), eq(budgetIncidents.thresholdType, "hard")));
     await budgets.resolveIncident(f.companyId, incident!.id, { action: "raise_budget_and_resume", amount: 500 }, f.userId, "session");
-    await deliverBudgetResumeContinuations(db);
+    await reachLifecycle(f, "ready");
+    await deliverBudgetResumeContinuations(db, { resumeTaskRetry: (companyId, requestId) => heartbeat.resumeTaskRetry(companyId, requestId) });
     expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]).toMatchObject({ pauseReason: null });
     await settle();
     await heartbeat.promoteDueScheduledRetries(new Date());
     await settle();
     expect(startsOf(f.issueId)).toHaveLength(0);
-    for (const run of (await readRuns(f.agentId)).filter(row => row.id !== f.wait.id && row.wakeupRequestId))
-      expect(await readPayload(run)).not.toHaveProperty("activityHoursStart");
+    const continued = (await readRuns(f.agentId)).filter(run => run.createdAt > f.wait.createdAt && run.wakeupRequestId);
+    expect(continued.map(run => [run.status, run.errorCode, run.contextSnapshot?.wakeReason]).sort()).toEqual([
+      ["cancelled", "activity_hours_wait", "task_retry"], ["scheduled_retry", null, "activity_hours_retry"]]);
+    for (const run of continued) expect(await readPayload(run)).not.toHaveProperty("activityHoursStart");
+  }, 90_000);
+
+  const unusable: Record<string, (f: Fixture) => Promise<unknown>> = {
+    "a terminated agent": f => db.update(agents).set({ status: "terminated" }).where(eq(agents.id, f.agentId)),
+    "an agent with a terminated manager": async f => {
+      const [manager] = await db.insert(agents).values({ companyId: f.companyId, name: "Manager", adapterType, status: "terminated",
+        lifecycleState: "ready", adapterConfig: {}, runtimeConfig: {} }).returning();
+      await db.update(agents).set({ reportsTo: manager!.id }).where(eq(agents.id, f.agentId));
+    },
+  };
+  async function expectCancelled(f: Fixture, runId: string) {
+    await settle();
+    expect(await readRun(runId)).toMatchObject({ status: "cancelled" });
+    expect((await readRuns(f.agentId)).filter(run => run.status === "scheduled_retry")).toEqual([]);
+    expect(startsOf(f.issueId)).toHaveLength(0);
+  }
+
+  it.each(Object.keys(unusable))("cancels a queued start of %s", async name => {
+    const f = await waiting();
+    const release = await occupyAgent(f);
+    await press(f);
+    await unusable[name]!(f);
+    expect(await heartbeat.returnActivityHoursStartToWait(f.wait.id)).toBe(false);
+    expect(await readRun(f.wait.id)).toMatchObject({ status: "queued" });
+    await release();
+    await expectCancelled(f, f.wait.id);
+  }, 90_000);
+
+  it.each(Object.keys(unusable))("cancels the start of %s while the previous run closes", async name => {
+    const f = await closing();
+    expect((await press(f)).body).toMatchObject({ outcome: "waiting_for_cleanup" });
+    await unusable[name]!(f);
+    await f.close();
+    await heartbeat.promoteDueScheduledRetries(new Date(Date.now() + 31_000));
+    await expectCancelled(f, f.wait.id);
+  }, 90_000);
+
+  it.each(Object.keys(unusable))("cancels the start of %s that waits for a busy workspace", async name => {
+    const f = await waiting();
+    const release = await occupyAgent(f);
+    await press(f);
+    const retry = await busySuccessor(f, "workspace_busy");
+    await unusable[name]!(f);
+    await release();
+    await heartbeat.promoteDueScheduledRetries(new Date(Date.now() + 1_000));
+    await expectCancelled(f, retry.id);
   }, 90_000);
 
   async function closing() {
@@ -475,15 +530,11 @@ describePostgres("start work that waits for the activity hours", () => {
     const release = await occupyAgent(f);
     await press(f);
     await release();
-    const reach = async (state: string) => vi.waitFor(async () => {
-      await lifecycle.process(f.agentId);
-      expect((await db.select().from(agents).where(eq(agents.id, f.agentId)))[0]!.lifecycleState).toBe(state);
-    }, { timeout: 30_000, interval: 100 });
     await createAgentLifecycle(db).pauseAgent(f.agentId);
     await heartbeat.cancelActiveForAgent(f.agentId);
-    await reach("paused");
+    await reachLifecycle(f, "paused");
     await createAgentLifecycle(db).resumeAgent(f.agentId);
-    await reach("ready");
+    await reachLifecycle(f, "ready");
     for (let pass = 0; pass < 3; pass += 1) {
       await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
       await heartbeat.promoteDueScheduledRetries(new Date());

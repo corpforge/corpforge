@@ -40,7 +40,7 @@ import { notifyScheduledRetryDispatch } from "../../../services/run-dispatch-not
 import { lockBudgetAdmissionControls } from "../../../services/budget-admission-controls.js";
 import type { ActivityPublication } from "../../../services/activity-log.js";
 import { parseObject } from "../../../adapters/utils.js";
-import { evaluateAgentInvokabilityFromDb } from "../../../services/agent-invokability.js";
+import { evaluateAgentInvokabilityFromDb, shouldCancelRunsForNonInvokableAgent } from "../../../services/agent-invokability.js";
 import { budgetService, budgetServiceInTransaction, recheckAdmittedRunBudgetReadOnly } from "../../../services/budgets.js";
 import { lockRunBudgetRecoveryOwnerInTransaction, recheckRunBudgetReservationInTransaction } from "../../../services/budget-reservations.js";
 import { isCompletedOnboardingHandoffWake } from "../../../services/chat-completion-delivery.js";
@@ -1095,6 +1095,8 @@ export function createPostgresRunDispatchAdapter(
       || !RESUMABLE_START_OBSTACLES.has(cause.errorCode)) return null;
     const start = await readRequestedStart(tx, run, now);
     if (!start) return null;
+    const [agent] = await tx.select().from(agents).where(and(eq(agents.id, run.agentId), eq(agents.companyId, run.companyId)));
+    if (!agent || shouldCancelRunsForNonInvokableAgent(await evaluateAgentInvokabilityFromDb(tx, agent))) return null;
     const obstacle: RetryStartObstacle = { reason: cause.reason, errorCode: cause.errorCode, details: cause.details };
     const context = parseObject(run.contextSnapshot);
     const issueId = readNonEmptyString(context.issueId);

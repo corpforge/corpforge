@@ -27,9 +27,10 @@ let container: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 let current: Issue;
+const readIssue = vi.fn(async () => current);
 
 function Surfaces() {
-  const { data: issue } = useQuery({ queryKey: queryKeys.issues.detail("CF-1"), queryFn: async () => current, initialData: current });
+  const { data: issue } = useQuery({ queryKey: queryKeys.issues.detail("CF-1"), queryFn: readIssue, initialData: current });
   const start = useActivityHoursStart(issue);
   return <>
     <section><IssueMonitorBanner issue={issue} activityHoursStart={start} onCheckNow={vi.fn()} onRetryNow={vi.fn()} /></section>
@@ -57,6 +58,7 @@ async function settled(check: () => void) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  readIssue.mockImplementation(async () => current);
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -97,6 +99,28 @@ describe("task waiting for the activity hours", () => {
   it("shows a reason saved by the server after the press", async () => {
     await render(waitingIssue({ startBlockedMessage: "The work did not start because a budget limit stops this work." }));
     expect(container.querySelector("section")!.textContent).toContain("a budget limit stops this work");
+  });
+
+  it("shows the new reason when the task cannot be read again, and the saved one after it is", async () => {
+    const message = "The work did not start because the task is paused. It keeps waiting for the activity hours.";
+    issuesApi.startActivityHoursWait.mockResolvedValue({ outcome: "blocked", message, runId: "run-1", scheduledRetryAt: null });
+    await render(waitingIssue({ startBlockedMessage: "An older reason" }));
+    readIssue.mockRejectedValue(new Error("Offline"));
+    const reasons = () => Array.from(container.querySelectorAll('[role="status"]')).map(item => item.textContent);
+    await press();
+    await settled(() => expect(reasons()).toEqual([message, message]));
+    current = waitingIssue({ startBlockedMessage: "A later reason" });
+    readIssue.mockImplementation(async () => current);
+    await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.issues.detail("CF-1") }); });
+    await settled(() => expect(reasons()).toEqual(["A later reason", "A later reason"]));
+  });
+
+  it("reads the task again after a failed request", async () => {
+    issuesApi.startActivityHoursWait.mockRejectedValue(new ApiError("Gateway timeout", 504, null));
+    await render(waitingIssue());
+    current = { ...current, scheduledRetry: null };
+    await press();
+    await settled(() => expect(container.textContent).toBe(""));
   });
 
   it("reports a failed request", async () => {

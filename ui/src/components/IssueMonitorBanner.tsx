@@ -384,7 +384,7 @@ function ActivityHoursStartMessage({ copy, issue, start, className }: {
 }) {
   if (copy.action !== "activity-hours" || start?.pending) return null;
   if (start?.error) return <p role="alert" className={className}>{start.error}</p>;
-  const message = issue.scheduledRetry?.startBlockedMessage ?? start?.message;
+  const message = start?.message ?? issue.scheduledRetry?.startBlockedMessage;
   return message ? <p role="status" className={className}>{message}</p> : null;
 }
 

@@ -52,8 +52,8 @@ next check inside a window does the same job.
 ## Starting waiting work now
 
 A task that waits for the activity hours shows **Start now** in its banner. A
-conversation also shows it above the composer. The button appears only for a person who can change the task
-and wake its agent. Agents cannot use it.
+conversation also shows it above the composer. The button appears only for a
+person who can change the task and wake its agent. Agents cannot use it.
 
 **Start now** (`POST /api/issues/:id/activity-hours/start-now`) starts the run
 that already waits. It creates no second run, so the messages that joined the
@@ -68,6 +68,11 @@ wait reach the agent. It works in `defer_automatic` and in `defer_all`.
 - A hard budget stop that pauses the agent cancels the run, as it cancels a wait
   that nobody started. The work that continues after the budget is raised does
   not keep the permission.
+- A temporary budget hold, such as accounting that still settles, does not return
+  the run to the wait while the run is in the queue. The run stays there and
+  starts when the hold ends.
+- If the agent is terminated, or its reporting line is not valid, the run is
+  cancelled.
 - The permission ends at the original time of the wait. After that time, the
   usual controls and the activity hours decide.
 - While the previous run closes, the banner says so and shows no start time.

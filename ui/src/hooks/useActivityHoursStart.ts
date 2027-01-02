@@ -16,7 +16,7 @@ export function useActivityHoursStart(issue: Issue | null | undefined): Activity
   const mutation = useMutation({
     mutationFn: (target: { issueId: string; identifier: string | null; runId: string }) =>
       issuesApi.startActivityHoursWait(target.issueId, target.runId),
-    onSuccess: async (_result, target) => {
+    onSettled: async (_result, _error, target) => {
       const refs = target.identifier ? [target.issueId, target.identifier] : [target.issueId];
       for (const key of [queryKeys.issues.activity, queryKeys.issues.runs, queryKeys.issues.liveRuns, queryKeys.issues.activeRun]) {
         for (const ref of refs) void queryClient.invalidateQueries({ queryKey: key(ref) });
@@ -26,11 +26,16 @@ export function useActivityHoursStart(issue: Issue | null | undefined): Activity
   });
   const wait = issue?.scheduledRetry;
   if (!issue || !wait) return null;
+  const keys = [issue.id, issue.identifier].flatMap(ref => ref ? [queryKeys.issues.detail(ref)] : []);
+  const outdated = keys.some(queryKey => {
+    const query = queryClient.getQueryCache().find({ queryKey, exact: true });
+    return query?.isActive() && query.state.isInvalidated;
+  });
   const pressed = mutation.variables?.runId === wait.runId;
   return {
     start: () => mutation.mutate({ issueId: issue.id, identifier: issue.identifier ?? null, runId: wait.runId }),
     pending: pressed && mutation.isPending,
-    message: pressed ? mutation.data?.message ?? null : null,
+    message: pressed && outdated ? mutation.data?.message ?? null : null,
     error: pressed && mutation.error ? describeError(mutation.error, { action: "start the work" }).body : null,
   };
 }
