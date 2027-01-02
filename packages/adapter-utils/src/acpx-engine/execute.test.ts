@@ -3981,7 +3981,11 @@ describe("ACP activity diagnostics", () => {
 
     async function runScriptedTurn(
       script: (turn: ScriptedTurn) => AsyncGenerator<unknown>,
-      options: { stalledToolTimeoutSec?: number; isCommandToolCall?: (event: AcpRuntimeEvent) => boolean } = {},
+      options: {
+        stalledToolTimeoutSec?: number;
+        defaultBound?: boolean;
+        isCommandToolCall?: (event: AcpRuntimeEvent) => boolean;
+      } = {},
     ) {
       const root = await makeTempRoot();
       const cwd = path.join(root, "worktree");
@@ -3994,6 +3998,8 @@ describe("ACP activity diagnostics", () => {
         now: () => 1000 + elapsedMs,
         stalledToolCheckIntervalMs: 5,
         isCommandToolCall: options.isCommandToolCall,
+        readDeclaredToolTimeoutMs: (event) =>
+          event.type === "tool_call" ? (event.rawInput as { timeout?: number } | undefined)?.timeout ?? null : null,
         createRuntime: (runtimeOptions) => ({
           ...buildRuntime(),
           startTurn: () => ({
@@ -4024,8 +4030,9 @@ describe("ACP activity diagnostics", () => {
       const result = await execute({
         runId: "queued-behind-command", agent: { id: "agent-1", companyId: "company-1" }, runtime: {},
         config: {
-          agent: "custom", agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state"), cwd,
-          stalledToolTimeoutSec: options.stalledToolTimeoutSec ?? 5,
+          agent: options.defaultBound ? "claude" : "custom",
+          agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state"), cwd,
+          ...(options.defaultBound ? {} : { stalledToolTimeoutSec: options.stalledToolTimeoutSec ?? 5 }),
         },
         context: {}, onMeta: async () => {}, onLog: async () => {},
       } as never);
@@ -4066,6 +4073,22 @@ describe("ACP activity diagnostics", () => {
       expect(stalledAtMs).toBe(16_000);
       expect(result.errorCode).toBe("acpx_tool_stalled");
       expect(result.resultJson).toMatchObject({ acpStalledToolKind: "edit" });
+    }, 15_000);
+
+    it("gives a queued command its whole declared timeout once the earlier command ends", async () => {
+      const minute = 60_000;
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("queued", "execute", { rawInput: { timeout: 60 * minute } });
+        for (let elapsed = 0; elapsed < 50; elapsed += 2) {
+          await turn.advance(2 * minute);
+          yield update("command", "in_progress");
+        }
+        yield update("command", "completed");
+        for (let silent = 0; silent < 80; silent += 2) await turn.advance(2 * minute);
+      }, { defaultBound: true });
+      expect(stalledAtMs).toBe((50 + 76) * minute);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
     }, 15_000);
 
     it("ends the turn at the usual bound once the command stops signalling", async () => {

@@ -5241,6 +5241,10 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
             let pendingPermissionRequested = 0;
             let earlierCommandSignalAt = Number.NEGATIVE_INFINITY;
             for (const [toolCallId, tool] of interruptionTools) {
+              const queuedBehindSignalAt = earlierCommandSignalAt;
+              if (tool.isCommand && tool.lastUpdateAt !== undefined) {
+                earlierCommandSignalAt = Math.max(earlierCommandSignalAt, tool.lastUpdateAt);
+              }
               if (!isPendingAcpTool(tool)) continue;
               const permissionRequested = permissionRequestedToolCallIds.has(toolCallId);
               if (permissionRequested) pendingPermissionRequested += 1;
@@ -5248,8 +5252,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               const silentMs = checkedAt - tool.lastUpdateAt;
               const unattendedMs = permissionRequested
                 ? silentMs
-                : Math.min(silentMs, checkedAt - earlierCommandSignalAt);
-              if (tool.isCommand) earlierCommandSignalAt = Math.max(earlierCommandSignalAt, tool.lastUpdateAt);
+                : Math.min(silentMs, checkedAt - queuedBehindSignalAt);
               if (unattendedMs >= stalledBoundMs(tool.declaredTimeoutMs) && (!oldest || unattendedMs > oldest.unattendedMs)) {
                 oldest = { toolCallId, kind: tool.kind, silentMs, unattendedMs };
               }
