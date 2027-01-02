@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRuntimeStore, type AcpRuntimeOptions, type AcpSessionRecord, type AcpSessionStore } from "acpx/runtime";
+import { createRuntimeStore, type AcpRuntimeEvent, type AcpRuntimeOptions, type AcpSessionRecord, type AcpSessionStore } from "acpx/runtime";
 import type { AdapterExecutionContext, AdapterRuntimeMcpAccess } from "@corpforge/adapter-utils";
 import {
   DEFAULT_REMOTE_SANDBOX_ADAPTER_TIMEOUT_SEC,
@@ -3968,6 +3968,182 @@ describe("ACP activity diagnostics", () => {
     expect(result.exitCode).toBe(0);
     expect(result.errorCode).toBeNull();
   }, 15_000);
+
+  describe("with a call queued behind a running command", () => {
+    type ScriptedTurn = {
+      advance: (ms: number) => Promise<void>;
+      requestPermission: (toolCallId: string) => Promise<void>;
+    };
+    const call = (toolCallId: string, kind: string, extra: Record<string, unknown> = {}) =>
+      ({ type: "tool_call", tag: "tool_call", toolCallId, kind, status: "pending", ...extra });
+    const update = (toolCallId: string, status: string) =>
+      ({ type: "tool_call", tag: "tool_call_update", toolCallId, status });
+
+    async function runScriptedTurn(
+      script: (turn: ScriptedTurn) => AsyncGenerator<unknown>,
+      options: { stalledToolTimeoutSec?: number; isCommandToolCall?: (event: AcpRuntimeEvent) => boolean } = {},
+    ) {
+      const root = await makeTempRoot();
+      const cwd = path.join(root, "worktree");
+      await fs.mkdir(cwd, { recursive: true });
+      let elapsedMs = 0;
+      let stalledAtMs: number | null = null;
+      let endTurn: (() => void) | null = null;
+      const turnEnded = new Promise<void>((resolve) => { endTurn = resolve; });
+      const execute = createAcpxEngineExecutor({
+        now: () => 1000 + elapsedMs,
+        stalledToolCheckIntervalMs: 5,
+        isCommandToolCall: options.isCommandToolCall,
+        createRuntime: (runtimeOptions) => ({
+          ...buildRuntime(),
+          startTurn: () => ({
+            events: (async function* () {
+              yield* script({
+                advance: async (ms) => {
+                  if (stalledAtMs !== null) return;
+                  elapsedMs += ms;
+                  await new Promise((resolve) => setTimeout(resolve, 30));
+                },
+                requestPermission: async (toolCallId) => {
+                  await runtimeOptions.onPermissionRequest?.({
+                    sessionId: "session-1",
+                    raw: { sessionId: "session-1", toolCall: { toolCallId }, options: [] },
+                    inferredKind: "other",
+                  } as never, { signal: new AbortController().signal });
+                },
+              });
+              endTurn?.();
+            })(),
+            result: turnEnded.then(() => stalledAtMs !== null
+              ? { status: "cancelled", stopReason: "cancelled" }
+              : { status: "completed", stopReason: "end_turn" }),
+            cancel: async () => { stalledAtMs ??= elapsedMs; endTurn?.(); },
+          }),
+        }) as never,
+      });
+      const result = await execute({
+        runId: "queued-behind-command", agent: { id: "agent-1", companyId: "company-1" }, runtime: {},
+        config: {
+          agent: "custom", agentCommand: "node ./fake-acp.js", stateDir: path.join(root, "state"), cwd,
+          stalledToolTimeoutSec: options.stalledToolTimeoutSec ?? 5,
+        },
+        context: {}, onMeta: async () => {}, onLog: async () => {},
+      } as never);
+      return { result, stalledAtMs };
+    }
+
+    async function* keepSignalling(turn: ScriptedTurn, toolCallId: string, signals: number) {
+      for (let signal = 0; signal < signals; signal += 1) {
+        await turn.advance(2000);
+        yield update(toolCallId, "in_progress");
+      }
+    }
+
+    it("leaves the queued call alone for as long as the command keeps signalling", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("queued-command", "execute");
+        yield call("queued-edit", "edit");
+        yield* keepSignalling(turn, "command", 8);
+        yield update("command", "completed");
+        yield update("queued-command", "completed");
+        yield update("queued-edit", "completed");
+      });
+      expect(stalledAtMs).toBeNull();
+      expect(result.errorCode).toBeNull();
+      expect(result.exitCode).toBe(0);
+    }, 15_000);
+
+    it("watches the queued call at the usual bound once the command ends", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("queued", "edit");
+        yield* keepSignalling(turn, "command", 5);
+        yield update("command", "completed");
+        await turn.advance(4000);
+        await turn.advance(2000);
+      });
+      expect(stalledAtMs).toBe(16_000);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
+      expect(result.resultJson).toMatchObject({ acpStalledToolKind: "edit" });
+    }, 15_000);
+
+    it("ends the turn at the usual bound once the command stops signalling", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("queued", "edit");
+        yield* keepSignalling(turn, "command", 5);
+        await turn.advance(4000);
+        await turn.advance(2000);
+      });
+      expect(stalledAtMs).toBe(16_000);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
+      expect(result.resultJson).toMatchObject({ acpStalledToolKind: "execute", acpStalledToolSilentMs: 6000 });
+    }, 15_000);
+
+    it("still ends the turn for a stalled call inside a live subagent", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("subagent", "think");
+        yield call("inner-call", "execute");
+        yield* keepSignalling(turn, "subagent", 5);
+      });
+      expect(stalledAtMs).toBe(6000);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
+      expect(result.resultJson).toMatchObject({ acpStalledToolKind: "execute" });
+    }, 15_000);
+
+    it("still ends the turn for a silent call that started before the command", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("earlier-call", "other");
+        yield call("command", "execute");
+        yield* keepSignalling(turn, "command", 5);
+      });
+      expect(stalledAtMs).toBe(6000);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
+      expect(result.resultJson).toMatchObject({ acpStalledToolKind: "other" });
+    }, 15_000);
+
+    it("still ends the turn for a silent call whose permission request arrived", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("asked", "edit");
+        await turn.requestPermission("asked");
+        yield* keepSignalling(turn, "command", 5);
+      });
+      expect(stalledAtMs).toBe(6000);
+      expect(result.errorCode).toBe("acpx_tool_stalled");
+      expect(result.resultJson).toMatchObject({
+        acpStalledToolKind: "edit",
+        acpStalledToolPermissionRequested: true,
+      });
+    }, 15_000);
+
+    it("recognizes a command that only the adapter can identify", async () => {
+      const script = async function* (turn: ScriptedTurn) {
+        yield call("command", "other", { title: "Shell" });
+        yield call("queued", "edit");
+        yield* keepSignalling(turn, "command", 5);
+        yield update("command", "completed");
+        yield update("queued", "completed");
+      };
+      const unidentified = await runScriptedTurn(script);
+      expect(unidentified.result.errorCode).toBe("acpx_tool_stalled");
+      const identified = await runScriptedTurn(script, {
+        isCommandToolCall: (event) => event.type === "tool_call" && event.title === "Shell",
+      });
+      expect(identified.result.errorCode).toBeNull();
+    }, 15_000);
+
+    it("stays off when the configured bound is 0", async () => {
+      const { result, stalledAtMs } = await runScriptedTurn(async function* (turn) {
+        yield call("command", "execute");
+        yield call("queued", "edit");
+        await turn.advance(10_000_000);
+      }, { stalledToolTimeoutSec: 0 });
+      expect(stalledAtMs).toBeNull();
+      expect(result.errorCode).toBeNull();
+    }, 15_000);
+  });
 
   it.each([
     ["ends a call that declared no timeout at the usual bound", {}, 31 * 60_000, true],

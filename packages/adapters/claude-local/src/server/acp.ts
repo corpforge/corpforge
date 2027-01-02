@@ -56,6 +56,7 @@ import {
 import {
   CLAUDE_BACKGROUND_COMMANDS_NOTE,
   CLAUDE_BACKGROUND_LAUNCH_ENV,
+  isClaudeCommandToolCall,
   readClaudeBackgroundCommandUpdate,
   readClaudeDeclaredToolTimeoutMs,
 } from "./background-commands.js";
@@ -409,6 +410,7 @@ function withClaudeAcpDefaults(options: ClaudeAcpExecutorOptions): AcpxEngineExe
     turnNote: CLAUDE_BACKGROUND_COMMANDS_NOTE,
     readBackgroundCommandUpdate: readClaudeBackgroundCommandUpdate,
     readDeclaredToolTimeoutMs: readClaudeDeclaredToolTimeoutMs,
+    isCommandToolCall: isClaudeCommandToolCall,
     ...options,
     adapterType: "claude_local",
     moduleDir,

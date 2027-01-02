@@ -1394,7 +1394,15 @@ same cancel and fail-fast deadline as a duplex channel loss. The run fails with
 watchdog fired. A live subagent's Task call keeps receiving heartbeats, so only
 a call that itself went silent trips the watchdog. A background subagent's Task
 call completes when the subagent starts, so the watchdog watches that subagent's
-own tool calls instead. Other ACP agents are watched only when
+own tool calls instead. Claude can hold a call in a queue until an earlier command
+ends, and a queued call gets no updates. Each update of an earlier pending command
+therefore restarts the count for the calls after it, for as long as the command
+runs. When the command ends or stops sending updates, the queued call has the
+usual limit from that moment. This does not apply to a call whose permission
+request reached CorpForge, and a live subagent's Task call does not count as a
+command. ACP events do not say which agent made a call, so a command that is still
+running can delay the detection of a later stalled call in a subagent until the
+limit passes after the command's last update. Other ACP agents are watched only when
 `stalledToolTimeoutSec` is set. CorpForge launches Claude with
 `BASH_MAX_TIMEOUT_MS=2147483647` when the agent's `env` sets no value. That default
 does not raise the watchdog bound. A foreground command that declares a longer
