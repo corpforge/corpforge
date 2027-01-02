@@ -17,7 +17,7 @@ import { agentIdentityService, supportsManagedAgentIdentity } from "../agent-ide
 import { readAiConnectionConfigurationFailure, readAiCredentialAccessFailure } from "../ai-connection-configuration-failure.js";
 import { AI_AUTH_ENV_KEYS, isAiConnectionBusy, prepareManagedAiRuntime, stripAiAuthBindings } from "../ai-connection-runtime.js";
 import { managedProviderAccount, resolveProviderAccount, resolveProviderModel, taskProviderConfig } from "../provider-account.js";
-import { PROVIDER_LIMIT_IDENTITY_KEY, providerLimitIdentity } from "../provider-limit-identity.js";
+import { PROVIDER_LIMIT_IDENTITY_KEY, providerLimitAccount } from "../provider-limit-identity.js";
 import { managedAiSessionIdentityCompatible } from "../ai-connection-session.js";
 import type { companySkillService } from "../company-skills.js";
 import { connectionIntentService } from "../connection-intents.js";
@@ -257,8 +257,9 @@ export async function prepareHeartbeatExecutionConfiguration(db: Db, input: Hear
     const account = managedAiRuntime?.attribution.grantId
       ? managedProviderAccount(agent.companyId, managedAiRuntime.attribution.grantId)
       : await resolveProviderAccount(db, { ...provider, responsibleUserId, usedSecrets: secretManifest });
-    const identity = providerLimitIdentity(account?.key, await resolveProviderModel(db, provider));
-    if (identity) context[PROVIDER_LIMIT_IDENTITY_KEY] = identity;
+    const limitAccount = providerLimitAccount(account?.key);
+    const model = await resolveProviderModel(db, provider);
+    if (limitAccount) context[PROVIDER_LIMIT_IDENTITY_KEY] = { account: limitAccount, ...(model ? { model } : {}) };
     else delete context[PROVIDER_LIMIT_IDENTITY_KEY];
   }
   if (secretManifest.length > 0) {

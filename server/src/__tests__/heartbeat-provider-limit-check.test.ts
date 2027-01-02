@@ -89,6 +89,13 @@ describePostgres("provider usage limit check", () => {
     provider.resetAt = null;
   });
 
+  afterEach(async () => {
+    await heartbeat.drainActiveRunExecutions();
+    await db.update(heartbeatRuns).set({ status: "cancelled" }).where(inArray(heartbeatRuns.status, ["scheduled_retry", "queued"]));
+    await db.update(issues).set({ monitorNextCheckAt: null, executionPolicy: null });
+    await db.update(agentRuntimeState).set({ stateJson: {} });
+  });
+
   afterAll(async () => {
     await heartbeat?.drainActiveRunExecutions();
     for (const type of adapterTypes) unregisterServerAdapter(type);
@@ -123,8 +130,8 @@ describePostgres("provider usage limit check", () => {
   }
   type Fixture = Awaited<ReturnType<typeof seedAgent>>;
 
-  async function wake(f: Fixture) {
-    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_assigned",
+  async function wake(f: Fixture, manual = false) {
+    await heartbeat.wakeup(f.agentId, { ...(manual ? { source: "on_demand", triggerDetail: "manual" } : { source: "automation", triggerDetail: "system" }), reason: "issue_assigned",
       payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId } });
     await heartbeat.drainActiveRunExecutions();
   }
@@ -133,7 +140,7 @@ describePostgres("provider usage limit check", () => {
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Reached the limit", status: "todo", assigneeAgentId: f.agentId,
       responsibleUserId: f.userId, ...issue });
     provider.resetAt = resetAt;
-    await wake({ ...f, issueId });
+    await wake({ ...f, issueId }, true);
     provider.resetAt = null;
     const [failed] = await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId), eq(heartbeatRuns.errorCode, "provider_quota"),
       sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${issueId}`));
@@ -969,6 +976,231 @@ describePostgres("provider usage limit check", () => {
       }
       expect(promotedFirst).toEqual(waitingIds);
       await expect.poll(() => [...waitingIds].every(id => dispatched.has(id)), { timeout: 20_000 }).toBe(true);
+    }, 60_000);
+  });
+
+  describe("the account that reported the limit", () => {
+    const changeEngine = (f: Fixture, adapterConfig: Record<string, unknown> = {}) =>
+      agentService(db).update(f.agentId, { adapterType: "claude_local", adapterConfig });
+    const started = async (f: Fixture) => (await db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.agentId, f.agentId),
+      sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${f.issueId}`))).filter(run => dispatched.has(run.id));
+    const expectStartedOnce = async (f: Fixture) => {
+      await expect.poll(async () => { await settle(); return (await started(f)).length; }, { timeout: 15_000 }).toBe(1);
+      await settle();
+      expect(await started(f)).toHaveLength(1);
+    };
+    const expectHeld = async (f: Fixture) => {
+      const task = await addTask(f);
+      expect(task.waiting?.contextSnapshot).toMatchObject({ wakeReason: "provider_limit_retry" });
+      return task;
+    };
+    const expectStarted = async (f: Fixture, issue: Partial<typeof issues.$inferInsert> = {}) => {
+      const task = await addTask(f, issue);
+      expect(task.waiting).toBeUndefined();
+      expect(await started(task)).toHaveLength(1);
+    };
+    const limitedRun = async (f: Fixture, values: Partial<typeof heartbeatRuns.$inferInsert> = {}) => {
+      const { providerLimitIdentity } = (await reachLimit(f)).contextSnapshot!;
+      const [run] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, ...limitFailure(),
+        scopeKind: "issue", issueId: f.issueId, responsibleUserId: f.userId, contextSnapshot: { issueId: f.issueId, providerLimitIdentity }, ...values }).returning();
+      return run!;
+    };
+    const waits = {
+      "a scheduled retry": (company: Company) => waitingAgent(company),
+      "a failed run's quota retry": async (company: Company) => {
+        const f = await seedAgent(company, {}, { status: "in_progress" });
+        expect(await heartbeat.scheduleBoundedRetry((await limitedRun(f)).id)).toMatchObject({ outcome: "scheduled" });
+        return f;
+      },
+      "a quota monitor": async (company: Company) => {
+        const f = await seedAgent(company);
+        const source = await limitedRun(f);
+        const resetAt = new Date(Date.now() + 5 * HOUR);
+        await db.update(issues).set({ status: "in_progress", monitorNextCheckAt: resetAt, executionPolicy: { mode: "normal", commentRequired: true, stages: [],
+          monitor: { nextCheckAt: resetAt.toISOString(), notes: null, scheduledBy: "assignee", kind: "external_service",
+            serviceName: PROVIDER_QUOTA_MONITOR_SERVICE_NAME, externalRef: source.id, recoveryPolicy: "wake_owner" } } }).where(eq(issues.id, f.issueId));
+        return f;
+      },
+    };
+    const names = Object.keys(waits) as Array<keyof typeof waits>;
+
+    it("does not hold new work for the limit of the engine that the agent used before, and holds it again after it returns", async () => {
+      const f = await seedAgent(await seedCompany());
+      await reachLimit(f);
+      await changeEngine(f);
+      await expectStarted(f);
+      await agentService(db).update(f.agentId, { adapterType, adapterConfig: {} });
+      await expectHeld(f);
+    }, 60_000);
+
+    it.each(names)("starts %s once after the engine changes", async name => {
+      const f = await waits[name](await seedCompany());
+      await whileListening(heartbeatService(db), async errors => {
+        expect(await started(f)).toEqual([]);
+        await changeEngine(f);
+        await expectStartedOnce(f);
+        expect(errors).toEqual([]);
+      });
+      await whileListening(heartbeatService(db), settle);
+      await expectStartedOnce(f);
+      expect(probe.calls).toBe(0);
+    }, 60_000);
+
+    it.each(names)("starts %s once when CorpForge restarts after the engine change", async name => {
+      const f = await waits[name](await seedCompany());
+      await changeEngine(f);
+      await settle();
+      expect(await started(f)).toEqual([]);
+      const restarted = heartbeatService(db);
+      await Promise.all([restarted, heartbeat].map(service => whileListening(service, async errors => { expect(errors).toEqual([]); })));
+      await restarted.resumeQueuedRuns();
+      await restarted.drainActiveRunExecutions();
+      await expectStartedOnce(f);
+    }, 60_000);
+
+    it("keeps waiting for the limit of the new engine and starts at its reset", async () => {
+      const company = await seedCompany();
+      const other = await seedAgent(company, {}, {}, "claude_local");
+      const f = await waitingAgent(company);
+      const resetAt = new Date(Date.now() + 8000);
+      await reachLimit(other, resetAt);
+      await whileListening(heartbeatService(db), async errors => {
+        await changeEngine(f);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        expect(Date.now()).toBeLessThan(resetAt.getTime());
+        await expectUntouched(f.waiting);
+        await expect.poll(async () => { await settle(); return (await started(f)).length; }, { timeout: 20_000 }).toBe(1);
+        expect((await started(f))[0]!.startedAt!.getTime()).toBeGreaterThanOrEqual(resetAt.getTime());
+        expect(errors).toEqual([]);
+      });
+    }, 60_000);
+
+    it("moves work that reaches the old reset to the later reset of the new engine", async () => {
+      const company = await seedCompany();
+      const later = new Date(Date.now() + 9 * HOUR);
+      await reachLimit(await seedAgent(company, {}, {}, "claude_local"), later);
+      const f = await waitingAgent(company);
+      await changeEngine(f);
+      await whileListening(heartbeatService(db), async () => {});
+      await expectUntouched(f.waiting);
+      await heartbeat.promoteDueScheduledRetries(new Date(f.waiting.scheduledRetryAt!.getTime() + 1));
+      await settle();
+      expect(await started(f)).toEqual([]);
+      expect((await scheduledRetry(f))!.scheduledRetryAt!.getTime()).toBeGreaterThanOrEqual(later.getTime());
+    }, 60_000);
+
+    it("knows the account when extra arguments select the model", async () => {
+      const company = await seedCompany();
+      const moved = await waitingAgent(company);
+      await changeEngine(moved, { extraArgs: ["--model", "opus"] });
+      await expectStarted(moved);
+      await whileListening(heartbeatService(db), settle);
+      await expectStartedOnce(moved);
+
+      const limitedWithArguments = await seedAgent(company, { extraArgs: ["--model", "opus"] });
+      await reachLimit(limitedWithArguments);
+      await expectHeld(limitedWithArguments);
+      await changeEngine(limitedWithArguments);
+      await expectStarted(limitedWithArguments);
+    }, 60_000);
+
+    it("holds the other agents of the company that use the same account and model", async () => {
+      const company = await seedCompany();
+      const resetAt = new Date(Date.now() + 3 * HOUR);
+      const source = await reachLimit(await seedAgent(company, { model: "model-one" }), resetAt);
+      const same = await expectHeld(await seedAgent(company, { model: "model-one" }));
+      expect(same.waiting!.scheduledRetryAt!.getTime()).toBeGreaterThanOrEqual(resetAt.getTime());
+      const [held] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, same.waiting!.retryOfRunId!));
+      expect(held!.resultJson).toMatchObject({ providerLimitWait: { sourceRunId: source.id } });
+      await expectStarted(await seedAgent(company, { model: "model-two" }));
+      await expectStarted(await seedAgent(company, { model: "model-one", env: { OPENAI_API_KEY: "other-account" } }));
+      await expectStarted(await seedAgent(company, { extraArgs: ["--model", "model-one"] }));
+      await expectStarted(await seedAgent(await seedCompany(), { model: "model-one" }));
+    }, 90_000);
+
+    it("holds the other models of the agent that reached the limit", async () => {
+      const f = await seedAgent(await seedCompany(), { model: "model-one" });
+      await reachLimit(f);
+      await configure(f, { model: "model-two" });
+      await expectHeld(f);
+    }, 60_000);
+
+    it("finds the limit of the account behind many later limits of another account", async () => {
+      const f = await seedAgent(await seedCompany());
+      await reachLimit(f);
+      await db.insert(heartbeatRuns).values(Array.from({ length: 25 }, () => ({ companyId: f.companyId, agentId: f.agentId, ...limitFailure(new Date(Date.now() + HOUR), 0),
+        contextSnapshot: { providerLimitIdentity: { account: "another-account", model: "default" } } })));
+      const held = await expectHeld(f);
+      expect(held.waiting!.scheduledRetryAt!.getTime()).toBeGreaterThan(Date.now() + 4 * HOUR);
+    }, 60_000);
+
+    it("releases every agent of the account after one of them succeeds", async () => {
+      const company = await seedCompany();
+      await reachLimit(await seedAgent(company));
+      const [working, other] = [await seedAgent(company), await seedAgent(company)];
+      const { providerLimitIdentity } = (await reachLimit(working)).contextSnapshot!;
+      await db.insert(heartbeatRuns).values({ companyId: company.companyId, agentId: working.agentId, invocationSource: "automation", triggerDetail: "system",
+        status: "succeeded", startedAt: new Date(Date.now() - HOUR), finishedAt: new Date(), contextSnapshot: { providerLimitIdentity } });
+      await expectHeld(other);
+      await wake(working, true);
+      expect(await started(working)).toHaveLength(1);
+      await expectStarted(other);
+    }, 60_000);
+
+    it("releases every agent of the account after a check, also when the agent that failed waits for something else", async () => {
+      const company = await seedCompany();
+      const failed = await seedAgent(company, { model: "model-one" });
+      await reachLimit(failed);
+      const waiting = await seedAgent(company, { model: "model-one" });
+      await wake(waiting);
+      await configure(failed, { env: { OPENAI_API_KEY: "other-account" } });
+      await reachLimit(failed);
+      await expectHeld(failed);
+      await configure(failed, { model: "model-one" });
+      expect(await check(waiting)).toMatchObject({ outcome: "usage_available" });
+      await settle();
+      await expectStarted(await seedAgent(company, { model: "model-one" }));
+      await expectStarted(failed);
+    }, 90_000);
+
+    it("keeps holding work for a limit that was saved without an account", async () => {
+      const company = await seedCompany();
+      const f = await seedAgent(company);
+      await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: f.agentId, ...limitFailure() });
+      await wake(f);
+      const waiting = (await scheduledRetry(f))!;
+      await changeEngine(f);
+      await expectHeld(f);
+      await whileListening(heartbeatService(db), settle);
+      await expectUntouched(waiting);
+      await expectStarted(await seedAgent(company));
+    }, 60_000);
+
+    it("does not start a paused agent or a cancelled task after the engine changes", async () => {
+      const company = await seedCompany();
+      const [paused, cancelled] = [await waitingAgent(company), await waitingAgent(company)];
+      await db.update(agents).set({ status: "paused", lifecycleState: "paused", pauseReason: "manual" }).where(eq(agents.id, paused.agentId));
+      await db.update(issues).set({ status: "cancelled" }).where(eq(issues.id, cancelled.issueId));
+      await whileListening(heartbeatService(db), async errors => {
+        for (const f of [paused, cancelled]) await changeEngine(f);
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        await settle();
+        expect(errors).toEqual([]);
+      });
+      await expectUntouched(paused.waiting);
+      expect(await started(cancelled)).toEqual([]);
+    }, 60_000);
+
+    it("starts nothing when a change keeps the account", async () => {
+      const f = await waitingAgent(await seedCompany());
+      await whileListening(heartbeatService(db), async () => {
+        for (const change of [{ name: `Renamed ${f.agentId.slice(0, 6)}` }, { adapterConfig: { promptTemplate: "New instructions" } }, { adapterConfig: { model: "model-two" } }]) {
+          await agentService(db).update(f.agentId, change);
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+        await settle();
+      });
+      await expectUntouched(f.waiting);
     }, 60_000);
   });
 

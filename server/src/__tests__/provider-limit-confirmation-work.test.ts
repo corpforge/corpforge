@@ -12,15 +12,16 @@ function start(overrides: { admitted?: boolean; suppressed?: boolean; companies?
   const unsubscribe = vi.fn();
   let refresh = () => {};
   const owner = {
-    listConfirmedCompanies: vi.fn(overrides.companies ?? (async () => ["company"])),
-    resumeConfirmed: vi.fn(async (_companyId: string) => ({ failed: 0 })),
+    listConfirmedCompanies: vi.fn(async (companyId?: string) => (await (overrides.companies ?? (async () => ["company"]))())
+      .filter(id => !companyId || id === companyId)),
+    resumeConfirmed: vi.fn(async (_companyId: string): Promise<{ failed: number; limitedUntil?: Date | null }> => ({ failed: 0 })),
     schedulingSuppressed: vi.fn(async () => state.suppressed),
     subscribeRefresh: (listener: () => void) => { refresh = listener; return unsubscribe; },
   };
   coordinator = createDeliveryWorkCoordinator({ canRun: () => true, onError,
     owner: installDatabaseWorkSignals({ execute: vi.fn(async () => []), transaction: vi.fn(async () => undefined) }) });
   const worker = registerProviderLimitConfirmationWork(coordinator, owner, () => state.admitted);
-  return { owner, onError, state, unsubscribe, refresh: () => refresh(), ready: worker.ready };
+  return { invalidate: worker.invalidate, owner, onError, state, unsubscribe, refresh: () => refresh(), ready: worker.ready };
 }
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -74,6 +75,26 @@ it("tries again when a wait could not resume, then stays quiet", async () => {
   expect(work.owner.resumeConfirmed).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(HOUR);
   expect(work.owner.resumeConfirmed).toHaveBeenCalledTimes(2);
+});
+
+it("checks a company again only when the limit of its new account resets", async () => {
+  const work = start({ companies: async () => ["one", "two"] });
+  work.owner.resumeConfirmed.mockResolvedValueOnce({ failed: 0, limitedUntil: new Date(Date.now() + HOUR) });
+  await work.ready;
+  await vi.advanceTimersByTimeAsync(HOUR - 1000);
+  expect(work.owner.resumeConfirmed.mock.calls).toEqual([["one"], ["two"]]);
+  await vi.advanceTimersByTimeAsync(2 * HOUR);
+  expect(work.owner.resumeConfirmed.mock.calls).toEqual([["one"], ["two"], ["one"]]);
+  expect(coordinator.nextWakeAt()).toBeNull();
+});
+
+it("checks only the company whose agent changed", async () => {
+  const work = start({ companies: async () => ["one", "two"] });
+  await work.ready;
+  work.owner.resumeConfirmed.mockClear();
+  work.invalidate(JSON.stringify({ companyId: "two" }));
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(work.owner.resumeConfirmed.mock.calls).toEqual([["two"]]);
 });
 
 it("stops listening when the coordinator stops", async () => {

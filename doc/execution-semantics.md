@@ -3204,12 +3204,13 @@ A runner-reported indeterminate `session.open` outcome, and a timeout after
 startup completed, do not qualify. Bootstrap retries back
 off: about 30 seconds after the first attempt and about 60 seconds after the
 second, with jitter that is persisted with the failure. Before it schedules a
-bootstrap retry, the executor looks for a known provider limit for the agent.
-Evidence is a `rate_limit` or `quota_exhausted` provider failure on the startup
-failure itself, or on an agent run that started in the last day, or a recorded
-usage-limit error code. The retry then waits until the provider's reported
+bootstrap retry, the executor looks for a known limit of the agent's provider
+account. Evidence is a `rate_limit` or `quota_exhausted` provider failure on the
+startup failure itself, or on a run that started in the last day, or a recorded
+usage-limit error code. The table in "Which limits hold work" below says which
+runs count. The retry then waits until the provider's reported
 reset time, or until one hour after the limit failure when no reset time is
-known. A later successful run of the agent clears older evidence. A limit never
+known. A later successful run clears older evidence. A limit never
 holds a retry for more than one day. Limit evidence only delays a retry; it does
 not grant retry authority or change the budget. When the budget is exhausted,
 the task is blocked and its recovery action states that provider startup failed
@@ -3226,8 +3227,8 @@ deadline and never settled, so its sandbox lease stayed active and every later
 run for the task was cancelled as `workspace_busy`.
 
 The same limit evidence also holds new work for the agent. Before any workspace
-or provider work, a queued run for an agent with an active provider limit is
-cancelled as `provider_limit_wait`, records the expected reset and the run that
+or provider work, a queued run for an agent whose account has an active provider
+limit is cancelled as `provider_limit_wait`, records the expected reset and the run that
 reported the limit, and schedules one retry of the same wake at that reset.
 The retry is a resource wait: it does not consume the failure retry budget, and
 a wake that is still limited at its retry waits again until the evidence
@@ -3323,7 +3324,7 @@ no model is configured, an environment variable can select it. The adapter's
 `providerModel` names that variable and returns the model, from the values of the
 agent, the environment, the project, the routine and the CorpForge host. When
 CorpForge cannot know the model, for example because the variable is a secret, the
-run records no account and no model, and a check does not resume its work. The
+run records only the account, and a check does not resume its work. The
 account is a fingerprint: an HMAC, keyed with the instance's signing secret, of
 the account that `resolveProviderAccount`
 (`server/src/services/provider-account.ts`) returns. This function is the only
@@ -3335,6 +3336,40 @@ the project or the routine sets. A credential variable can also carry the model,
 from it, so the model does not change the account. API responses and adapters do not receive the
 fingerprint.
 
+#### Which limits hold work
+
+A usage limit belongs to the provider account, not to the agent. CorpForge
+compares the account and the model that a failed run recorded with those that the
+new work will use:
+
+| Recorded limit | Does the agent wait? |
+| --- | --- |
+| Of the same agent, with another account | No |
+| Of the same agent, with the same account and any model | Yes |
+| Of another agent of the company, with the same account and model | Yes |
+| Of another agent, with the same account and another model | No |
+| Of the same agent, when the failure has no account or the current account is not known | Yes |
+| Of another agent, when one of the two has no known account and model | No |
+
+The failure of the run itself always counts. Companies never share a limit.
+CorpForge looks for the account of the new work only when the company has a limit
+failure from the last day that can affect the agent.
+
+When a person or an agent saves a change of the adapter, its configuration, the
+AI connection or the default environment of an agent, the same transaction
+requests recovery for the company. Recovery resumes the waits whose limit belongs
+to one known account when the work now uses another known account that has no
+limit. It uses the same paths and controls as a confirmed check, and sends no
+request to the provider. When the new account also has a limit, the wait stays and
+recovery looks again at the reset of that limit. A wait that reaches its old time
+first moves to the reset of the new account. For a blocked native task,
+CorpForge requests at most three Retries for account changes without a successful
+run between them. After that, the Retry is left to the person, and the automatic
+Retry at the reset does not change. A change that keeps the account, such as the
+name, the instructions or only the model, resumes nothing. A change of the
+project's environment or of a person's default connection does not request
+recovery. It applies the next time that the work starts.
+
 A limit failure stops holding work when one of these is true:
 
 - A later run succeeded, or a later check confirmed usage, for the account and
@@ -3342,6 +3377,10 @@ A limit failure stops holding work when one of these is true:
 - A later run succeeded, or a later check confirmed usage, for the account and
   the model that the new work uses. The failure then belongs to another account
   or model.
+
+The run or the check can belong to any agent of the company. A successful run of
+another agent counts only when it started after the failure, because a run that
+was already in progress does not prove that the allowance returned.
 
 Thus a confirmation of account B does not clear a limit of account A. When the
 agent uses account A again, its limit holds work until the reset. A failure from
@@ -3378,9 +3417,11 @@ confirmation also requests recovery. If CorpForge stops before the last wait
 resumes, or the database fails after the save, recovery finds the waits whose
 limit is older than the confirmation of their account and model. It resumes them
 through the same paths and controls, without another request to the provider.
-Recovery runs at startup, after a confirmation is saved, and when a task drain ends.
+Recovery runs at startup, after a confirmation is saved, after the account of an
+agent can have changed, and when a task drain ends.
 Recovery and a check of the same company take turns. After an error it tries again
-with an increasing delay. It has no other timer. In a worktree instance it does not
+with an increasing delay. Its only other timer is the reset of the limit that
+holds work after an account change. In a worktree instance it does not
 resume a wait whose limit is older than the time at which runs were allowed. A wait that
 already started is not in the list, so it does not start again.
 

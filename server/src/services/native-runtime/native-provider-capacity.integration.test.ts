@@ -45,10 +45,12 @@ import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
-import { PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX, PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
+import { agentService } from "../agents.js";
+import { PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX, PROVIDER_LIMIT_CONFIRMED_KEY_PREFIX, PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { registerServerAdapter, unregisterServerAdapter } from "../../adapters/index.js";
 import { heartbeatService } from "../heartbeat.js";
+import { resolveTaskProvider } from "../provider-account.js";
 import { createProviderLimitCheck } from "../heartbeat/provider-limit-check.js";
 import type { AdapterEnvironmentCheck } from "@corpforge/adapter-utils";
 
@@ -434,6 +436,64 @@ describe("native provider capacity failure persistence", () => {
     } finally { unregisterServerAdapter("corpforge_runner"); }
   }, 60_000);
 
+  describe("when the agent changes its account", () => {
+    const resetAt = new Date(Date.now() + 2 * 24 * 60 * 60_000);
+    const receiptsFor = (issueId: string) => db.select().from(agentWakeupRequests).where(and(eq(agentWakeupRequests.companyId, companyId),
+      eq(agentWakeupRequests.reason, "task_retry"), sql`${agentWakeupRequests.payload} ->> 'issueId' = ${issueId}`));
+    async function blockedTask() {
+      const [agent] = await db.select().from(agents).where(eq(agents.id, agentId));
+      const { limitAccount, identity } = await resolveTaskProvider(db, { agent: agent!, issueId: null, responsibleUserId: null,
+        readRoutineEnv: async () => ({ routineId: null, env: null }) });
+      expect(limitAccount).toEqual(expect.any(String));
+      const task = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
+      await db.update(heartbeatRuns).set({ contextSnapshot: { issueId: task.issueId, providerLimitIdentity: identity } }).where(eq(heartbeatRuns.id, task.runId));
+      return task;
+    }
+    const useKey = (key: string) => agentService(db).update(agentId, { adapterConfig: { provider: "codex", model: "gpt-5.6-luna", env: { OPENAI_API_KEY: key } } });
+    async function whileListening(work: () => Promise<void>) {
+      const errors: unknown[] = [];
+      const coordinator = createDeliveryWorkCoordinator({ owner: db, canRun: () => true, canReconcile: () => true, onError: error => { errors.push(error); } });
+      const heartbeat = heartbeatService(db);
+      try {
+        await heartbeat.registerProviderLimitConfirmationWork(coordinator, () => true).ready;
+        await work();
+      } finally {
+        await coordinator.stop();
+        await heartbeat.drainActiveRunExecutions();
+      }
+      expect(errors).toEqual([]);
+    }
+
+    it.each([false, true])("requests the Retry of a blocked task once (restart before recovery=%s)", async restart => {
+      const { runId, issueId } = await blockedTask();
+      await whileListening(async () => {});
+      expect(await receiptsFor(issueId)).toEqual([]);
+      const requested = () => vi.waitFor(async () => expect((await holdFor(issueId)).evidence.providerLimitResume).toMatchObject({ state: "requested" }),
+        { timeout: 15_000, interval: 200 });
+      if (restart) {
+        await useKey(randomUUID());
+        await whileListening(requested);
+      } else await whileListening(async () => { await useKey(randomUUID()); await requested(); });
+      await whileListening(async () => {});
+      const receipts = await receiptsFor(issueId);
+      expect(receipts.map(row => row.idempotencyKey)).toEqual([`task-retry:${PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX}${runId}`]);
+    }, 60_000);
+
+    it("leaves the Retry to a person after three account changes without a successful run", async () => {
+      const { issueId } = await blockedTask();
+      const hold = await holdFor(issueId);
+      await db.insert(agentWakeupRequests).values([1, 2, 3].map(() => ({ companyId, agentId, source: "on_demand", triggerDetail: "manual",
+        reason: "task_retry", status: "completed", idempotencyKey: `task-retry:${PROVIDER_LIMIT_ACCOUNT_CHANGED_KEY_PREFIX}${randomUUID()}`,
+        requestedByActorType: "user", requestedByActorId: "user", payload: { issueId }, requestedAt: new Date(Date.now() - 60_000) })));
+      await useKey(randomUUID());
+      await whileListening(async () => {});
+      expect(await receiptsFor(issueId)).toHaveLength(3);
+      expect(await holdFor(issueId)).toMatchObject({ nextAction: hold.nextAction, evidence: hold.evidence });
+      await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, new Date(resetAt.getTime() + 1000)))
+        .resolves.toMatchObject({ requested: true });
+    }, 60_000);
+  });
+
   it.each([
     ["has no run yet", null, 0, "CorpForge accepted the Retry of 1 task, but its work has not started yet."],
     ["has a queued run", "queued", 1, "CorpForge resumed 1 task that waited for this account."],
@@ -556,9 +616,9 @@ describe("native provider capacity failure persistence", () => {
     const hold = await holdFor(issueId);
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, new Date(resetAt.getTime() + 1000)))
       .resolves.toEqual({ requested: false, reason: "reset_unknown" });
-    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, beforeReset: "usage_confirmed" }))
       .resolves.toMatchObject({ requested: true });
-    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, usageConfirmed: true }))
+    await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id, beforeReset: "usage_confirmed" }))
       .resolves.toEqual({ requested: false, reason: "not_waiting" });
   });
 
@@ -698,7 +758,7 @@ describe("native provider capacity failure persistence", () => {
     resetAt.setUTCMinutes(0, 0, 0);
     const userId = `user-${randomUUID()}`;
     const checked = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });
-    const confirmed = await requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(checked.issueId)).id, usageConfirmed: true });
+    const confirmed = await requestProviderLimitResumeRetry(db, { companyId, actionId: (await holdFor(checked.issueId)).id, beforeReset: "usage_confirmed" });
     if (!confirmed.requested) throw new Error("The confirmed Retry was not requested");
     const [receipt] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, confirmed.requestId));
     const { issueId } = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: userId });

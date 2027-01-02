@@ -2,29 +2,30 @@ import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator
 import { DELIVERY_QUEUES } from "../delivery-work-notifications.js";
 import { registerScopedDeadlineWork } from "../scoped-deadline-work.js";
 
-type Entry = { id: string; companyId: string; dueAt: number };
+type Scope = { companyId: string };
+type Entry = Scope & { id: string; dueAt: number };
 
 export function registerProviderLimitConfirmationWork(
   coordinator: ReturnType<typeof createDeliveryWorkCoordinator>,
   owner: {
-    listConfirmedCompanies(): Promise<string[]>;
-    resumeConfirmed(companyId: string): Promise<{ failed: number }>;
+    listConfirmedCompanies(companyId?: string): Promise<string[]>;
+    resumeConfirmed(companyId: string): Promise<{ failed: number; limitedUntil?: Date | null }>;
     schedulingSuppressed(): Promise<boolean>;
     subscribeRefresh(refresh: () => void): () => void;
   },
   canRun: () => boolean,
 ) {
   let unsubscribe: (() => void) | undefined;
-  const worker = registerScopedDeadlineWork<Entry, never>(coordinator, {
+  const worker = registerScopedDeadlineWork<Entry, Scope>(coordinator, {
     queue: DELIVERY_QUEUES.providerLimitConfirmation,
-    decodeScope: () => undefined,
-    matches: () => true,
-    load: async () => (await owner.listConfirmedCompanies()).map(companyId => ({ id: companyId, companyId, dueAt: 0 })),
-    check: async ({ companyId }) => {
+    decodeScope: hint => hint === "*" ? undefined : JSON.parse(hint) as Scope,
+    matches: (entry, scope) => !scope || entry.companyId === scope.companyId,
+    load: async scope => (await owner.listConfirmedCompanies(scope?.companyId)).map(companyId => ({ id: companyId, companyId, dueAt: 0 })),
+    check: async entry => {
       if (await owner.schedulingSuppressed()) return null;
-      const { failed } = await owner.resumeConfirmed(companyId);
+      const { failed, limitedUntil } = await owner.resumeConfirmed(entry.companyId);
       if (failed) throw new Error(`${failed} confirmed provider limit waits could not resume`);
-      return null;
+      return limitedUntil ? { ...entry, dueAt: limitedUntil.getTime() } : null;
     },
     onStop: () => unsubscribe?.(),
   }, canRun);
