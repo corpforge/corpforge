@@ -118,6 +118,14 @@ describe("task waiting for the activity hours", () => {
     expect(container.textContent).not.toContain("Hidden reason");
   });
 
+  it("says it waits for the previous run to close, without a start time", async () => {
+    await render(waitingIssue({ canStartNow: false, startsAfterCleanup: true, scheduledRetryAt: new Date(Date.now() + 30_000).toISOString() }));
+    expect(container.querySelector("section")!.textContent).toContain("Waiting for the previous run to close");
+    expect(container.textContent).toContain("Work starts when it finishes.");
+    expect(container.textContent).not.toMatch(/Work starts (in|due|overdue)|activity hours/);
+    expect(labels()).toEqual([]);
+  });
+
   it("does not say that a reply wakes the agent now", async () => {
     await render(waitingIssue());
     expect(container.textContent).not.toContain("wakes the agent now");

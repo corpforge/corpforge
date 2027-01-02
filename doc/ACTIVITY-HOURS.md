@@ -51,8 +51,8 @@ next check inside a window does the same job.
 
 ## Starting waiting work now
 
-A task that waits for the activity hours shows **Start now** in its banner and
-above the composer. The button appears only for a person who can change the task
+A task that waits for the activity hours shows **Start now** in its banner. A
+conversation also shows it above the composer. The button appears only for a person who can change the task
 and wake its agent. Agents cannot use it.
 
 **Start now** (`POST /api/issues/:id/activity-hours/start-now`) starts the run
@@ -61,7 +61,16 @@ wait reach the agent. It works in `defer_automatic` and in `defer_all`.
 
 - If a paused agent or task, a budget, a daily limit, or a blocker stops the
   work, nothing starts. The wait keeps its time and the banner shows the reason.
-  The same happens when the obstacle appears between the press and the start.
+  The same happens when the obstacle appears between the press and the start,
+  also while the run waits for a busy workspace, a busy AI account, or the
+  cleanup of the previous run. The run returns to the activity hours wait with
+  its original time.
+- A hard budget stop that pauses the agent cancels the run, as it cancels a wait
+  that nobody started. The work that continues after the budget is raised does
+  not keep the permission.
+- The permission ends at the original time of the wait. After that time, the
+  usual controls and the activity hours decide.
+- While the previous run closes, the banner says so and shows no start time.
 - The permission covers that start only. It stays while the run waits for a busy
   workspace, a busy AI account, or the cleanup of the previous run. A retry after
   a failure, a wait for a provider limit, a wait rebuilt after the agent was
@@ -91,10 +100,6 @@ that resets outside the windows waits for the next window.
 
 - The host cannot sleep while a run waits for a window. The retry scheduler
   treats a cancelled source run as unsettled, as it does for a provider limit wait.
-- The wait reuses the `ai_connection_pool_wait` retry lane. The task monitor
-  banner and the run retry badge read only the retry reason, so they show the
-  "Pool exhausted" wording for this wait. The execution status shows the correct
-  "Waiting for activity hours".
 - A deferred run is not re-evaluated when the schedule changes. It starts at the
   time recorded when it was deferred. Use
   **Start now** to continue sooner.

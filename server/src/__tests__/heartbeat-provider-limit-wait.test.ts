@@ -5,10 +5,12 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@corpforge/db";
+import { scheduledRetryWaitKind } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { createProviderLimitWait } from "../services/heartbeat/provider-limit-wait.js";
 import { executionProjectionsForRuns } from "../services/execution-projection.js";
+import { issueService } from "../services/issues.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
 const describePostgres = recoveryPostgresSupport.supported ? describe : describe.skip;
@@ -130,6 +132,39 @@ describePostgres("heartbeat provider usage limit wait", () => {
     expect(dispatched.has(retry!.id)).toBe(true);
     const [resumed] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, retry!.id));
     expect(resumed.status).toBe("succeeded");
+  }, 60_000);
+
+  it("stays a usage limit wait when another wake joins its retry", async () => {
+    const f = await seed([rateLimited(16)]);
+    await wake(f);
+    const findRetry = async () => (await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, f.agentId)))
+      .filter(run => run.status === "scheduled_retry");
+    const [before] = await findRetry();
+    for (const reason of ["issue_monitor_due", "issue_children_completed"]) {
+      await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason,
+        payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: reason, monitorNotes: "Check the build" } });
+      await heartbeat.drainActiveRunExecutions();
+      const retries = await findRetry();
+      expect(retries).toHaveLength(1);
+      expect(retries[0]).toMatchObject({ id: before.id, scheduledRetryAt: before.scheduledRetryAt,
+        contextSnapshot: { wakeReason: reason, monitorNotes: "Check the build" } });
+      expect((await executionProjectionsForRuns(db, f.companyId, [before.id])).get(before.id)).toMatchObject({
+        label: "Waiting for usage limit reset", nextAction: expect.stringContaining(before.scheduledRetryAt!.toISOString()),
+      });
+      expect(await issueService(db).getCurrentScheduledRetry(f.issueId)).toMatchObject({ runId: before.id, waitKind: "provider_limit" });
+      const listed = (await heartbeat.list(f.companyId, f.agentId)).find(run => run.id === before.id);
+      expect(scheduledRetryWaitKind({ scheduledRetryReason: listed!.scheduledRetryReason, errorFamily: null,
+        retryOfRunId: listed!.retryOfRunId, wakeReason: listed!.contextSnapshot?.wakeReason, scheduledRetryHold: listed!.contextSnapshot?.scheduledRetryHold })).toBe("provider_limit");
+    }
+
+    await db.update(heartbeatRuns).set({ startedAt: new Date(Date.now() - 3 * 60 * 60_000), finishedAt: new Date(Date.now() - 2 * 60 * 60_000) })
+      .where(eq(heartbeatRuns.errorCode, "provider_session_open_rejected"));
+    expect((await heartbeat.promoteDueScheduledRetries(new Date(before.scheduledRetryAt!.getTime() + 1))).runIds).toContain(before.id);
+    const joined = await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_monitor_due",
+      payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: "issue_monitor_due" } });
+    expect(joined).toMatchObject({ id: before.id, contextSnapshot: { wakeReason: "issue_monitor_due" } });
+    expect(joined!.contextSnapshot).not.toHaveProperty("scheduledRetryHold");
+    await heartbeat.drainActiveRunExecutions();
   }, 60_000);
 
   it("releases the task when its retry cannot be scheduled, even if diagnostics fail", async () => {

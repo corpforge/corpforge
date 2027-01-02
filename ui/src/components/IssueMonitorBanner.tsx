@@ -52,6 +52,7 @@ export function isWaitingMonitorState(state: MonitorDisplayState): boolean {
 
 export function hasVisibleMonitorSurface(issue: Issue, hasActiveRun = false): boolean {
   if (showsProviderLimitBanner(issue, hasActiveRun)) return false;
+  if (!issue.conversationAgentId && showsActivityHoursWait(issue, hasActiveRun)) return false;
   const derived = deriveMonitorState(issue);
   return isWaitingMonitorState(derived.state) && derived.nextCheckAt !== null;
 }
@@ -60,8 +61,13 @@ function showsProviderLimitBanner(issue: Issue, hasActiveRun: boolean): boolean 
   return monitorSurfaceCopy(issue, new Date(), 0, hasActiveRun)?.action === "provider-limit";
 }
 
-export function providerLimitBannerReplacesInterruption(issue: Issue, hasActiveRun: boolean): boolean {
+function showsActivityHoursWait(issue: Issue, hasActiveRun: boolean): boolean {
+  return monitorSurfaceCopy(issue, new Date(), 0, hasActiveRun)?.activityHoursWait === true;
+}
+
+export function waitBannerReplacesInterruption(issue: Issue, hasActiveRun: boolean): boolean {
   const { interruption } = issue;
+  if (interruption?.retryWait?.reason === "activity_hours") return showsActivityHoursWait(issue, hasActiveRun);
   if (!interruption || interruption.responsibility !== "system" || interruption.projectAccess
     || interruption.retryWait || interruption.recoveryStep || interruption.retryPreparationFailed || !showsProviderLimitBanner(issue, hasActiveRun)) return false;
   return issueProviderLimitWait(issue) !== "hold" || readLimitHold(issue).automatic;
@@ -89,6 +95,7 @@ export interface MonitorSurfaceCopy {
   automaticChecksPaused?: boolean;
   checkUnavailable?: boolean;
   executionWait?: boolean;
+  activityHoursWait?: boolean;
   action?: "monitor" | "retry" | "provider-limit" | "activity-hours";
 }
 
@@ -127,6 +134,7 @@ export function buildMonitorSurfaceCopy(
   issueStatus?: string,
   hasActiveRun = false,
   retryWaitKind: ScheduledRetryWaitKind | null = null,
+  startsAfterCleanup = false,
 ): MonitorSurfaceCopy | null {
   if (!isWaitingMonitorState(derived.state) || !derived.nextCheckAt) return null;
 
@@ -161,6 +169,17 @@ export function buildMonitorSurfaceCopy(
   const eta = formatMonitorEta(derived.nextCheckAt, now); // "in 2h 12m" | "due now" | "overdue by 18m"
   const absolute = formatMonitorAbsolute(derived.nextCheckAt, {}, now); // local time, e.g. "Today, 4:08 PM"
   if (derived.source === "scheduled-retry" && retryWaitKind === "provider_limit") return providerLimitCopy(derived.nextCheckAt, now);
+  if (derived.source === "scheduled-retry" && retryWaitKind === "activity_hours" && startsAfterCleanup) {
+    return {
+      bannerTitle: "Waiting for the previous run to close",
+      stripTitle: "Waiting for the previous run to close",
+      bannerMeta: ["Work starts when it finishes."],
+      stripMeta: ["Work starts when it finishes."],
+      tone: "info",
+      activityHoursWait: true,
+      executionWait: true,
+    };
+  }
   if (derived.source === "scheduled-retry" && retryWaitKind === "activity_hours") {
     return {
       bannerTitle: "Waiting for activity hours",
@@ -168,6 +187,7 @@ export function buildMonitorSurfaceCopy(
       bannerMeta: [`Work starts ${eta} · ${absolute} (your time)`],
       stripMeta: [`Work starts ${eta} · ${absolute}`],
       tone: "info",
+      activityHoursWait: true,
       action: "activity-hours",
     };
   }
@@ -258,7 +278,7 @@ function monitorSurfaceCopy(issue: Issue, now: Date, pendingPullRequestReviews: 
     const { resetAt, automatic } = readLimitHold(issue);
     return hasActiveRun ? null : providerLimitCopy(resetAt, now, automatic);
   }
-  return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind);
+  return buildMonitorSurfaceCopy(deriveMonitorState(issue, now), now, issue.scheduledRetry?.scheduledRetryReason, pendingPullRequestReviews, issue.status, hasActiveRun, issue.scheduledRetry?.waitKind, issue.scheduledRetry?.startsAfterCleanup);
 }
 
 function useMonitorSurfaceCopy(issue: Issue, pendingPullRequestReviews: number, hasActiveRun: boolean): MonitorSurfaceCopy | null {

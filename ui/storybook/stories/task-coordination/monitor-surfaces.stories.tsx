@@ -378,6 +378,7 @@ export const ActivityHoursWait: Story = {
       ["Waiting", wait({})],
       ["A paused agent stopped the start", wait({ startBlockedMessage: "The work did not start because the agent is paused. It keeps waiting for the activity hours." })],
       ["A person who cannot start it", wait({ canStartNow: false })],
+      ["Started while the previous run closes", wait({ canStartNow: false, startsAfterCleanup: true })],
     ];
     return <div className="space-y-8 p-6">
       {states.map(([label, issue]) => <section key={label} className="space-y-3">

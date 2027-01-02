@@ -375,6 +375,8 @@ The response has the fields `outcome`, `message`, `runId`, and `scheduledRetryAt
 
 `GET /api/issues/{issueId}` returns `scheduledRetry.canStartNow` for this wait, and
 `scheduledRetry.startBlockedMessage` when the last request did not start the work.
+`scheduledRetry.startsAfterCleanup` is `true` while the run waits for the previous run to close. Then
+`scheduledRetry.scheduledRetryAt` is the time of the next check, not the start time.
 
 ## Issue Lifecycle
 

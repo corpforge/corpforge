@@ -156,12 +156,12 @@ describe("task waiting for the provider usage limit", () => {
   });
 
   it.each(Object.entries(limitWaits))("replaces the task's own retry notice for a %s", (_name, issue) => {
-    expect(monitorSurfaces.providerLimitBannerReplacesInterruption({ ...issue, interruption }, false)).toBe(true);
+    expect(monitorSurfaces.waitBannerReplacesInterruption({ ...issue, interruption }, false)).toBe(true);
   });
 
   it("keeps the task's own notice for other waits and other controls", () => {
     const replaces = (issue: Issue, overrides: Partial<TaskInterruptionPresentation> = {}, hasActiveRun = false) =>
-      monitorSurfaces.providerLimitBannerReplacesInterruption({ ...issue, interruption: { ...interruption, ...overrides } }, hasActiveRun);
+      monitorSurfaces.waitBannerReplacesInterruption({ ...issue, interruption: { ...interruption, ...overrides } }, hasActiveRun);
     const limit = limitWaits["scheduled retry"];
     expect(replaces(scheduledRetry({ scheduledRetryReason: "transient_failure", waitKind: null }))).toBe(false);
     expect(replaces(scheduledRetry({ waitKind: "activity_hours" }))).toBe(false);
@@ -178,7 +178,7 @@ describe("task waiting for the provider usage limit", () => {
     for (const evidence of [{}, { providerLimitResetAt: RESET_AT }, { providerLimitResetAt: RESET_AT, providerLimitAutomatic: false },
       { providerLimitResetAt: RESET_AT, providerLimitAutomatic: true, providerLimitResume: { state: "not_requested" } }]) {
       const issue = { ...hold, interruption, activeRecoveryAction: { ...hold.activeRecoveryAction!, evidence } } as Issue;
-      expect(monitorSurfaces.providerLimitBannerReplacesInterruption(issue, false)).toBe(false);
+      expect(monitorSurfaces.waitBannerReplacesInterruption(issue, false)).toBe(false);
     }
   });
 
@@ -238,6 +238,30 @@ describe("task waiting for the provider usage limit", () => {
     expect(container.querySelector('[aria-label="Cancel monitor"]')).not.toBeNull();
     await render(<IssueMonitorBanner issue={limitWaits["scheduled retry"]} onCancelMonitor={onCancel} />);
     expect(container.querySelector('[aria-label="Cancel monitor"]')).toBeNull();
+  });
+});
+
+describe("activity hours wait", () => {
+  const waiting = scheduledRetry({ waitKind: "activity_hours" });
+  const presentation: TaskInterruptionPresentation = { ...interruption, canRetry: false,
+    retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } };
+  const replaces = (issue: Issue) => monitorSurfaces.waitBannerReplacesInterruption({ ...issue, interruption: presentation }, false);
+
+  it("leaves the banner as the only notice of a task", () => {
+    expect(replaces(waiting)).toBe(true);
+    expect(hasVisibleMonitorSurface(waiting)).toBe(false);
+  });
+
+  it("keeps the composer strip in a conversation, which has no banner", () => {
+    const conversation = { ...waiting, conversationAgentId: "agent-1" } as Issue;
+    expect(replaces(conversation)).toBe(true);
+    expect(hasVisibleMonitorSurface(conversation)).toBe(true);
+  });
+
+  it("keeps the task's own notice when the banner shows another monitor", () => {
+    const monitored = { ...waiting, executionPolicy: { monitor: { serviceName: "github", nextCheckAt: RESET_AT } },
+      executionState: { monitor: { status: "scheduled", nextCheckAt: RESET_AT, attemptCount: 0, serviceName: "github" } } } as unknown as Issue;
+    expect(replaces(monitored)).toBe(false);
   });
 });
 

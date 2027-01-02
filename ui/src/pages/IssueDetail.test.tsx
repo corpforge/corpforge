@@ -2465,6 +2465,25 @@ describe("IssueDetail", () => {
     expect(container.textContent).toContain("CorpForge resumed 1 task that waited for this account.");
   });
 
+  it("shows one notice without a button while a task waits for activity hours", async () => {
+    mockAuthApi.getSession.mockResolvedValue({ user: { id: "user-1" } });
+    const startAt = new Date(Date.now() + 5 * 60 * 60_000).toISOString();
+    const waiting = createIssue({ status: "in_progress", assigneeAgentId: "agent-1",
+      interruption: { intentId: null, responsibility: "system", state: "retry_scheduled", nextRetryAt: startAt, canRetry: false,
+        userAction: null, sourceRunIds: ["retry-run"], observedRunId: "retry-run",
+        retryWait: { reason: "activity_hours", message: "Waiting for activity hours." } },
+      scheduledRetry: { runId: "retry-run", status: "scheduled_retry", agentId: "agent-1", agentName: "Agent", retryOfRunId: "held-run",
+        scheduledRetryAt: startAt, scheduledRetryAttempt: 1, scheduledRetryReason: "ai_connection_pool_wait",
+        waitKind: "activity_hours" } as unknown as Issue["scheduledRetry"] });
+    mockIssuesApi.get.mockResolvedValue(waiting);
+    mockIssuesApi.getCore.mockResolvedValue(waiting);
+    await act(async () => renderIssueView());
+    await waitForAssertion(() => expect(container.textContent).toMatch(/Work starts in (5h|4h 59m)/));
+    expect(container.textContent!.split("Waiting for activity hours")).toHaveLength(2);
+    expect(container.textContent).not.toContain("Trying again in");
+    expect([...container.querySelectorAll("button")].filter(button => /^(Retry|Retry now|Check now|Check usage limit)$/.test(button.textContent ?? ""))).toEqual([]);
+  });
+
   it.each([
     ["is loading", "pending", () => new Promise<never>(() => {})],
     ["could not be read", "error", () => Promise.reject(new Error("Access unavailable"))],

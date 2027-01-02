@@ -1,4 +1,5 @@
-import { scheduledRetryWaitKind } from "@corpforge/shared";
+import { scheduledRetryWaitKind, type TaskInterruptionPresentation } from "@corpforge/shared";
+import { formatMonitorEta } from "./issue-monitor";
 import { formatDateTime } from "./utils";
 
 type RetryAwareRun = {
@@ -53,6 +54,13 @@ export function formatRetryReason(reason: string | null | undefined) {
   return RETRY_REASON_LABELS[normalized] ?? normalized.replace(/_/g, " ");
 }
 
+export function formatInterruptionStart({ nextRetryAt, retryWait }: Pick<TaskInterruptionPresentation, "nextRetryAt" | "retryWait">) {
+  const remainingMs = Date.parse(nextRetryAt ?? "") - Date.now();
+  if (retryWait?.reason === "activity_hours") return `Work starts ${nextRetryAt && remainingMs > 0 ? formatMonitorEta(nextRetryAt) : "now"}.`;
+  const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  return `Trying again in ${seconds > 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}s`}…`;
+}
+
 export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary | null {
   const attempt =
     typeof run.scheduledRetryAttempt === "number" && Number.isFinite(run.scheduledRetryAttempt) && run.scheduledRetryAttempt > 0
@@ -60,8 +68,9 @@ export function describeRunRetryState(run: RetryAwareRun): RunRetryStateSummary 
       : null;
   const attemptLabel = attempt ? `Attempt ${attempt}` : null;
   const waitKind = scheduledRetryWaitKind({ scheduledRetryReason: run.scheduledRetryReason,
-    wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
-  const reasonLabel = waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
+    retryOfRunId: run.retryOfRunId, scheduledRetryHold: run.contextSnapshot?.scheduledRetryHold, wakeReason: run.contextSnapshot?.wakeReason, errorFamily: run.contextSnapshot?.errorFamily });
+  const endedPoolWait = run.status !== "scheduled_retry" && run.scheduledRetryReason === "ai_connection_pool_wait";
+  const reasonLabel = endedPoolWait ? null : waitKind ? RETRY_WAIT_LABELS[waitKind].reason : formatRetryReason(run.scheduledRetryReason);
   const retryOfRunId = readNonEmptyString(run.retryOfRunId);
   const exhaustedReason = readNonEmptyString(run.retryExhaustedReason);
   const dueAt = run.scheduledRetryAt ? formatDateTime(run.scheduledRetryAt) : null;

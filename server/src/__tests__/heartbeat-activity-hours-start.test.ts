@@ -174,8 +174,9 @@ describePostgres("start work that waits for the activity hours", () => {
       const [comment] = await db.insert(issueComments).values({ companyId: f.companyId, issueId: f.issueId,
         authorType: "user", authorUserId: f.userId, body }).returning();
       ids.push(comment!.id);
-      await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", requestedByActorType: "user", requestedByActorId: f.userId,
-        payload: { issueId: f.issueId, commentId: comment!.id }, contextSnapshot: { issueId: f.issueId, commentId: comment!.id } });
+      await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_commented",
+        requestedByActorType: "user", requestedByActorId: f.userId, payload: { issueId: f.issueId, commentId: comment!.id },
+        contextSnapshot: { issueId: f.issueId, commentId: comment!.id, wakeReason: "issue_commented", source: "issue.comment" } });
       await heartbeat.drainActiveRunExecutions();
     }
     expect(startsOf(f.issueId)).toHaveLength(0);
@@ -183,6 +184,18 @@ describePostgres("start work that waits for the activity hours", () => {
     await finished(f.wait.id);
     expect(startsOf(f.issueId)).toHaveLength(1);
     expect(startsOf(f.issueId)[0]!.context.wakeCommentIds).toEqual(ids);
+  }, 90_000);
+
+  it("keeps Start now after the blockers of the waiting task are resolved", async () => {
+    const f = await waiting();
+    await heartbeat.wakeup(f.agentId, { source: "automation", triggerDetail: "system", reason: "issue_blockers_resolved",
+      payload: { issueId: f.issueId }, contextSnapshot: { issueId: f.issueId, wakeReason: "issue_blockers_resolved", source: "issue.blockers_resolved" } });
+    await heartbeat.drainActiveRunExecutions();
+    const detail = await request(app(board(f))).get(`/api/issues/${f.issueId}`);
+    expect(detail.body.scheduledRetry).toMatchObject({ runId: f.wait.id, waitKind: "activity_hours", canStartNow: true });
+    expect((await press(f)).body).toMatchObject({ outcome: "started", runId: f.wait.id });
+    await finished(f.wait.id);
+    expect(startsOf(f.issueId)).toHaveLength(1);
   }, 90_000);
 
   async function addBlocker(f: Fixture) {

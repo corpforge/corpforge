@@ -1101,6 +1101,7 @@ export function createPostgresRunDispatchAdapter(
     const retryAt = { retryReason: AI_CONNECTION_POOL_WAIT_RETRY_REASON, scheduledRetryAt: start.scheduledRetryAt.toISOString() };
     const waitingContext: Record<string, unknown> = { ...context, ...retryAt, wakeReason: start.wakeReason };
     delete waitingContext[WORKSPACE_BUSY_WAIT_KEY];
+    delete waitingContext.scheduledRetryHold;
     await notifyScheduledRetryCancellation(tx, { companyId: run.companyId, runId: run.id });
     await notifyUnsafeWorkspaceExportRecovery(tx, { companyId: run.companyId, issueId: issueId ?? undefined });
     await notifyScheduledRetryDispatch(tx, { companyId: run.companyId });

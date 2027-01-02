@@ -14235,7 +14235,7 @@ export function issueRoutes(
       decideIssueAccess(req, issue, "issue:mutate"),
       decideActivityHoursStart(req, issue.companyId, scheduledRetry.agentId),
     ]);
-    const startable = Boolean(wait && !wait.started);
+    const startable = Boolean(wait && !wait.started && !wait.startsAfterCleanup);
     return { ...scheduledRetry, startBlockedMessage: startable ? startBlockedMessage : null,
       canStartNow: startable && mutate.allowed && wake.allowed,
       ...(wait?.startsAfterCleanup ? { startsAfterCleanup: true } : {}) };

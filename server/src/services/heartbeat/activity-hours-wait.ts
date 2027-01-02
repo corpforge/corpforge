@@ -292,7 +292,7 @@ export function createActivityHoursWait(db: Db, deps: ActivityHoursWaitDependenc
     const found = targets.find(({ run, started }) => !started && run.status === "scheduled_retry" && isActivityHoursWait(run))
       ?? targets.find(({ started }) => started);
     return found ? { runId: found.run.id, agentId: found.run.agentId, started: found.started,
-      startsAfterCleanup: found.started && found.run.status === "scheduled_retry"
+      startsAfterCleanup: found.run.status === "scheduled_retry"
         && parseObject(found.run.resultJson?.executionWait).cause === "execution_owner_active",
       scheduledRetryAt: found.run.scheduledRetryAt } : null;
   }
