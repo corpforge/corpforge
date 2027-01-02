@@ -321,6 +321,28 @@ describe("IssueRunLedger", () => {
     expect(container.textContent).toContain("Manual intervention required");
   });
 
+  it.each([
+    ["activity_hours_retry", "Activity hours"],
+    ["provider_limit_retry", "Usage limit"],
+    ["ai_connection_pool_retry", "Pool exhausted"],
+  ])("names the wait of a held retry from %s", (wakeReason, badgeLabel) => {
+    renderLedger({
+      runs: [
+        createRun({
+          status: "scheduled_retry",
+          finishedAt: null,
+          livenessState: null,
+          retryOfRunId: "run-root",
+          scheduledRetryReason: "ai_connection_pool_wait",
+          contextSnapshot: { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "run-root", wakeReason } },
+        }),
+      ],
+    });
+
+    const badges = ["Activity hours", "Usage limit", "Pool exhausted"].filter((label) => container.textContent?.includes(label));
+    expect(badges).toEqual([badgeLabel]);
+  });
+
   it("labels max-turn stops and continuation retries without confusing them with per-run turns", () => {
     renderLedger({
       runs: [
