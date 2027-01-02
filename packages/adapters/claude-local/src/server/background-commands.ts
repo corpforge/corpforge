@@ -43,6 +43,10 @@ export function readClaudeBackgroundCommandUpdate(event: RuntimeEvent): AcpxBack
   };
 }
 
+export function isClaudeCommandToolCall(event: RuntimeEvent): boolean {
+  return event.type === "tool_call" && (event.kind === "execute" || event.title === "PowerShell");
+}
+
 export function readClaudeDeclaredToolTimeoutMs(event: RuntimeEvent): number | null {
   if (event.type !== "tool_call" || (event.kind !== undefined && event.kind !== "execute")) return null;
   const input = parseObject(event.rawInput);

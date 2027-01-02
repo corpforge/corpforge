@@ -426,6 +426,7 @@ export interface AcpxEngineExecutorOptions {
   turnNote?: string;
   readBackgroundCommandUpdate?: (event: AcpRuntimeEvent) => AcpxBackgroundCommandUpdate | null;
   readDeclaredToolTimeoutMs?: (event: AcpRuntimeEvent) => number | null;
+  isCommandToolCall?: (event: AcpRuntimeEvent) => boolean;
   warmHandles?: Map<string, RuntimeCacheEntry>;
   /**
    * Per-session staged-runtime cache for the remote runner-backed lane (PR 3).
@@ -4286,7 +4287,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
     let runtimeStopConfirmed = false;
     let safeInterruptedSession = false;
     let preserveInterruptedSession = false;
-    const interruptionTools = new Map<string, { kind?: string; status?: string; firstSeenAt?: number; lastUpdateAt?: number; declaredTimeoutMs?: number }>();
+    const interruptionTools = new Map<string, { kind?: string; status?: string; firstSeenAt?: number; lastUpdateAt?: number; declaredTimeoutMs?: number; isCommand?: boolean }>();
     // Tool call ids whose permission request reached the host. The request can
     // arrive before the relay sees the call's `tool_call` event, so it is kept
     // apart from `interruptionTools`.
@@ -5236,15 +5237,24 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
             if (stalledTool !== null || turnStopRequestedAt !== null) return;
             const checkedAt = awakeClock.read();
             if (lastToolSettledAt !== null && checkedAt - lastToolSettledAt < stalledToolTimeoutMs) return;
-            let oldest: { toolCallId: string; kind?: string; silentMs: number } | null = null;
+            let oldest: { toolCallId: string; kind?: string; silentMs: number; unattendedMs: number } | null = null;
             let pendingPermissionRequested = 0;
+            let earlierCommandSignalAt = Number.NEGATIVE_INFINITY;
             for (const [toolCallId, tool] of interruptionTools) {
+              const queuedBehindSignalAt = earlierCommandSignalAt;
+              if (tool.isCommand && tool.lastUpdateAt !== undefined) {
+                earlierCommandSignalAt = Math.max(earlierCommandSignalAt, tool.lastUpdateAt);
+              }
               if (!isPendingAcpTool(tool)) continue;
-              if (permissionRequestedToolCallIds.has(toolCallId)) pendingPermissionRequested += 1;
+              const permissionRequested = permissionRequestedToolCallIds.has(toolCallId);
+              if (permissionRequested) pendingPermissionRequested += 1;
               if (tool.lastUpdateAt === undefined) continue;
               const silentMs = checkedAt - tool.lastUpdateAt;
-              if (silentMs >= stalledBoundMs(tool.declaredTimeoutMs) && (!oldest || silentMs > oldest.silentMs)) {
-                oldest = { toolCallId, kind: tool.kind, silentMs };
+              const unattendedMs = permissionRequested
+                ? silentMs
+                : Math.min(silentMs, checkedAt - queuedBehindSignalAt);
+              if (unattendedMs >= stalledBoundMs(tool.declaredTimeoutMs) && (!oldest || unattendedMs > oldest.unattendedMs)) {
+                oldest = { toolCallId, kind: tool.kind, silentMs, unattendedMs };
               }
             }
             if (!oldest) return;
@@ -5351,6 +5361,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
                   firstSeenAt: previous?.firstSeenAt ?? lastRuntimeEventAt,
                   lastUpdateAt: awakeClock.read(),
                   declaredTimeoutMs: deps.readDeclaredToolTimeoutMs?.(event) ?? previous?.declaredTimeoutMs,
+                  isCommand: previous?.isCommand || event.kind === "execute" || deps.isCommandToolCall?.(event) === true,
                 });
                 if (event.status && !isPendingAcpTool({ status: event.status })) lastToolSettledAt = awakeClock.read();
               }
