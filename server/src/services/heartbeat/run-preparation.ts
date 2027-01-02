@@ -1847,7 +1847,7 @@ export function mergeCoalescedContextSnapshot(
   incoming: Record<string, unknown>,
   options: {
     preserveExistingInteractionContinuation?: boolean;
-    target?: { status: string; retryOfRunId?: string | null };
+    target?: { status: string; retryOfRunId?: string | null; scheduledRetryReason?: string | null };
   } = {},
 ) {
   const existing = parseObject(existingRaw);
@@ -1866,7 +1866,7 @@ export function mergeCoalescedContextSnapshot(
   };
   delete merged.scheduledRetryHold;
   const heldRetryOfRunId = options.target?.status === "scheduled_retry" ? options.target.retryOfRunId : null;
-  if (heldRetryOfRunId && existing.retryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON) {
+  if (heldRetryOfRunId && options.target?.scheduledRetryReason === AI_CONNECTION_POOL_WAIT_RETRY_REASON) {
     const savedHold = readScheduledRetryHold(existing.scheduledRetryHold);
     const wakeReason = savedHold?.retryOfRunId === heldRetryOfRunId
       ? savedHold.wakeReason : readNonEmptyString(existing.wakeReason);

@@ -4340,6 +4340,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
                   contextSnapshot: activeExecutionRun.contextSnapshot,
                   wakeupRequestId: activeExecutionRun.wakeupRequestId,
                   retryOfRunId: activeExecutionRun.retryOfRunId,
+                  scheduledRetryReason: activeExecutionRun.scheduledRetryReason,
                 },
                 allowRunCoalescing: isConversation(issue) ? false : opts.allowRunCoalescing,
                 durableReceipt: receiptRequest

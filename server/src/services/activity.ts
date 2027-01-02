@@ -20,7 +20,7 @@ import {
   issueWorkProducts,
   workspaceOperations,
 } from "@corpforge/db";
-import { hasWorkspaceRestoreFailure, safeWorkspaceRestorePath, ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY, normalizeRunFailureCause, RUN_FAILURE_CAUSE_MAX_LENGTH } from "@corpforge/shared";
+import { hasWorkspaceRestoreFailure, safeWorkspaceRestorePath, ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY, normalizeRunFailureCause, readScheduledRetryHold, RUN_FAILURE_CAUSE_MAX_LENGTH } from "@corpforge/shared";
 import { logger } from "../middleware/logger.js";
 import { visibleIssueCondition } from "./issue-visibility.js";
 import { classifyRunLiveness } from "./run-liveness.js";
@@ -495,6 +495,11 @@ export function activityService(db: Db) {
           wakeCommentId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'wakeCommentId'`,
           contextCommentId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'commentId'`,
           contextIssueId: sql<string | null>`${heartbeatRuns.contextSnapshot} ->> 'issueId'`,
+          contextSnapshot: sql<Record<string, unknown>>`jsonb_strip_nulls(jsonb_build_object(
+            'wakeReason', ${heartbeatRuns.contextSnapshot} ->> 'wakeReason',
+            'scheduledRetryHold', ${heartbeatRuns.contextSnapshot} -> 'scheduledRetryHold',
+            'errorFamily', ${heartbeatRuns.contextSnapshot} ->> 'errorFamily'
+          ))`,
         })
         .from(heartbeatRuns)
         .innerJoin(
@@ -596,6 +601,8 @@ export function activityService(db: Db) {
       }
 
       return runs.map((run) => {
+        const { scheduledRetryHold: savedHold, ...waitContext } = run.contextSnapshot;
+        const scheduledRetryHold = readScheduledRetryHold(savedHold);
         const leaseRow = leaseByRunId.get(run.runId);
         const leaseMetadata = leaseRow?.lease.metadata ?? null;
         const workspacePath =
@@ -606,6 +613,7 @@ export function activityService(db: Db) {
               : null;
         return {
           ...run,
+          contextSnapshot: scheduledRetryHold ? { ...waitContext, scheduledRetryHold } : waitContext,
           failureCause: normalizeRunFailureCause(run.failureCause),
           resultJson: run.resultJson ? {
             ...run.resultJson,
