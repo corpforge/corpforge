@@ -320,6 +320,7 @@ const baseReleaseRecoveryFacts: ReleaseRecoveryFacts = {
     recoveryAgentPresent: true,
     recoveryAgentInvokable: true,
     recoveryAgentPausedByPerson: false,
+    recoveryAgentPausedOnlyByPerson: false,
   },
 };
 
@@ -399,7 +400,7 @@ describe("decideReleaseRecovery", () => {
       facts: {
         ...baseReleaseRecoveryFacts,
         immediate: { ...baseReleaseRecoveryFacts.immediate, applies: true },
-        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true, recoveryAgentPausedOnlyByPerson: true },
       },
       expected: { kind: "released" },
     },
@@ -408,16 +409,52 @@ describe("decideReleaseRecovery", () => {
       facts: {
         ...baseReleaseRecoveryFacts,
         immediate: { ...baseReleaseRecoveryFacts.immediate, applies: true, isWorkspaceValidationFailedRun: true },
-        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true, recoveryAgentPausedOnlyByPerson: true },
       },
       expected: { kind: "blocked", notice: "workspace_validation" },
     },
     {
-      name: "blocked: review-participant recovery applies while a person paused the reviewer",
+      name: "released: review-participant recovery applies while a person paused the reviewer",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true, recoveryAgentPausedOnlyByPerson: true },
+      },
+      expected: { kind: "released" },
+    },
+    {
+      name: "blocked: a pause by a person does not hide a failed review-participant recovery run",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true, isExecutionReviewParticipantRecoveryRun: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true, recoveryAgentPausedOnlyByPerson: true },
+      },
+      expected: { kind: "blocked", notice: "execution_review_participant" },
+    },
+    {
+      name: "blocked: review-participant recovery applies while the reviewer has another hold besides the pause by a person",
       facts: {
         ...baseReleaseRecoveryFacts,
         reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
         shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "blocked", notice: "execution_review_participant" },
+    },
+    {
+      name: "released: immediate recovery applies while the agent has another hold besides the pause by a person",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        immediate: { ...baseReleaseRecoveryFacts.immediate, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: true },
+      },
+      expected: { kind: "released" },
+    },
+    {
+      name: "blocked: review-participant recovery applies while the reviewer is paused by something other than a person",
+      facts: {
+        ...baseReleaseRecoveryFacts,
+        reviewParticipant: { ...baseReleaseRecoveryFacts.reviewParticipant, applies: true },
+        shared: { ...baseReleaseRecoveryFacts.shared, recoveryAgentInvokable: false, recoveryAgentPausedByPerson: false },
       },
       expected: { kind: "blocked", notice: "execution_review_participant" },
     },

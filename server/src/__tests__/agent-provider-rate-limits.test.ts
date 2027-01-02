@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { agentRuntimeState, agents, companies, createDb } from "@corpforge/db";
 import { readProviderRateLimits, type ProviderRateLimitSnapshot } from "@corpforge/shared";
-import { recordAgentProviderRateLimits, preservedAccountRuntimeState } from "../services/agent-provider-rate-limits.js";
+import { recordAgentProviderRateLimits } from "../services/agent-provider-rate-limits.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { recoveryPostgresSupport, startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 
@@ -136,8 +136,16 @@ describePostgres("agent provider rate limits", () => {
     expect(readProviderRateLimits(row.stateJson)?.windows[0]?.usedPercent).toBe(55);
   });
 
-  it("preserves only account keys", () => {
-    expect(preservedAccountRuntimeState({ providerRateLimits: { a: 1 }, other: 2 })).toEqual({ providerRateLimits: { a: 1 } });
-    expect(preservedAccountRuntimeState(null)).toEqual({});
+  it.each([
+    [{ providerRateLimits: { a: null }, providerUsageConfirmedAt: { b: "c" }, other: 2 }, { providerRateLimits: { a: null }, providerUsageConfirmedAt: { b: "c" } }],
+    [{ other: 2 }, {}],
+    [{}, {}],
+  ])("preserves only account keys of %j", async (stateJson, expected) => {
+    const binding = await seed();
+    await heartbeatService(db).resetRuntimeSession(binding.agentId);
+    await db.update(agentRuntimeState).set({ stateJson }).where(eq(agentRuntimeState.agentId, binding.agentId));
+    await heartbeatService(db).resetRuntimeSession(binding.agentId);
+    const [row] = await db.select().from(agentRuntimeState).where(eq(agentRuntimeState.agentId, binding.agentId));
+    expect(row!.stateJson).toEqual(expected);
   });
 });

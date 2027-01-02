@@ -576,4 +576,145 @@ suite("server outages and the outage limit of a task", () => {
     await recover();
     expect(await onlySuccessor(f.runId)).toMatchObject({ scheduledRetryReason: "transient_failure", scheduledRetryAttempt: 1 });
   }, 60_000);
+
+  const pauseByPerson = (f: Fixture) => db.update(agents).set({ status: "paused", lifecycleState: "paused",
+    lifecycleHolds: ["manual"], pauseReason: "manual", pausedAt: new Date() }).where(eq(agents.id, f.agentId));
+  const resumeByPerson = (f: Fixture) => db.update(agents).set({ status: "idle", lifecycleState: "ready", lifecycleHolds: [],
+    pauseReason: null, pausedAt: null }).where(eq(agents.id, f.agentId));
+  const countsOf = (run: Awaited<ReturnType<typeof readRun>>) =>
+    ({ failures: executionFailureRetryCount(run), outages: outagesOf(run) });
+
+  async function stopWaitingRun(f: Fixture, runId: string) {
+    await pauseByPerson(f);
+    await heartbeatService(db).cancelActiveForAgent(f.agentId);
+    expect(await readRun(runId)).toMatchObject({ status: "cancelled", startedAt: null });
+    await recover();
+    expect((await readIssue(f)).status).toBe(f.status);
+    expect(await liveRunsOf(f)).toEqual([]);
+  }
+
+  it.each([
+    { cause: "server_lost", review: false },
+    { cause: "host_lost", review: false },
+    { cause: "server_lost", review: true },
+    { cause: "host_lost", review: true },
+  ] as const)("keeps both counts when a person pauses and resumes the wait after an outage, up to the limit ($cause, reviewer: $review)",
+    async ({ cause, review }) => {
+      const f = await seed({ review, accounting: { version: 1, failureRetries: 2, maxTurnContinuations: 0, serverOutages: 3 } });
+      let runId = f.runId;
+      for (const outages of [4, 5]) {
+        const wait = await endedAsOutage(runId, cause);
+        expect(wait).toMatchObject({ scheduledRetryReason: "server_outage", scheduledRetryAttempt: outages });
+        runId = wait!.id;
+        for (let round = 0; round < 2; round += 1) {
+          await stopWaitingRun(f, runId);
+          await resumeByPerson(f);
+          await recover();
+          const resumed = await onlySuccessor(runId);
+          expect(resumed).toMatchObject({ status: "scheduled_retry", scheduledRetryReason: "agent_pause_lifted", agentId: f.agentId });
+          expect(countsOf(resumed!)).toEqual({ failures: 2, outages });
+          runId = resumed!.id;
+        }
+        await startAgain(f, runId);
+      }
+      expect(await endedAsOutage(runId, cause)).toBeNull();
+      await expectBlockedByOutages(f);
+    }, 180_000);
+
+  it.each([
+    { cause: "server_lost", review: false },
+    { cause: "host_lost", review: false },
+    { cause: "server_lost", review: true },
+    { cause: "host_lost", review: true },
+  ] as const)("counts an outage that occurs while the agent is paused, and continues after the resume ($cause, reviewer: $review)",
+    async ({ cause, review }) => {
+      const f = await seed({ review, accounting: { version: 1, failureRetries: 1, maxTurnContinuations: 0, serverOutages: 3 } });
+      await pauseByPerson(f);
+      expect(await endedAsOutage(f.runId, cause)).toBeNull();
+      expect((await readIssue(f)).status).toBe(f.status);
+      await resumeByPerson(f);
+      await recover();
+      const resumed = await onlySuccessor(f.runId);
+      expect(resumed).toMatchObject({ status: "scheduled_retry", scheduledRetryReason: "server_outage", scheduledRetryAttempt: 4 });
+      expect(countsOf(resumed!)).toEqual({ failures: 1, outages: 4 });
+    }, 60_000);
+
+  it.each([
+    { cause: "server_lost", review: false },
+    { cause: "host_lost", review: false },
+    { cause: "server_lost", review: true },
+    { cause: "host_lost", review: true },
+  ] as const)("blocks after the resume when a resumed run reaches the sixth outage during a second pause ($cause, reviewer: $review)",
+    async ({ cause, review }) => {
+      const f = await seed({ review, accounting: { ...AT_LIMIT, serverOutages: 4 } });
+      const wait = await endedAsOutage(f.runId, cause);
+      await stopWaitingRun(f, wait!.id);
+      await resumeByPerson(f);
+      await recover();
+      const resumed = await onlySuccessor(wait!.id);
+      expect(resumed).toMatchObject({ scheduledRetryReason: "agent_pause_lifted" });
+      await startAgain(f, resumed!.id);
+      await pauseByPerson(f);
+      expect(await endedAsOutage(resumed!.id, cause)).toBeNull();
+      expect((await readIssue(f)).status).toBe(f.status);
+      expect(await holdsOf(f)).toEqual([]);
+      await resumeByPerson(f);
+      await recover();
+      expect(await successorsOf(resumed!.id)).toEqual([]);
+      await expectBlockedByOutages(f);
+      expect((await shownFor(f))?.retryWait?.message).toBe(OUTAGE_LIMIT_MESSAGE);
+    }, 120_000);
+
+  async function handOverToReviewer(f: Fixture) {
+    const [reviewer] = await db.insert(agents).values({ companyId: f.companyId, name: "Reviewer", role: "engineer", status: "idle",
+      adapterType: f.adapterType, adapterConfig: {}, runtimeConfig: {}, permissions: {} }).returning();
+    await db.update(issues).set({ status: "in_review", executionState: { status: "pending", currentStageId: randomUUID(),
+      currentStageIndex: 0, currentStageType: "review", currentParticipant: { type: "agent", agentId: reviewer!.id, userId: null },
+      returnAssignee: { type: "agent", agentId: f.agentId, userId: null }, reviewRequest: null, completedStageIds: [],
+      lastDecisionId: null, lastDecisionOutcome: null } }).where(eq(issues.id, f.issueId));
+    return { ...f, status: "in_review", agentId: reviewer!.id };
+  }
+  const reviewStartOf = (f: Fixture) => recoveryService(db, { enqueueWakeup: async () => null })
+    .readPendingReviewStart({ companyId: f.companyId, issueId: f.issueId });
+  const runsOf = (f: Fixture) => db.select().from(heartbeatRuns).where(and(eq(heartbeatRuns.issueId, f.issueId),
+    eq(heartbeatRuns.agentId, f.agentId)));
+
+  it.each([
+    { cause: "server_lost", paused: false, lateRun: false },
+    { cause: "host_lost", paused: false, lateRun: false },
+    { cause: "server_lost", paused: true, lateRun: false },
+    { cause: "host_lost", paused: true, lateRun: false },
+    { cause: "server_lost", paused: false, lateRun: true },
+  ] as const)("does not start a first review of a task at the outage limit ($cause, reviewer paused: $paused, late worker run: $lateRun)",
+    async ({ cause, paused, lateRun }) => {
+      const worker = await seed({ accounting: AT_LIMIT });
+      const f = await handOverToReviewer(worker);
+      await pauseByPerson(f);
+      expect(await endedAsOutage(worker.runId, cause)).toBeNull();
+      expect((await readIssue(f)).status).toBe("in_review");
+      expect(await holdsOf(f)).toEqual([]);
+      if (lateRun) await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: worker.agentId, scopeKind: "issue",
+        issueId: f.issueId, status: "cancelled", errorCode: "issue_reassigned", finishedAt: new Date(),
+        contextSnapshot: { issueId: f.issueId } });
+      if (paused) await recover();
+      await resumeByPerson(f);
+      expect(await reviewStartOf(f)).toBe("failed");
+      await recover();
+      expect(await runsOf(f)).toEqual([]);
+      await expectBlockedByOutages(f);
+    }, 60_000);
+
+  it("starts a first review when the worker had fewer outages than the limit", async () => {
+    const worker = await seed({ accounting: { ...AT_LIMIT, serverOutages: 4 } });
+    const f = await handOverToReviewer(worker);
+    await pauseByPerson(f);
+    await endedAsOutage(worker.runId, "server_lost");
+    await db.update(heartbeatRuns).set({ status: "cancelled", errorCode: "issue_reassigned", finishedAt: new Date() })
+      .where(and(eq(heartbeatRuns.issueId, f.issueId), eq(heartbeatRuns.status, "scheduled_retry")));
+    await resumeByPerson(f);
+    expect(await reviewStartOf(f)).toBe("starts");
+    await heartbeatService(db).reconcileStrandedAssignedIssues();
+    expect(await runsOf(f)).toHaveLength(1);
+    expect((await readIssue(f)).status).toBe("in_review");
+  }, 60_000);
 });

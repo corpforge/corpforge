@@ -46,7 +46,7 @@ patchedDependencies:
     hash: 6gay4tr2yq7dectokvmw44kiuu
     path: patches/acpx@0.13.1.patch
   embedded-postgres@18.1.0-beta.16:
-    hash: lugajsrw2xdg3ojwx4f5ktnz6y
+    hash: r3oeixio3myeit45kugwh6wmnm
     path: patches/embedded-postgres@18.1.0-beta.16.patch
   postgres@3.4.9:
     hash: 6q4cic6qawywsyeo2spgnjamda
@@ -154,7 +154,7 @@ importers:
         version: 0.45.2(@opentelemetry/api@1.9.1)(kysely@0.29.5)(pg@8.18.0)(postgres@3.4.9(patch_hash=6q4cic6qawywsyeo2spgnjamda))
       embedded-postgres:
         specifier: ^18.1.0-beta.16
-        version: 18.1.0-beta.16(patch_hash=lugajsrw2xdg3ojwx4f5ktnz6y)
+        version: 18.1.0-beta.16(patch_hash=r3oeixio3myeit45kugwh6wmnm)
       picocolors:
         specifier: ^1.1.1
         version: 1.1.1
@@ -553,7 +553,7 @@ importers:
         version: 0.45.2(@opentelemetry/api@1.9.1)(kysely@0.29.5)(pg@8.18.0)(postgres@3.4.9(patch_hash=6q4cic6qawywsyeo2spgnjamda))
       embedded-postgres:
         specifier: ^18.1.0-beta.16
-        version: 18.1.0-beta.16(patch_hash=lugajsrw2xdg3ojwx4f5ktnz6y)
+        version: 18.1.0-beta.16(patch_hash=r3oeixio3myeit45kugwh6wmnm)
       postgres:
         specifier: ^3.4.9
         version: 3.4.9(patch_hash=6q4cic6qawywsyeo2spgnjamda)
@@ -1110,7 +1110,7 @@ importers:
         version: 0.45.2(@opentelemetry/api@1.9.1)(kysely@0.29.5)(pg@8.18.0)(postgres@3.4.9(patch_hash=6q4cic6qawywsyeo2spgnjamda))
       embedded-postgres:
         specifier: ^18.1.0-beta.16
-        version: 18.1.0-beta.16(patch_hash=lugajsrw2xdg3ojwx4f5ktnz6y)
+        version: 18.1.0-beta.16(patch_hash=r3oeixio3myeit45kugwh6wmnm)
       express:
         specifier: ^5.1.0
         version: 5.2.1
@@ -15131,7 +15131,7 @@ snapshots:
 
   elkjs@0.9.3: {}
 
-  embedded-postgres@18.1.0-beta.16(patch_hash=lugajsrw2xdg3ojwx4f5ktnz6y):
+  embedded-postgres@18.1.0-beta.16(patch_hash=r3oeixio3myeit45kugwh6wmnm):
     dependencies:
       async-exit-hook: 2.0.1
       pg: 8.18.0

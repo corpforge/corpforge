@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { AdapterEnvironmentTestContext, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
 import { resolveCorpforgeRunnerPiThinkingLevel } from "@corpforge/adapter-utils";
 import { environmentTaskResultSchema } from "@corpforge/plugin-sdk";
+import { isProviderUsageLimitFailure } from "@corpforge/shared";
 import { NativeEnvironmentProbeCleanupError, probeNativeRunnerEnvironment, resolveClaudeEffort, resolveGrokEffort } from "../../vendor/corpforge-runner/index.js";
 import { preparePluginRunnerCredentials } from "./plugin-runner-credentials.js";
 import { createPluginRunnerTaskOwner } from "./plugin-runner-task.js";
@@ -72,6 +73,11 @@ export async function probePluginRunnerEnvironment(context: AdapterEnvironmentTe
   } catch (error) {
     if (error instanceof NativeEnvironmentProbeCleanupError) throw error;
     if (isRunnerRevisionMismatch(error)) return runnerRevisionMismatchTestResult("corpforge_runner", testedAt);
+    if (isProviderUsageLimitFailure((error as { providerFailure?: unknown } | null)?.providerFailure)) {
+      return { adapterType: "corpforge_runner", status: "warn", testedAt,
+        checks: [{ code: "runner_hello_probe_usage_limited", level: "warn", usageLimited: true,
+          message: "The selected account reached its provider usage limit." }] };
+    }
     // Provider failures may contain credentials or private addressing.
     return { adapterType: "corpforge_runner", status: "fail", testedAt,
       checks: [{ code: "runner_hello_probe_failed", level: "error", message: "The selected plugin environment did not complete the Runner hello probe and confirmed cleanup. Check its runtime, account, and model access." }] };

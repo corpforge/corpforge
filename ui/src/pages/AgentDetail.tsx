@@ -61,6 +61,7 @@ import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, queryViewKind, useQueryView } from "../components/QueryView";
 import { AgentActionButtons } from "../components/AgentActionButtons";
 import { InlineBanner } from "../components/InlineBanner";
+import { AgentProviderLimitBanner } from "../components/ProviderLimitCheck";
 import { BuiltInBundlePanel } from "../components/BuiltInBundlePanel";
 import { ConfigureBuiltInAgentModal } from "../components/ConfigureBuiltInAgentModal";
 import { TrustPresetSection } from "../components/TrustPresetSection";
@@ -1051,6 +1052,7 @@ export function AgentDetail() {
       )}
 
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
+      {agent && resolvedCompanyId ? <AgentProviderLimitBanner key={agent.id} agentId={agent.id} companyId={resolvedCompanyId} /> : null}
       {isPendingApproval && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/40 dark:bg-amber-950/30 dark:text-amber-200">
           <span>This agent is pending board approval and cannot be invoked yet.</span>

@@ -1,4 +1,4 @@
-import { buildSandboxNpmInstallCommand } from "@corpforge/adapter-utils";
+import { buildSandboxNpmInstallCommand, type AdapterProviderModel } from "@corpforge/adapter-utils";
 
 export const type = "kimi_local";
 export const label = "Kimi Code CLI (local)";
@@ -6,6 +6,19 @@ export const label = "Kimi Code CLI (local)";
 export const SANDBOX_INSTALL_COMMAND = buildSandboxNpmInstallCommand("@moonshot-ai/kimi-code");
 
 export const DEFAULT_KIMI_LOCAL_MODEL = "kimi-code/kimi-for-coding";
+
+export const providerModel: AdapterProviderModel = {
+  envKeys: ["KIMI_MODEL_NAME"],
+  resolve: ({ config, env, inheritedEnv }) => {
+    const configured = typeof config.model === "string" ? config.model.trim() : "";
+    if (configured && configured !== DEFAULT_KIMI_LOCAL_MODEL) return configured;
+    const selected = env.KIMI_MODEL_NAME === undefined ? inheritedEnv.KIMI_MODEL_NAME ?? "" : env.KIMI_MODEL_NAME;
+    if (selected === null) return null;
+    const environmentModel = selected.trim();
+    if (!configured || !environmentModel) return environmentModel || configured;
+    return environmentModel === configured ? configured : null;
+  },
+};
 
 export const models = [
   { id: DEFAULT_KIMI_LOCAL_MODEL, label: "K2.8 Preview" },

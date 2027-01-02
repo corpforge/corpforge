@@ -1,9 +1,7 @@
-import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import {
   classifyEmbeddedPostgresFailure,
   createEmbeddedPostgresLogBuffer,
@@ -13,6 +11,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { stopOrphanedPostgresChildren } from "../embedded-postgres-orphans.js";
 import { createEmbeddedPostgresSupervisor, type SupervisedEmbeddedPostgres } from "../embedded-postgres-supervisor.js";
+import { suspendProcess } from "./helpers/windows-postgres.js";
 
 type Client = { connect(): Promise<unknown>; end(): Promise<void>; query(text: string): Promise<{ rows: unknown[] }> };
 type RealInstance = SupervisedEmbeddedPostgres & {
@@ -33,14 +32,6 @@ async function freePort() {
   const { port } = probe.address() as AddressInfo;
   await new Promise((resolve) => probe.close(resolve));
   return port;
-}
-
-async function suspendProcess(pid: number) {
-  await promisify(execFile)("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", [
-    "$ErrorActionPreference = 'Stop'",
-    "$native = Add-Type -PassThru -Namespace Test -Name Native -MemberDefinition '[DllImport(\"ntdll.dll\")] public static extern int NtSuspendProcess(IntPtr handle);'",
-    `if ($native::NtSuspendProcess((Get-Process -Id ${pid}).Handle) -ne 0) { throw 'Could not suspend the process' }`,
-  ].join("; ")], { windowsHide: true });
 }
 
 async function startSupervisedPostgres(simulatedFailures: number) {

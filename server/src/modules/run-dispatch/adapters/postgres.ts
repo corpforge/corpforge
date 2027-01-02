@@ -73,6 +73,8 @@ import type {
   ScheduledRetryFacts,
 } from "../domain/policy.js";
 import {
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
+  resumesMaxTurnContinuation,
   PROVIDER_CONNECTION_WAIT_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   allowsIssueInteractionWake,
@@ -337,6 +339,8 @@ export function createPostgresRunDispatchAdapter(
       runAgentId: input.agentId,
       issueId,
       retryReasonKind,
+      resumesMaxTurnContinuation: resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: input.scheduledRetryReason,
+        contextSnapshot: input.contextSnapshot }),
       enforceIssueExecutionLock: retryReasonKind === "max_turn_continuation" || retryReasonKind === "ai_connection_wait",
       isNonAssigneeWorkspaceBusyRetry: isNonAssigneeWorkspaceBusyRetry(retryReason, input.contextSnapshot),
       budgetBlock: null,
@@ -412,7 +416,8 @@ export function createPostgresRunDispatchAdapter(
       input.conversationContinuation ||
       retryReason === "interrupted_preparation" ||
       retryReason === REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON ||
-      retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON
+      retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+      retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON
     ) {
       facts.pendingResponse = await connectionContinuationPendingResponse(dbOrTx as unknown as Db,
         issue, input.responsibleUserId, input.runId);
@@ -665,6 +670,8 @@ export function createPostgresRunDispatchAdapter(
       runAgentId: input.agentId,
       issueId,
       retryReasonKind,
+      resumesMaxTurnContinuation: resumesMaxTurnContinuation({ retryReason, scheduledRetryReason: input.scheduledRetryReason,
+        contextSnapshot: context }),
       dependenciesBlocked: readiness && !readiness.isDependencyReady ? {
         unresolvedBlockerIssueIds: readiness.unresolvedBlockerIssueIds,
         unresolvedBlockerCount: readiness.unresolvedBlockerCount,
@@ -674,6 +681,7 @@ export function createPostgresRunDispatchAdapter(
         retryReason === "interrupted_preparation" ||
         retryReason === REQUESTED_SHUTDOWN_PREPARATION_RETRY_REASON ||
         retryReason === PROVIDER_CONNECTION_WAIT_RETRY_REASON ||
+        retryReason === AGENT_PAUSE_LIFTED_RETRY_REASON ||
         context.connectionIntentResolution === "existing_connection"
       )
         ? await connectionContinuationPendingResponse(dbOrTx as unknown as Db, issue, input.responsibleUserId, input.runId)

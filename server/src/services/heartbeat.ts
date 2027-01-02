@@ -11,6 +11,7 @@ import { isContextCompactionRun } from "./context-compaction.js";
 import { isUnstartedTaskQuestionAnswer } from "./unstarted-task-question-answer.js";
 import { isVerifiedDependencyInteractionResponse } from "./queued-interaction-response.js";
 import { registerDeferredReceiptWork } from "./heartbeat/deferred-receipt-work.js";
+import { registerProviderLimitConfirmationWork } from "./heartbeat/provider-limit-confirmation-work.js";
 import { registerProviderLimitResumeWork, type PrepareChatRetry } from "./native-runtime/provider-limit-resume.js";
 import { reconcileTaskChatRetryReceipts } from "./task-retry.js";
 import { registerIssueRecoveryWork } from "./recovery/work.js";
@@ -18,6 +19,7 @@ import { registerRunDispatchWork } from "./heartbeat/dispatch-work.js";
 import { NATIVE_RETAINED_OWNER_WAIT } from "./native-runtime/native-controller-recovery.js";
 import { describeFailedAttachment } from "./native-runtime/remote-warm-session-recovery.js";
 import { createProviderLimitWait } from "./heartbeat/provider-limit-wait.js";
+import { createProviderLimitCheck } from "./heartbeat/provider-limit-check.js";
 import { createActivityHoursWait } from "./heartbeat/activity-hours-wait.js";
 import { externalConversationSettlementWork } from "./external-conversation-settlement-work.js";
 import { nativeRecoveryNoticeWork } from "./native-runtime/native-recovery-notice-work.js";
@@ -520,12 +522,14 @@ import {
 
 import { LEGACY_REPAIR_SUPPRESSED_CODE } from "./recovery/legacy-continuation.js";
 import { recoveryService } from "./recovery/service.js";
+import { executionRetryAttemptCount } from "./execution-recovery-attempt.js";
 import {
   createRunDispatch,
   type PostCommitEffect,
   MAX_TURN_CONTINUATION_RETRY_REASON,
   WORKSPACE_BUSY_RETRY_REASON,
   AI_CONNECTION_POOL_WAIT_RETRY_REASON,
+  AGENT_PAUSE_LIFTED_RETRY_REASON,
   INTERACTION_CONTINUATION_INFRA_RETRY_REASON,
   INTERACTION_CONTINUATION_INFRA_WAKE_REASON,
   isNonAssigneeWorkspaceBusyRetry,
@@ -1034,6 +1038,19 @@ export function heartbeatService(
       const result = await scheduleBoundedRetryForRun(run, agent);
       return result.outcome === "scheduled" ? result.run : null;
     },
+    resumeUnstartedStop: async (runId) => {
+      const run = await getRun(runId, { unsafeFullResultJson: true });
+      const agent = run ? await getAgent(run.agentId) : null;
+      if (!run || !agent || agent.companyId !== run.companyId) return null;
+      const wakeReason = run.contextSnapshot?.wakeReason;
+      const result = await scheduleBoundedRetryForRun(run, agent, {
+        retryReason: AGENT_PAUSE_LIFTED_RETRY_REASON,
+        ...(typeof wakeReason === "string" ? { wakeReason } : {}),
+        maxAttempts: executionRetryAttemptCount(run, AGENT_PAUSE_LIFTED_RETRY_REASON) + 1,
+        delayMs: 0,
+      });
+      return result.outcome === "scheduled" ? result.run : null;
+    },
     // Mirrors scheduleBoundedRetryForRun's transient budget check: a failed
     // or interrupted run that has already consumed every bounded transient
     // attempt cannot be retried again through this lane.
@@ -1051,6 +1068,7 @@ export function heartbeatService(
     promoteDueScheduledRetries,
     nextScheduledRetryAt,
     retryScheduledRetryNow,
+    advanceScheduledRetry,
     scheduleBoundedRetry,
   } = createHeartbeatRetries(db, {
     hasCaseHandoffForRun: async (run) => Boolean(await pendingCaseHandoffForRun(db, run.id, run.companyId)),
@@ -1901,12 +1919,31 @@ export function heartbeatService(
   }
 
   const { deferRunForProviderLimit } = createProviderLimitWait(db, {
+    readRoutineEnv: getRoutineEnvForExecutionIssue,
     setRunStatusIfRunning,
     setWakeupStatus,
     appendRunEvent,
     scheduleBoundedRetryForRun,
     releaseIssueExecutionAndPromote,
     finalizeAgentStatus,
+  });
+
+  const subscribeTaskDrainRefresh = (refresh: () => void) => {
+    const unsubscribe = [subscribeTaskDrainChanges(refresh), subscribeTaskDrainExpiry(refresh)];
+    return () => { for (const stop of unsubscribe) stop(); };
+  };
+
+  const { checkProviderLimit, agentProviderLimitWait, listConfirmedCompanies, resumeConfirmed } = createProviderLimitCheck(db, {
+    readRoutineEnv: getRoutineEnvForExecutionIssue,
+    worktreeExecutionCutoff: getWorktreeExecutionCutoff,
+    pluginWorkerManager: options.pluginWorkerManager,
+    runDispatch,
+    advanceScheduledRetry,
+    triggerIssueMonitor,
+    resumeTaskRetry: runControl.resumeTaskRetry,
+    canStartWork: async (agent, issueId) => (await getAgentInvokability(agent)).invokable
+      && !await budgets.getInvocationBlock(agent.companyId, agent.id, { issueId })
+      && !(issueId && await treeControlSvc.getActivePauseHoldGate(agent.companyId, issueId)),
   });
 
   const { deferRunOutsideActivityHours } = createActivityHoursWait(db, {
@@ -4570,10 +4607,7 @@ export function heartbeatService(
         settleTaskChat: scope => reconcileTaskChatRetryReceipts(db, { ...scope, settleOnly: true }),
         createNativeBatch: heartbeatQueue.createNativeStatusWakeBatch,
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
-        subscribeRefresh: refresh => {
-          const unsubscribe = [subscribeTaskDrainChanges(refresh), subscribeTaskDrainExpiry(refresh)];
-          return () => { for (const stop of unsubscribe) stop(); };
-        },
+        subscribeRefresh: subscribeTaskDrainRefresh,
       }, () => canRun() && readTaskDrain(new Date()) === null),
     readIdleWatchdogSchedule: taskWatchdogs.readIdleSchedule,
     registerProviderLimitResumeWork: (coordinator: Parameters<typeof registerProviderLimitResumeWork>[1], canRun: () => boolean,
@@ -4582,6 +4616,14 @@ export function heartbeatService(
         resume: (companyId, requestId) => runControl.resumeTaskRetry(companyId, requestId),
         schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
         prepareChatRetry,
+      }, () => canRun() && readTaskDrain(new Date()) === null),
+    registerProviderLimitConfirmationWork: (coordinator: Parameters<typeof registerProviderLimitConfirmationWork>[0], canRun: () => boolean,
+      prepareChatRetry?: () => PrepareChatRetry | undefined) =>
+      registerProviderLimitConfirmationWork(coordinator, {
+        listConfirmedCompanies,
+        resumeConfirmed: companyId => resumeConfirmed(companyId, prepareChatRetry?.()),
+        schedulingSuppressed: async () => (await getSchedulingSuppression(true)).suppressed,
+        subscribeRefresh: subscribeTaskDrainRefresh,
       }, () => canRun() && readTaskDrain(new Date()) === null),
     registerIssueStateRecoveryWork: (coordinator: Parameters<typeof registerIssueRecoveryWork>[1], canRun: () => boolean) =>
       registerIssueRecoveryWork(db, coordinator, {
@@ -4602,6 +4644,8 @@ export function heartbeatService(
       }, () => canRun() && readTaskDrain(new Date()) === null),
     promoteDueScheduledRetries,
     retryScheduledRetryNow,
+    checkProviderLimit,
+    agentProviderLimitWait,
 
     resumeQueuedRuns,
 

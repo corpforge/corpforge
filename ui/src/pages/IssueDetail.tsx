@@ -251,10 +251,13 @@ import { issueWriteDenialForActivity } from "../lib/issue-write-denial-activity"
 import { IssueRelatedWorkPanel } from "../components/IssueRelatedWorkPanel";
 import {
   IssueMonitorBanner,
+  IssueProviderLimitBanner,
   IssueMonitorComposerStrip,
   hasVisibleMonitorSurface,
+  providerLimitBannerReplacesInterruption,
 } from "../components/IssueMonitorBanner";
 import { IssueScheduledRetryCard } from "../components/IssueScheduledRetryCard";
+import { useRetryNowMutation } from "../hooks/useRetryNowMutation";
 import { ExternallyConnectedTaskBanner } from "../components/chat/ExternallyConnectedTaskBanner";
 import {
   IssueProperties,
@@ -4970,6 +4973,8 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
     },
   });
 
+  const retryScheduledRunNow = useRetryNowMutation(issueId);
+
   const approvalDecision = useMutation({
     mutationFn: async ({
       approvalId,
@@ -8078,11 +8083,14 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
         key={issue.id}
         hasActiveRun={hasLiveRuns}
         onCancelMonitor={() => cancelIssueMonitor.mutateAsync()}
+        canCheckProviderLimit={canResolveBoardRecoveryAction}
         issue={issue}
         workProducts={workProducts}
         checkError={checkIssueMonitorNow.error ? describeError(checkIssueMonitorNow.error, { action: "check the monitor" }).body : null}
         onCheckNow={() => checkIssueMonitorNow.mutate()}
         checkingNow={checkIssueMonitorNow.isPending}
+        onRetryNow={() => retryScheduledRunNow.mutate()}
+        retryingNow={retryScheduledRunNow.isPending}
       />
 
       {taskChatShellEnabled ? null : (
@@ -8214,7 +8222,10 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
               onRecoveryControlChange={setRetainedRecoveryOwnsRetry}
               action={issue.activeRecoveryAction ?? null} />
           )}
-          {resolvedDetailTab === "chat" && (
+          {resolvedDetailTab === "chat" && issue.conversationAgentId && (
+            <IssueProviderLimitBanner className={shellSectionClass} issue={issue} hasActiveRun={hasLiveRuns} canCheckProviderLimit={canResolveBoardRecoveryAction} />
+          )}
+          {resolvedDetailTab === "chat" && (taskRetry.error || taskRetry.takingLonger || !providerLimitBannerReplacesInterruption(issue, hasLiveRuns)) && (
             <ExecutionBlockerNotice className={shellSectionClass} presentation={issue.interruption} blockers={issue.blockedBy}
               issueId={issue.id} companyId={issue.companyId} agentName={agentMap.get(issue.assigneeAgentId ?? "")?.name} projectName={issue.project?.name}
               canRetry={canResolveBoardRecoveryAction && !(issue.executionBlocker?.workspaceRepairRequired
@@ -8663,7 +8674,7 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
                   onRefreshLatestComments={refetchLatestComments}
                   composerRef={commentComposerRef}
                   composerAccessory={
-                    hasVisibleMonitorSurface(issue) ? (
+                    hasVisibleMonitorSurface(issue, hasLiveRuns) ? (
                       <IssueMonitorComposerStrip
                         issue={issue}
                         hasActiveRun={hasLiveRuns}
@@ -8671,6 +8682,8 @@ export function TaskDetailSurface({ conversation, tasksTab }: { tasksTab?: TaskS
                         checkError={checkIssueMonitorNow.error ? describeError(checkIssueMonitorNow.error, { action: "check the monitor" }).body : null}
                         onCheckNow={() => checkIssueMonitorNow.mutate()}
                         checkingNow={checkIssueMonitorNow.isPending}
+                        onRetryNow={() => retryScheduledRunNow.mutate()}
+                        retryingNow={retryScheduledRunNow.isPending}
                       />
                     ) : null
                   }

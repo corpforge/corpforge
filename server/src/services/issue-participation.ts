@@ -36,6 +36,7 @@ const ISSUE_USER_PARTICIPATION_ACTIVITY_ACTIONS = [
   "issue.low_trust_output_promoted",
   "issue.monitor_cleared",
   "issue.monitor_scheduled",
+  "issue.provider_limit_checked",
   "issue.recovery_action_resolved",
   "issue.relations.updated",
   "issue.released",

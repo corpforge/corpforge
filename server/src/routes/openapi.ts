@@ -1445,6 +1445,9 @@ const BOARD_ONLY_OPERATIONS = new Set([
   // Approval decisions are board-only (assertBoard in routes/approvals.ts).
   "POST /api/approvals/{id}/approve",
   "POST /api/approvals/{id}/reject",
+  "GET /api/agents/{id}/provider-limit",
+  "POST /api/agents/{id}/provider-limit/check-now",
+  "POST /api/issues/{id}/provider-limit/check-now",
   "GET /api/agents/{id}/project-access",
   "POST /api/agents/{id}/project-access",
   "GET /api/issues/{id}/pending-questions",
@@ -11352,6 +11355,30 @@ registerCurrentRoute({
   path: "/api/issues/{id}/scheduled-retry/retry-now",
   tags: ["issues"],
   summary: "Retry a scheduled issue run now",
+});
+
+registerCurrentRoute({
+  method: "post",
+  path: "/api/issues/{id}/provider-limit/check-now",
+  tags: ["issues"],
+  summary: "Check the provider usage limit with a real request and resume the work that waits for that account (board users only)",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+registerCurrentRoute({
+  method: "get",
+  path: "/api/agents/{id}/provider-limit",
+  tags: ["agents"],
+  summary: "Read how much of an agent's work waits for a provider usage limit",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+registerCurrentRoute({
+  method: "post",
+  path: "/api/agents/{id}/provider-limit/check-now",
+  tags: ["agents"],
+  summary: "Check an agent's provider usage limit with a real request and resume the work that waits for that account (board users only)",
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
 
 registerCurrentRoute({

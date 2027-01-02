@@ -44,7 +44,7 @@ import {
 import { isRetiredExternalChatQuestionSource } from "../../../services/question-response-delivery.js";
 import { HttpError } from "../../../errors.js";
 import { evaluateAgentInvokabilityFromDb } from "../../../services/agent-invokability.js";
-import { isAgentPausedByPerson } from "../../agent-lifecycle/index.js";
+import { isAgentPausedByPerson, isAgentPausedOnlyByPerson } from "../../agent-lifecycle/index.js";
 import { issueTreeControlService, isVerifiedIssueTreeControlInteractionWake } from "../../../services/issue-tree-control.js";
 import { isAutomaticRecoverySuppressedByPauseHold } from "../../../services/recovery/pause-hold-guard.js";
 import { classifyContinuationFailure } from "../../../services/recovery/service.js";
@@ -244,7 +244,8 @@ function buildTransaction(tx: Db, deps: WakeQueuePostgresAdapterDeps, db: Db, ru
       const invokability = await evaluateAgentInvokabilityFromDb(tx, agent);
       return { id: agent.id, companyId: agent.companyId, name: agent.name, invokable: invokability.invokable,
         paused: !invokability.invokable && invokability.reason === "paused",
-        pausedByPerson: agent.status === "paused" && isAgentPausedByPerson(agent) };
+        pausedByPerson: agent.status === "paused" && isAgentPausedByPerson(agent),
+        pausedOnlyByPerson: isAgentPausedOnlyByPerson(agent) };
     },
 
     async findNextDeferredWake({ companyId, issueId, excludedWakeIds }) {

@@ -63,6 +63,7 @@ export type InvokableAgentSnapshot = {
   invokable: boolean;
   paused?: boolean;
   pausedByPerson?: boolean;
+  pausedOnlyByPerson?: boolean;
 };
 
 /** A new heartbeat run reached the queued state and should be published and dispatched. */

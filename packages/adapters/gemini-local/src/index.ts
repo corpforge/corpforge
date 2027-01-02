@@ -1,5 +1,6 @@
 import {
   buildSandboxNpmInstallCommand,
+  type AdapterProviderModel,
 } from "@corpforge/adapter-utils";
 
 export const type = "gemini_local";
@@ -8,6 +9,16 @@ export const label = "Gemini CLI";
 export const SANDBOX_INSTALL_COMMAND = buildSandboxNpmInstallCommand("@google/gemini-cli");
 
 export const DEFAULT_GEMINI_LOCAL_MODEL = "auto";
+
+export const providerModel: AdapterProviderModel = {
+  envKeys: ["GEMINI_MODEL"],
+  resolve: ({ config, env, inheritedEnv }) => {
+    const configured = typeof config.model === "string" ? config.model.trim() : "";
+    if (configured && configured !== DEFAULT_GEMINI_LOCAL_MODEL) return configured;
+    if (env.GEMINI_MODEL !== undefined) return env.GEMINI_MODEL?.trim() ?? null;
+    return inheritedEnv.GEMINI_MODEL?.trim() ? null : "";
+  },
+};
 
 export const models = [
   { id: DEFAULT_GEMINI_LOCAL_MODEL, label: "Auto" },

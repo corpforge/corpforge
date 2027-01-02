@@ -36,6 +36,8 @@ export type {
   AdapterConfigSchema,
   AdapterRuntimeCommandSpec,
   AcpTargetDescriptor,
+  AdapterProviderModel,
+  AdapterProviderModelInput,
   ServerAdapterModule,
   QuotaWindow,
   ProviderQuotaResult,

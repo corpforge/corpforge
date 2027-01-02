@@ -22,7 +22,9 @@ import { recoveryRunResultColumn } from "./run-result-read.js";
 import { isUnchargedServerInterruption } from "../server-shutdown-cause.js";
 import { isServerOutageLimitReached } from "../execution-recovery-attempt.js";
 import { readLegacyDispositionSource } from "./legacy-disposition-read.js";
-import { isAgentAwaitingSetup, isAgentPausedByPerson } from "../../modules/agent-lifecycle/index.js";
+import { isAgentAwaitingSetup, isAgentPausedByPerson, isAgentPausedOnlyByPerson } from "../../modules/agent-lifecycle/index.js";
+import { AGENT_PAUSE_LIFTED_RETRY_REASON, resumesMaxTurnContinuation } from "../../modules/run-dispatch/index.js";
+import { hasDeliveredReviewDecision, hasPendingIssueCard } from "./review-round.js";
 import { onboardingFirstTaskAwaitingUserSql } from "./onboarding-first-task-wait.js";
 import { isAiAuthenticationBlocked } from "../ai-auth-failure.js";
 import { RESTRICTED_WORKSPACE_SOURCE_REASON } from "../workspace-source-restriction.js";
@@ -32,6 +34,7 @@ import { isNativeWorkspaceExportRepairCause } from "@corpforge/shared";
 import { pendingExternalConversationSettlement, settleSlackConversation } from "../slack-conversation-lifecycle.js";
 import { externalConversationStateSql } from "../slack-conversation-state.js";
 import { isIssueReviewPathRecoveryRun } from "./review-path-recovery.js";
+import { readUnstartedPauseStop } from "../pre-dispatch-pause-wait.js";
 import { escalateExhaustedIssueReviewPathRecovery } from "./review-path-recovery-escalation.js";
 import { executionRetryAccounting } from "../execution-recovery-attempt.js";
 import { isExplicitContinuationRetryClaim } from "../explicit-continuation-retry-claim.js";
@@ -938,6 +941,7 @@ export function recoveryService(
     scheduleRecoveryRetry?: (
       runId: string,
     ) => Promise<typeof heartbeatRuns.$inferSelect | null>;
+    resumeUnstartedStop?: (runId: string) => Promise<typeof heartbeatRuns.$inferSelect | null>;
     /** Settle retained explicit retry claims through the queue-first release policy. */
     settleExplicitContinuationRetry?: (run: typeof heartbeatRuns.$inferSelect) => Promise<void>;
     /**
@@ -985,6 +989,7 @@ export function recoveryService(
   async function getLatestIssueRun(
     companyId: string,
     issueId: string,
+    options: { startedOnly?: boolean } = {},
   ): Promise<LatestIssueRun> {
     return db
       .select({
@@ -1005,6 +1010,7 @@ export function recoveryService(
         and(
           eq(heartbeatRuns.companyId, companyId),
           sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${issueId}`,
+          options.startedOnly ? isNotNull(heartbeatRuns.startedAt) : undefined,
         ),
       )
       .orderBy(desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id))
@@ -2233,6 +2239,46 @@ export function recoveryService(
         "normal_model",
       ),
     });
+  }
+
+  async function enqueueInitialReviewDispatch(
+    issue: RecoveryIssue,
+    agentId: string,
+    state: IssueExecutionState,
+  ) {
+    const approval = state.currentStageType === "approval";
+    const reason = approval ? "execution_approval_requested" : "execution_review_requested";
+    const executionStage = buildReviewStageWakeContext(state);
+    return deps.enqueueWakeup(agentId, {
+      source: "assignment",
+      triggerDetail: "system",
+      reason,
+      payload: withRecoveryContext(
+        { issueId: issue.id, mutation: "review_liveness_dispatch", executionStage },
+        "normal_model",
+      ),
+      requestedByActorType: "system",
+      requestedByActorId: null,
+      contextSnapshot: withRecoveryContext(
+        {
+          issueId: issue.id,
+          taskId: issue.id,
+          wakeReason: reason,
+          source: "issue.execution_stage",
+          executionStage,
+        },
+        "normal_model",
+      ),
+    });
+  }
+
+  async function isFirstDispatchHeld(issue: RecoveryIssue, agent: typeof agents.$inferSelect) {
+    return !isHeartbeatWakeOnDemandEnabled(agent) ||
+      (await hasActiveExecutionPath(issue.companyId, issue.id, null)) ||
+      (await hasQueuedIssueWake(issue.companyId, issue.id, agent.id)) ||
+      (await hasPendingApproval(issue.companyId, issue.id)) ||
+      (await hasPendingIssueCard(db, { companyId: issue.companyId, issueId: issue.id })) ||
+      (await readDependencyWait(issue)).state !== "ready";
   }
 
   // The onboarding first task (origin `onboarding_first_task`) is created with
@@ -4680,6 +4726,78 @@ export function recoveryService(
     return updated ? "escalated" : "skipped";
   }
 
+  function strandedAssignedIssueCondition(opts?: {
+    companyId?: string;
+    issueId?: string;
+    issueCreatedAtGte?: Date | null;
+  }) {
+    return and(
+      opts?.companyId ? eq(issues.companyId, opts.companyId) : undefined,
+      opts?.issueId ? eq(issues.id, opts.issueId) : undefined,
+      isNull(issues.assigneeUserId),
+      inArray(issues.status, ["todo", "in_progress", "in_review"]),
+      or(
+        sql`${issues.assigneeAgentId} is not null`,
+        eq(issues.status, "in_review"),
+      ),
+      opts?.issueCreatedAtGte
+        ? gte(issues.createdAt, opts.issueCreatedAtGte)
+        : undefined,
+      isNull(issues.hiddenAt),
+      not(unadmittedChatWakeupCondition(issues.id, issues.companyId)),
+      notExists(db.select({ id: caseHandoffs.id }).from(caseHandoffs).where(and(
+        eq(caseHandoffs.companyId, issues.companyId),
+        eq(caseHandoffs.issueId, issues.id),
+        eq(caseHandoffs.destinationKind, "agent"),
+        inArray(caseHandoffs.state, ["awaiting_release", "pending_dispatch"]),
+      ))),
+    );
+  }
+
+  async function readParticipantRunOfRound(issue: Pick<RecoveryIssue, "id" | "companyId">, agentId: string) {
+    const run = await getLatestIssueRunForAgent(issue.companyId, issue.id, agentId);
+    return run && isTerminalIssueRun(run) &&
+      (await hasDeliveredReviewDecision(db, { companyId: issue.companyId, issueId: issue.id, run }))
+      ? null
+      : run;
+  }
+
+  async function readOutageLimitBeforeReview(issue: Pick<RecoveryIssue, "id" | "companyId">) {
+    const run = await getLatestIssueRun(issue.companyId, issue.id, { startedOnly: true });
+    return run && isServerOutageLimitReached(run) ? run : null;
+  }
+
+  async function readPendingReviewStart(scope: { companyId: string; issueId: string }): Promise<"starts" | "waits" | "failed"> {
+    const [issue] = await db.select(recoveryIssueFields).from(issues).where(strandedAssignedIssueCondition(scope));
+    const state = issue?.status === "in_review" ? parseIssueExecutionState(issue.executionState) : null;
+    const participant = state?.status === "pending" ? state.currentParticipant : null;
+    if (!issue || participant?.type !== "agent" || !participant.agentId) return "waits";
+    const agentId = participant.agentId;
+    const run = await readParticipantRunOfRound(issue, agentId);
+    if (run) {
+      return isUnsuccessfulTerminalIssueRun(run) && !isUnstartedDependencyWaitRun(run) &&
+        !(await readUnstartedPauseStop(db, { companyId: issue.companyId, runId: run.id }))
+        ? "failed"
+        : "waits";
+    }
+    if (await readOutageLimitBeforeReview(issue)) return "failed";
+    if (issue.originKind === "chat_channel" || issue.conversationAgentId || isStrandedIssueRecoveryIssue(issue)) return "waits";
+    const agent = await getAgent(agentId);
+    if (!agent || agent.companyId !== issue.companyId || isAgentAwaitingSetup(agent) || !(await isAgentInvokable(agent))) return "waits";
+    const [goal] = await db.select({ id: agentTaskSessions.id }).from(agentTaskSessions).where(and(
+      eq(agentTaskSessions.companyId, issue.companyId), eq(agentTaskSessions.taskKey, issue.id), eq(agentTaskSessions.agentId, agentId),
+      sql`${agentTaskSessions.goalStatus} is not null`, sql`${agentTaskSessions.goalStatus} <> 'complete'`,
+    )).limit(1);
+    const held = Boolean(goal) ||
+      isIssueReviewPathRecoveryRun((await getLatestIssueRun(issue.companyId, issue.id))?.contextSnapshot) ||
+      (await hasPendingWakeInteraction(issue.companyId, issue.id)) ||
+      (await recoveryActionsSvc.getActiveForIssue(issue.companyId, issue.id))?.ownerType === "board" ||
+      (await isAutomaticRecoverySuppressedByPauseHold(db, issue.companyId, issue.id, treeControlSvc)) ||
+      (await isInvocationBudgetBlocked(issue, agentId)) ||
+      (await isFirstDispatchHeld(issue, agent));
+    return held ? "waits" : "starts";
+  }
+
   async function blockAtServerOutageLimit(
     issue: RecoveryIssue,
     agent: typeof agents.$inferSelect | null,
@@ -4687,7 +4805,7 @@ export function recoveryService(
     onDeferredDeadline?: (at: number) => void,
   ): Promise<"escalated" | "skipped"> {
     if (agent?.status === "paused" && isAgentPausedByPerson(agent)) return "skipped";
-    if (await hasQueuedIssueWake(issue.companyId, issue.id, run.agentId)) return "skipped";
+    if (await hasQueuedIssueWake(issue.companyId, issue.id, agent?.id ?? run.agentId)) return "skipped";
     const answered = await getLatestAcceptedContinuationInteraction(issue.companyId, issue.id);
     const answeredAt = (answered?.resolvedAt ?? answered?.updatedAt)?.getTime() ?? 0;
     const wakeDeadline = answeredAt + INTERACTION_CONTINUATION_RECOVERY_GRACE_MS;
@@ -4715,29 +4833,7 @@ export function recoveryService(
     const candidates = await db
       .select(recoveryIssueFields)
       .from(issues)
-      .where(
-        and(
-          opts?.companyId ? eq(issues.companyId, opts.companyId) : undefined,
-          opts?.issueId ? eq(issues.id, opts.issueId) : undefined,
-          isNull(issues.assigneeUserId),
-          inArray(issues.status, ["todo", "in_progress", "in_review"]),
-          or(
-            sql`${issues.assigneeAgentId} is not null`,
-            eq(issues.status, "in_review"),
-          ),
-          opts?.issueCreatedAtGte
-            ? gte(issues.createdAt, opts.issueCreatedAtGte)
-            : undefined,
-          isNull(issues.hiddenAt),
-          not(unadmittedChatWakeupCondition(issues.id, issues.companyId)),
-          notExists(db.select({ id: caseHandoffs.id }).from(caseHandoffs).where(and(
-            eq(caseHandoffs.companyId, issues.companyId),
-            eq(caseHandoffs.issueId, issues.id),
-            eq(caseHandoffs.destinationKind, "agent"),
-            inArray(caseHandoffs.state, ["awaiting_release", "pending_dispatch"]),
-          ))),
-        ),
-      );
+      .where(strandedAssignedIssueCondition(opts));
 
     const result = {
       assignmentDispatched: 0,
@@ -4931,8 +5027,7 @@ export function recoveryService(
       if (
         agent?.status === "paused" &&
         agent.companyId === issue.companyId &&
-        issue.status !== "in_review" &&
-        isAgentPausedByPerson(agent)
+        (issue.status === "in_review" ? isAgentPausedOnlyByPerson(agent) : isAgentPausedByPerson(agent))
       ) {
         result.skipped += 1;
         continue;
@@ -5022,11 +5117,7 @@ export function recoveryService(
 
       const participantLatestRunForRecovery =
         issue.status === "in_review" && participantAgentId
-          ? await getLatestIssueRunForAgent(
-              issue.companyId,
-              issue.id,
-              participantAgentId,
-            )
+          ? await readParticipantRunOfRound(issue, participantAgentId)
           : null;
       const executionRecoverySource =
         issue.status === "in_review"
@@ -5082,8 +5173,12 @@ export function recoveryService(
           continue;
         }
       }
-      if (executionRecoverySource?.agentId === agentId && isServerOutageLimitReached(executionRecoverySource)) {
-        const outcome = await blockAtServerOutageLimit(issue, agent, executionRecoverySource, opts?.onDeferredDeadline);
+      const outageLimitRun = executionRecoverySource
+        ? executionRecoverySource.agentId === agentId && isServerOutageLimitReached(executionRecoverySource)
+          ? executionRecoverySource : null
+        : participantAgentId ? await readOutageLimitBeforeReview(issue) : null;
+      if (outageLimitRun) {
+        const outcome = await blockAtServerOutageLimit(issue, agent, outageLimitRun, opts?.onDeferredDeadline);
         if (outcome === "escalated") {
           result.escalated += 1;
           result.issueIds.push(issue.id);
@@ -5167,6 +5262,54 @@ export function recoveryService(
           result.skipped += 1;
         }
         continue;
+      }
+      const withoutParticipant = issue.status === "in_review" && !participantAgentId;
+      const stoppedRun = withoutParticipant
+        ? pendingExecutionState ? null : latestRun
+        : executionRecoverySource;
+      if (
+        agentInvokable &&
+        stoppedRun?.status === "cancelled" &&
+        stoppedRun.agentId === agentId &&
+        !readDispositionRepairAttempt(stoppedRun)
+      ) {
+        const stop = await readUnstartedPauseStop(db, { companyId: issue.companyId, runId: stoppedRun.id });
+        if (stop) {
+          const heldWithoutParticipant = withoutParticipant && (
+            issue.monitorNextCheckAt !== null ||
+            isInteractionDeliveryDeniedRun(stoppedRun) ||
+            isOperatorCancelledRun(stoppedRun, agentId) ||
+            (await readChatControlRecoveryStop(db, {
+              companyId: issue.companyId,
+              issueId: issue.id,
+              agentId,
+              sourceRunId: stoppedRun.id,
+            })).kind !== "clear"
+          );
+          const continuationEnded = issue.status !== "in_progress" &&
+            resumesMaxTurnContinuation({ ...stop, retryReason: AGENT_PAUSE_LIFTED_RETRY_REASON });
+          let resumed: unknown = null;
+          if (heldWithoutParticipant) {
+            resumed = null;
+          } else if (!continuationEnded) {
+            resumed = !(await hasPendingApproval(issue.companyId, issue.id)) &&
+              !(await hasQueuedIssueWake(issue.companyId, issue.id, agentId)) &&
+              (await deps.resumeUnstartedStop?.(stoppedRun.id));
+          } else if (!withoutParticipant && !(await isFirstDispatchHeld(issue, agent!))) {
+            resumed = pendingExecutionState
+              ? await enqueueInitialReviewDispatch(issue, agentId, pendingExecutionState)
+              : await enqueueInitialAssignedTodoDispatch(issue, agentId);
+          }
+          if (resumed) {
+            if (issue.status === "todo") result.dispatchRequeued += 1;
+            else if (participantAgentId) result.reviewParticipantRequeued += 1;
+            else result.continuationRequeued += 1;
+            result.issueIds.push(issue.id);
+          } else {
+            result.skipped += 1;
+          }
+          continue;
+        }
       }
       const nativeUnblockAction = await nativeBlockedUnblockAction(
         issue,
@@ -5486,6 +5629,13 @@ export function recoveryService(
             } else {
               result.skipped += 1;
             }
+          } else if (
+            !participantLatestRun &&
+            !(await isFirstDispatchHeld(issue, agent!)) &&
+            (await enqueueInitialReviewDispatch(issue, participantAgentId, pendingExecutionState))
+          ) {
+            result.reviewParticipantRequeued += 1;
+            result.issueIds.push(issue.id);
           } else {
             result.skipped += 1;
           }
@@ -6944,6 +7094,7 @@ export function recoveryService(
     scanSilentActiveRuns,
     registerActiveRunSilenceWork: watchdog.registerSilenceWork,
     reconcileStrandedAssignedIssues,
+    readPendingReviewStart,
     reconcileUnassignedBlockingIssues,
     reconcileActiveRecoveryActions,
     reconcileLegacyContinuation,

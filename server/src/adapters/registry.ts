@@ -29,6 +29,7 @@ import {
 } from "@corpforge/adapter-claude-local/server";
 import {
   agentConfigurationDoc as claudeAgentConfigurationDoc,
+  providerModel as claudeProviderModel,
   models as claudeModels,
 } from "@corpforge/adapter-claude-local";
 import {
@@ -44,6 +45,7 @@ import {
 } from "@corpforge/adapter-codex-local/server";
 import {
   agentConfigurationDoc as codexAgentConfigurationDoc,
+  providerModel as codexProviderModel,
   models as codexModels,
 } from "@corpforge/adapter-codex-local";
 import {
@@ -74,6 +76,7 @@ import {
 } from "@corpforge/adapter-gemini-local/server";
 import {
   agentConfigurationDoc as geminiAgentConfigurationDoc,
+  providerModel as geminiProviderModel,
   models as geminiModels,
 } from "@corpforge/adapter-gemini-local";
 import {
@@ -98,6 +101,7 @@ import {
 } from "@corpforge/adapter-kimi-local/server";
 import {
   agentConfigurationDoc as kimiAgentConfigurationDoc,
+  providerModel as kimiProviderModel,
   models as kimiModels,
 } from "@corpforge/adapter-kimi-local";
 import {
@@ -311,6 +315,7 @@ const grokLoginCapability: AdapterLoginCapability = {
 
 const claudeLocalAdapter: ServerAdapterModule = {
   type: "claude_local",
+  providerModel: claudeProviderModel,
   localProcessesObservable: true,
   runtimeToolDelivery: "native_mcp",
   execute: stampClaudeAgentIdHeader(claudeExecute),
@@ -388,6 +393,7 @@ const acpxLocalAdapter: ServerAdapterModule = {
 
 const codexLocalAdapter: ServerAdapterModule = {
   type: "codex_local",
+  providerModel: codexProviderModel,
   localProcessesObservable: true,
   runtimeToolDelivery: "native_mcp",
   execute: codexExecute,
@@ -895,6 +901,7 @@ const cursorCloudAdapter: ServerAdapterModule = {
 
 const geminiLocalAdapter: ServerAdapterModule = {
   type: "gemini_local",
+  providerModel: geminiProviderModel,
   localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: geminiExecute,
@@ -950,6 +957,7 @@ const grokLocalAdapter: ServerAdapterModule = {
 
 const kimiLocalAdapter: ServerAdapterModule = {
   type: "kimi_local",
+  providerModel: kimiProviderModel,
   localProcessesObservable: true,
   runtimeToolDelivery: "environment",
   execute: kimiExecute,

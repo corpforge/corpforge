@@ -642,6 +642,7 @@ async function runReleaseRecoveryTail(
       recoveryAgentPresent: recoveryAgent !== null,
       recoveryAgentInvokable: recoveryAgent?.invokable ?? false,
       recoveryAgentPausedByPerson: recoveryAgent?.pausedByPerson ?? false,
+      recoveryAgentPausedOnlyByPerson: recoveryAgent?.pausedOnlyByPerson ?? false,
     },
   });
 

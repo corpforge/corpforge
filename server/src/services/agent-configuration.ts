@@ -11,7 +11,8 @@ import { notifyAttentionRetentionWork } from "./retention-work-notifications.js"
 import { notifySkillVersionPinChange } from "./skill-version-retention-notifications.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { notifyExternalConversationSettlement } from "./external-conversation-settlement-notifications.js";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { PROVIDER_USAGE_CONFIRMED_STATE_KEY } from "./agent-provider-rate-limits.js";
 import { agents, assets, agentConfigRevisions, agentTaskSessions, agentRuntimeState, type Db } from "@corpforge/db";
 import { normalizeAgentUrlKey, extractAgentMentionIds } from "@corpforge/shared";
 import { normalizeCorpforgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
@@ -158,7 +159,9 @@ export async function completeAgentConfiguration(txDb: Db, existing: AgentConfig
   if (changedExecution) {
     await notifyExternalConversationSettlement(txDb, { companyId: existing.companyId });
     await txDb.delete(agentTaskSessions).where(and(eq(agentTaskSessions.companyId, existing.companyId), eq(agentTaskSessions.agentId, id)));
-    await txDb.update(agentRuntimeState).set({ adapterType: updated.adapterType, sessionId: null, stateJson: {}, updatedAt: new Date() })
+    await txDb.update(agentRuntimeState).set({ adapterType: updated.adapterType, sessionId: null,
+      stateJson: sql`jsonb_strip_nulls(jsonb_build_object(${PROVIDER_USAGE_CONFIRMED_STATE_KEY}::text, ${agentRuntimeState.stateJson}->${PROVIDER_USAGE_CONFIRMED_STATE_KEY}::text))`,
+      updatedAt: new Date() })
       .where(and(eq(agentRuntimeState.companyId, existing.companyId), eq(agentRuntimeState.agentId, id)));
   }
 

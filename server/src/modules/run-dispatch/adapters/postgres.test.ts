@@ -408,7 +408,7 @@ describeEmbeddedPostgres("run-dispatch postgres adapter", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it.each(["interrupted_preparation", "requested_shutdown_preparation"])("lists a %s retry as startable only while the retry gate allows it", async retryReason => {
+  it.each(["interrupted_preparation", "requested_shutdown_preparation", "agent_pause_lifted"])("lists a %s retry as startable only while the retry gate allows it", async retryReason => {
     const { companyId, agentId } = await seedCompanyAndAgent();
     const issueId = randomUUID();
     await seedIssue({ companyId, issueId, assigneeAgentId: agentId, status: "in_progress" });
@@ -429,6 +429,28 @@ describeEmbeddedPostgres("run-dispatch postgres adapter", () => {
     await db.insert(issueApprovals).values({ companyId, issueId, approvalId });
 
     expect(await gate()).toMatchObject({ allowed: false, errorCode: "issue_waiting_for_response" });
+    expect(await startable()).toEqual([]);
+  });
+
+  it("lists a resumed max-turn continuation as startable only while its task is in progress", async () => {
+    const { companyId, agentId } = await seedCompanyAndAgent();
+    const issueId = randomUUID();
+    await seedIssue({ companyId, issueId, assigneeAgentId: agentId, status: "in_progress" });
+    const now = new Date(), retryReason = "agent_pause_lifted";
+    const runId = await seedRun({ companyId, agentId, status: "scheduled_retry",
+      contextSnapshot: { issueId, retryReason, pausedRetryReason: "max_turns_continuation" } });
+    await db.update(heartbeatRuns).set({ scheduledRetryReason: retryReason, scheduledRetryAt: now }).where(eq(heartbeatRuns.id, runId));
+    const adapter = createPostgresRunDispatchAdapter(db);
+    const gate = () => adapter.evaluateScheduledRetryGate({ companyId, runId, retryReasonOverride: retryReason, now });
+    const startable = async () => (await listStartableScheduledRetries(db, { companyId, issueIds: [issueId], now,
+      readDependencyReadiness: async () => new Map() })).map(retry => retry.runId);
+
+    expect(await gate()).toMatchObject({ allowed: true });
+    expect(await startable()).toEqual([runId]);
+
+    await db.update(issues).set({ status: "todo" }).where(eq(issues.id, issueId));
+
+    expect(await gate()).toMatchObject({ allowed: false, errorCode: "issue_not_in_progress" });
     expect(await startable()).toEqual([]);
   });
 

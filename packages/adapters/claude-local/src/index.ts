@@ -1,3 +1,5 @@
+import type { AdapterProviderModel } from "@corpforge/adapter-utils";
+
 export const DEFAULT_CLAUDE_LOCAL_MODEL = "claude-opus-5-5";
 
 /** Resolve CorpForge's default without replacing an explicit provider model. */
@@ -20,6 +22,18 @@ export function resolveClaudeModel(
   }
   return DEFAULT_CLAUDE_LOCAL_MODEL;
 }
+
+export const providerModel: AdapterProviderModel = {
+  envKeys: ["ANTHROPIC_MODEL"],
+  resolve: ({ config, env, inheritedEnv }) => {
+    const effective = { ...inheritedEnv, ...env };
+    const configured = typeof config.model === "string" && config.model.trim();
+    const deciding = effective.ANTHROPIC_MODEL?.trim() ? ["ANTHROPIC_MODEL"]
+      : ["ANTHROPIC_MODEL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "ANTHROPIC_BEDROCK_BASE_URL"];
+    if (!configured && deciding.some(key => effective[key] === null)) return null;
+    return resolveClaudeModel(config.model, effective);
+  },
+};
 
 export const type = "claude_local";
 
