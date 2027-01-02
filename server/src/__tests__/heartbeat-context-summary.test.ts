@@ -651,6 +651,37 @@ describe("buildCorpforgeTaskMarkdown", () => {
 });
 
 describe("mergeCoalescedContextSnapshot", () => {
+  const hold = { retryOfRunId: "source-1", wakeReason: "provider_limit_retry" };
+  const held = { issueId: "issue-1", retryReason: "ai_connection_pool_wait", wakeReason: "provider_limit_retry" };
+  const forged = { retryOfRunId: "source-1", wakeReason: "activity_hours_retry" };
+
+  it("keeps the reason of a held wait through every later wake", () => {
+    const options = { target: { status: "scheduled_retry", retryOfRunId: "source-1", scheduledRetryReason: "ai_connection_pool_wait" } };
+    const first = mergeCoalescedContextSnapshot(held, { issueId: "issue-1", wakeReason: "issue_monitor_due", retryReason: "issue_continuation_needed", scheduledRetryHold: forged }, options);
+    const second = mergeCoalescedContextSnapshot(first, { issueId: "issue-1", wakeReason: "issue_commented", scheduledRetryHold: forged }, options);
+    expect(first).toMatchObject({ wakeReason: "issue_monitor_due", scheduledRetryHold: hold });
+    expect(second).toMatchObject({ wakeReason: "issue_commented", scheduledRetryHold: hold });
+  });
+
+  it("replaces a reason that belongs to an earlier hold", () => {
+    expect(mergeCoalescedContextSnapshot({ ...held, wakeReason: "activity_hours_retry", scheduledRetryHold: hold },
+      { wakeReason: "issue_monitor_due" }, { target: { status: "scheduled_retry", retryOfRunId: "source-2", scheduledRetryReason: "ai_connection_pool_wait" } }))
+      .toMatchObject({ scheduledRetryHold: { retryOfRunId: "source-2", wakeReason: "activity_hours_retry" } });
+  });
+
+  it.each(["queued", "running"])("drops the reason when a wake joins a promoted %s run", status => {
+    for (const context of [held, { ...held, scheduledRetryHold: hold }]) {
+      expect(mergeCoalescedContextSnapshot(context, { wakeReason: "issue_monitor_due" }, { target: { status, retryOfRunId: "source-1", scheduledRetryReason: "ai_connection_pool_wait" } }))
+        .not.toHaveProperty("scheduledRetryHold");
+    }
+  });
+
+  it("records no held wait for other runs", () => {
+    expect(mergeCoalescedContextSnapshot(held,
+      { issueId: "issue-1", wakeReason: "issue_commented", scheduledRetryHold: forged },
+      { target: { status: "scheduled_retry", retryOfRunId: "source-1", scheduledRetryReason: "transient_failure" } })).not.toHaveProperty("scheduledRetryHold");
+  });
+
   it("clears stale accepted-plan interaction state when merging a later ordinary comment wake", () => {
     const merged = mergeCoalescedContextSnapshot(
       {

@@ -31,9 +31,19 @@ describe("runRetryState", () => {
     ["ai_connection_pool_wait", { wakeReason: "provider_limit_retry" }, "Usage limit"],
     ["transient_failure", { errorFamily: "provider_quota" }, "Usage limit"],
     ["ai_connection_pool_wait", { wakeReason: "activity_hours_retry" }, "Activity hours"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "run-1", wakeReason: "provider_limit_retry" } }, "Usage limit"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "run-1", wakeReason: "activity_hours_retry" } }, "Activity hours"],
+    ["ai_connection_pool_wait", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "run-1", wakeReason: "ai_connection_pool_retry" } }, "Pool exhausted"],
+    ["transient_failure", { wakeReason: "issue_monitor_due", scheduledRetryHold: { retryOfRunId: "run-1", wakeReason: "provider_limit_retry" } }, "Retry scheduled"],
+    ["ai_connection_pool_wait", { wakeReason: "activity_hours_retry", scheduledRetryHold: { retryOfRunId: "run-0", wakeReason: "provider_limit_retry" } }, "Activity hours"],
     ["ai_connection_pool_wait", {}, "Pool exhausted"],
   ])("labels a %s wait from its cause %o", (scheduledRetryReason, contextSnapshot, badgeLabel) => {
-    expect(describeRunRetryState({ status: "scheduled_retry", scheduledRetryReason, contextSnapshot })?.badgeLabel).toBe(badgeLabel);
+    expect(describeRunRetryState({ status: "scheduled_retry", retryOfRunId: "run-1", scheduledRetryReason, contextSnapshot })?.badgeLabel).toBe(badgeLabel);
+  });
+
+  it.each(["provider_limit_retry", "issue_monitor_due"])("names no current wait for a started retry (%s)", wakeReason => {
+    expect(describeRunRetryState({ status: "running", retryOfRunId: "run-1", scheduledRetryAttempt: 1,
+      scheduledRetryReason: "ai_connection_pool_wait", contextSnapshot: { wakeReason } })?.detail).toBe("Attempt 1");
   });
 
   it("describes max-turn continuation retries distinctly", () => {

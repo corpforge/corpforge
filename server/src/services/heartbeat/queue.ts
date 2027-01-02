@@ -4339,6 +4339,8 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
                   status: activeExecutionRun.status,
                   contextSnapshot: activeExecutionRun.contextSnapshot,
                   wakeupRequestId: activeExecutionRun.wakeupRequestId,
+                  retryOfRunId: activeExecutionRun.retryOfRunId,
+                  scheduledRetryReason: activeExecutionRun.scheduledRetryReason,
                 },
                 allowRunCoalescing: isConversation(issue) ? false : opts.allowRunCoalescing,
                 durableReceipt: receiptRequest
@@ -4892,6 +4894,7 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
           preserveExistingInteractionContinuation:
             coalescedTargetRun.status === "queued" ||
             coalescedTargetRun.status === "scheduled_retry",
+          target: coalescedTargetRun,
         },
       );
       const mergedRun = await db
